@@ -46,7 +46,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --locked
       - name: Download and validate private draft package
         env:
@@ -58,7 +58,7 @@ jobs:
             --source-run-id "$SOURCE_RUN_ID" --source-attempt "$SOURCE_ATTEMPT" \
             --output-dir /tmp/lfb-retained-package
       - name: Assume protected storage role after validation
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: ${{ vars.LFB_AWS_REGION }}
           role-to-assume: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
