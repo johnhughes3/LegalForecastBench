@@ -1178,7 +1178,7 @@ def complete_managed_tool_cell(
             else:
                 metadata["provider_reasoning_effort"] = (
                     "provider_default_medium"
-                    if entry.model_id in {"claude-opus-5-5", "claude-haiku-5-5"}
+                    if entry.model_id == "claude-opus-5-5"
                     else "provider_default_high"
                 )
         if provider == "anthropic" and "anthropic_cache_evidence" in payload:
