@@ -25,7 +25,7 @@ Additional summary predictors are `sol-6`, `luna-6`, and `opus-5.5`, with the sa
 
 ## Separate agentic and summary experiments
 
-New foundation-model benchmark runs use the `cycle-1-agentic-*.json` registry snapshots (the snapshot dates vary by model): controlled document tools, the reasoning level frozen in that registry, and the full original document set. These registries omit `jev_input_mode` and `jev_summaries_sha256`; dispatch them without `jev_summaries_uri`. Model identity alone never selects summary mode.
+New foundation-model benchmark runs use the `cycle-1-agentic-*.json` registry snapshots (the snapshot dates vary by model): controlled document tools, the reasoning level frozen in that registry, and the full original document set. Where one model has two dated snapshots (Kimi K3.1 Pro and Muse Ember have `2026-11-12` and `2026-11-13`), the later one is the corrected snapshot described in its own caveats: dispatch that one, and leave the earlier file in place because it records the earlier run and its charges. These registries omit `jev_input_mode` and `jev_summaries_sha256`; dispatch them without `jev_summaries_uri`. Model identity alone never selects summary mode.
 
 The separate small-model comparison uses `cycle-1-luna-6-luna-summaries-one-shot-none-2026-09-22.json` with the persisted summaries that Jev received: no tools, no reasoning, and one request per case. Never substitute that registry for the regular GPT-6 Luna agentic run.
 
