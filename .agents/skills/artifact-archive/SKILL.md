@@ -1,6 +1,6 @@
 ---
 name: artifact-archive
-description: Preserve surviving GitHub Actions artifact ZIPs in protected durable storage and verify archive coverage.
+description: "Preserve surviving GitHub Actions artifact ZIPs in protected durable storage, verify archive coverage, and restore expired run inputs from that archive. Also covers preserving a retained forecast package or private experiment ZIP from a draft release, and dispatching protected recovery when a run's identity artifacts have expired. Use when an artifact has expired or is about to, or when recovery, scoring, or Jev preparation cannot find its inputs."
 ---
 
 The workflow runs automatically (`workflow_run`) after every Run Benchmark, Recover Benchmark, Protected Labels Fan In, Score Terminal Release, and Prepare Jev Summaries run, scoped to that run's artifacts. Use `gh workflow run archive-github-artifacts.yaml --ref main` for a full inventory, or add `-f source_run_id=<run-id>` to re-archive one run. The job uses `legalforecastbench-official-eval-fan-in` and its existing S3 role. Preserve the protected-environment approval boundary; no local S3 writes, IAM widening, or provider calls are needed.

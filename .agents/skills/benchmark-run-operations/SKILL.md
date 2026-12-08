@@ -1,0 +1,36 @@
+---
+name: benchmark-run-operations
+description: "Operate an already-approved native or terminal benchmark run: follow a dispatched run through protected recovery and scoring (run complete), hand off an exact recovery dispatch (run resume --execute), run and expand single-case native or Claude Code terminal smokes, recover a smoke with a case selector, and use the Ultramarine provider route. Use when dispatching, watching, resuming, or smoke-testing a benchmark workflow run."
+---
+
+# Benchmark run operations
+
+The spend rule and the resume summary live in [AGENTS.md](../../AGENTS.md) under Working Priorities and Resuming benchmark runs. Nothing here authorizes paid execution or changes an approved ceiling.
+
+## Native run completion
+
+Use `uv run legalforecast run complete --github-run RUN_ID --cycle-id CYCLE --labels-release-uri s3://BUCKET/LOCKED_LABELS --output-dir NEW_DIRECTORY` to follow an already-dispatched native forecast workflow without external summary inputs through protected recovery and scoring. This includes an already-frozen full-text one-shot condition; the command preserves its exact model registry and condition and never selects or changes the harness. Add `--publish` to request the existing protected report publisher. Default recovery bound is one dispatch; `--max-recoveries 0` disables it, and `--max-parallel 8` selects recovery concurrency without increasing the original spend cap. The output directory must not exist and its parent must exist.
+
+GitHub's native watcher keeps protected device admission visible; the command never approves stages. It refreshes broker access and resumes watching the same run after token expiry, stopping after three immediate watcher failures or a denied read. Only exact returned dispatch IDs and the source/attempt-bound protected child artifact are followed. An unresolved handoff, unsafe or uncertain protected budget, changed model/corpus/budget identity, exhausted recovery bound, or three consecutive recoveries without census progress stops with structured status, without guessing or redispatching. Labels are passed only to protected scoring. A `scored` result and downloaded score/report artifacts do not integrate the website or paper; perform those steps separately.
+
+## Exact recovery dispatch handoff
+
+`uv run legalforecast run resume --github-run RUN_ID --ref main --max-parallel 8 --execute` reports the dispatched protected recovery workflow in its JSON `dispatch` field. When the brokered CLI supplies a same-repository workflow URL, retain its `run_id` and `run_url` for monitoring. `dispatched_unresolved` still means dispatch succeeded: do not repeat it or select the newest workflow run to guess its identity. Protected recovery saves its subsequent benchmark child handoff in `recovery-child-dispatch-RUN_ID-ATTEMPT`, including the original source run and recovery attempt. This artifact records the exact CLI handoff for completion tooling; it does not approve a protected stage or prove the benchmark finished.
+
+## Native release smoke
+
+The protected `run-benchmark.yaml` also accepts `execution_mode=native` with `terminal_case_id=CASE_ID` for a single-case smoke. It validates and restores against the full locked release before selecting pending workers; an incomplete smoke is not a completed benchmark. Continue with the selector empty and the smoke run in `resume_sources`, retaining identical registry bytes, account and ceiling so completed predictions are carried and the same provider spend ledger covers both dispatches. Inspect the saved case transcript and usage before expanding.
+
+Ultramarine 1 Flash uses provider `paperinstruments`, its dedicated `PAPERINSTRUMENTS_API_KEY`, and the existing managed Messages-protocol adapter with the same document tools. Its registry explicitly selects high reasoning. The adapter omits displayed thinking and sends ephemeral cache control without a TTL because those are the provider's supported request settings. Test this route offline with `uv run pytest tests/test_ultramarine_registry.py tests/test_native_smoke_workflow.py -q`; only a protected live smoke establishes provider readiness.
+
+## Terminal release smoke
+
+For a bounded Claude Code terminal validation, use `legalforecast multiharness release-execute --case-id CASE_ID` with the existing release inputs and execution options, then `release-score` on the saved package. The protected `run-benchmark.yaml` equivalent is `execution_mode=claude-code-terminal` plus `terminal_case_id=CASE_ID`. The selector keeps all units of that case and the existing spend ceiling; it does not issue a smaller corpus release or authorize paid execution. Check `selection.full_release_selected` and selected versus release counts when reporting coverage. Omit the selector for a full-release run.
+
+## Recovering a smoke with a case selector
+
+Recovery preserves a saved native smoke case selector automatically. For a historical smoke whose artifacts omitted the selector, use `uv run legalforecast run resume --github-run RUN_ID --ref main --max-parallel 1 --case-id CASE_ID` (add `--execute` only to dispatch the ready plan). The case must exist in the original locked release; a saved nonempty selector cannot be changed or cleared by recovery. The selector narrows workers without changing the full release census, run identity, or approved ceiling. The protected recovery workflow exposes the same optional `case_id` input. Expanding a completed smoke to the full benchmark remains an explicit ordinary benchmark dispatch with an empty selector and the original recovery sources, after inspecting the smoke result.
+
+## Ultramarine output tool
+
+Ultramarine uses the managed SDK output tool for its forecast envelope, with automatic tool choice and high effort retained. Its native JSON-output route returned two terminal forecasts without document reads; the output-tool route removes native schema decoding while retaining the same workspace tools, prediction units, and strict document-read acceptance. Validate a live one-case smoke before full expansion; offline tool-loop fixtures establish request shape, not provider behavior.

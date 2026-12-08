@@ -853,10 +853,10 @@ def _effective_timeout_seconds(
     OpenAI Flex requests are queued by the provider, so they need the Flex
     window. Anthropic official calls are non-streaming at the registry's
     128K ``max_output_tokens``, and Claude Fable 5 -- whose thinking is always
-    on -- routinely runs single turns for many minutes at that size. The
-    default 120s ceiling would abandon a request the provider is still
+    on -- routinely runs single turns for many minutes at that size. A shorter
+    caller-supplied timeout would abandon a request the provider is still
     answering and bill it as a transport failure, so both providers share the
-    same 900s floor rather than inventing a second precedent.
+    ``DEFAULT_TIMEOUT_SECONDS`` floor rather than inventing a second precedent.
     """
 
     if _is_openai_provider(entry):

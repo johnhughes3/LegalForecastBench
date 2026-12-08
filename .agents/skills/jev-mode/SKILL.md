@@ -1,6 +1,6 @@
 ---
 name: jev-mode
-description: Inspect context fit, prepare reusable Luna or Grok document summaries, and run the distinct one-shot Jev official benchmark condition.
+description: "Inspect context fit, prepare reusable Luna or Grok document summaries, and run the distinct one-shot Jev official benchmark condition. Also covers the one-shot summary comparators (Luna, GPT-6 Sol and Luna, Opus 5.5), the short summary profile, Jev rate-limit and failure handling, and recovering or amending the ceiling of an interrupted summary preparation. Use for an explicitly requested summary experiment, not for a regular agentic benchmark run."
 ---
 
 Use `legalforecast jev inspect` on the original locked manifest and blinded forecast release before choosing a representation. Keep the 64,000-byte summary planning target unchanged on resume: it is part of the summary prompt and ledger identity, not Jev's context limit. Jev admission separately estimates total tokens (64,000 limit) and state plus longest question (32,000 limit), using max(cl100k_base, o200k_base) times 1.5 plus 1,024 formatting tokens. These are proxy estimates, not exact Jev token counts or a guarantee. The same check applies to Luna and Grok. New registries reserve for 64,000 total tokens; older frozen registries retain their smaller total admission bound. Do not truncate documents or regenerate saved summaries merely because their byte length exceeds the planning target.
@@ -25,7 +25,7 @@ Additional summary predictors are `sol-6`, `luna-6`, and `opus-5.5`, with the sa
 
 ## Separate agentic and summary experiments
 
-New foundation-model benchmark runs use `cycle-1-agentic-*-high-2026-09-22.json`: controlled document tools, high reasoning, and the full original document set. These registries omit `jev_input_mode` and `jev_summaries_sha256`; dispatch them without `jev_summaries_uri`. Model identity alone never selects summary mode.
+New foundation-model benchmark runs use the `cycle-1-agentic-*.json` registry snapshots (the snapshot dates vary by model): controlled document tools, the reasoning level frozen in that registry, and the full original document set. Where one model has two dated snapshots (Kimi K3.1 Pro and Muse Ember have `2026-11-12` and `2026-11-13`), the later one is the corrected snapshot described in its own caveats: dispatch that one, and leave the earlier file in place because it records the earlier run and its charges. These registries omit `jev_input_mode` and `jev_summaries_sha256`; dispatch them without `jev_summaries_uri`. Model identity alone never selects summary mode.
 
 The separate small-model comparison uses `cycle-1-luna-6-luna-summaries-one-shot-none-2026-09-22.json` with the persisted summaries that Jev received: no tools, no reasoning, and one request per case. Never substitute that registry for the regular GPT-6 Luna agentic run.
 
