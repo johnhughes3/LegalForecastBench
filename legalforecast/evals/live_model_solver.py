@@ -856,7 +856,7 @@ def _effective_timeout_seconds(
     on -- routinely runs single turns for many minutes at that size. The
     default 120s ceiling would abandon a request the provider is still
     answering and bill it as a transport failure, so both providers share the
-    same 900s floor rather than inventing a second precedent.
+    ``DEFAULT_TIMEOUT_SECONDS`` floor rather than inventing a second precedent.
     """
 
     if _is_openai_provider(entry):

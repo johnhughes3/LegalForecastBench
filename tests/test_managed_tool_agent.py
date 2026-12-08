@@ -1123,6 +1123,7 @@ class _ReplayHandler(_AttemptHandler):
         ("claude-fable-5-2", "high", None),
         ("claude-opus-5-5", "high", None),
         ("claude-opus-5-5", None, "provider_default_medium"),
+        ("claude-haiku-5-5", None, "provider_default_medium"),
     ],
 )
 def test_fable_managed_cell_uses_anthropic_key_and_metadata(

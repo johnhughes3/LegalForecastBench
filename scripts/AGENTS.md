@@ -5,6 +5,8 @@ from a checkout but do not belong in the installed `legalforecast` CLI.
 
 ## Current Scripts
 
+This list covers the scripts with non-obvious usage and is not exhaustive; for any other script, its module docstring and `--help` are authoritative.
+
 - `build_harvey_dual_audit.py` (with `harvey_dual_audit_core.py` and `harvey_dual_audit_render.py`): ingests Claude Opus 5.5 audit results for the Harvey LAB litigation tasks and renders the per-task Opus reports plus the GPT-6 Sol / Claude Opus 5.5 comparison under `docs/harvey-lab-audit/litigation-dispute-resolution/`. `render` needs only files already in that directory.
 
   ```bash

@@ -1,6 +1,6 @@
 ---
 name: site-export
-description: Produce or change the public website JSON export, schema, and generated TypeScript contract; use when connecting the results frontend to Python scoring.
+description: "Produce or change the public website JSON export, schema, and generated TypeScript contract; use when connecting the results frontend to Python scoring. Also covers receipt accounting for the cost columns, reproducing the significance and summary-comparison data, refreshing site data for a case withdrawal, and publishing site data to S3."
 ---
 
 # Website export

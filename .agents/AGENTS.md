@@ -29,7 +29,7 @@ Provider purchases and budget consent for corpus construction belong to the priv
 
 ## Documentation placement
 
-Keep public-facing documentation under `docs/`: explain the benchmark, reproduction, public contracts, and how outsiders can contribute. Save private/internal operating instructions, deployment procedures, credential setup, and corpus administration in the private LegalForecastCorpus repository. The owner-requested public-site verification and promotion policy below is an exception and belongs in this root agent guidance; operational deployment runbooks remain private. Delete obsolete plans rather than archiving them in this repository. Keep the root README concise; the CLAUDE.md symlink points to these contributor instructions.
+Keep public-facing documentation under `docs/`: explain the benchmark, reproduction, public contracts, and how outsiders can contribute. Save private/internal operating instructions, deployment procedures, credential setup, and corpus administration in the private LegalForecastCorpus repository. The owner-requested public-site verification and promotion policy below is an exception and belongs in this root agent guidance; operational deployment runbooks remain private. Delete obsolete plans rather than archiving them in this repository. Keep the root README concise. These contributor instructions live in `.agents/AGENTS.md`; the root `AGENTS.md` is a symlink to it, and there is no `CLAUDE.md`.
 
 ## Public Site Deployment and Promotion
 
@@ -89,7 +89,13 @@ Recovery preparation restores and validates completed cells before building the 
 
 The native benchmark runner uses the managed document-tool agent by default; it has no implicit direct-prompt fallback. The explicit Jev condition uses the supported evaluation SDK for one-shot native probabilities over full text or frozen Luna summaries, with the original release units and a separate condition label. Unsupported provider/tool configurations fail before spend. Invalid or defaulted predictions fail the case and cannot be restored as completed results. When the execution setup itself was wrong, preserve the historical charges and use a corrected registry snapshot for a new experiment instead of resuming the old outputs.
 
+Native Anthropic document-tool runs use native JSON output and five-minute automatic prompt caching. Before expanding a repaired run, verify a small live case finishes and inspect transcript cache creation/read token counts; configuration tests alone do not prove provider cache hits. Receipts preserve cache usage and pricing evidence for new executions.
+
+Step-by-step dispatch, recovery, and smoke procedures are in the `benchmark-run-operations` skill; other harnesses and benchmarks (OpenClaw, Harvey LAB, LegalReasonBench) are in `external-benchmark-bridges`.
+
 ## Testing
+
+The type checker in this repository is pyright (`uv run pyright`, the same command CI runs), not ty.
 
 The supported full-suite command, locally and in CI, runs four pytest-xdist workers grouped by module:
 
@@ -174,5 +180,3 @@ bd close <id>         # Complete work
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->
-
-Native Anthropic document-tool runs use native JSON output and five-minute automatic prompt caching. Before expanding a repaired run, verify a small live case finishes and inspect transcript cache creation/read token counts; configuration tests alone do not prove provider cache hits. Receipts preserve cache usage and pricing evidence for new executions.
