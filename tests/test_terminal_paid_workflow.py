@@ -105,7 +105,11 @@ def test_case_selector_is_quoted_and_supported_in_each_execution_mode() -> None:
     import textwrap
 
     terminal = _job("run-terminal", "run-openai")
-    assert "TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}" in terminal
+    assert "TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}" not in terminal
+    assert (
+        ".terminal_case_id == $selected" in terminal
+        and "/tmp/lfb-terminal-inputs/resume-dispatch.json" in terminal
+    )
     assert 'case_args+=(--case-id "${TERMINAL_CASE_ID}")' in terminal
     assert 'release-execute "${case_args[@]}"' in terminal
     prepare = _job("prepare-inputs", "run-terminal")

@@ -325,3 +325,32 @@ def test_protected_recovery_exports_only_a_typed_completion_record(
         save(path, full | {"committed_microusd": canary})
     assert canary not in path.read_text()
     assert capsys.readouterr() == ("", "")
+
+
+def test_dispatch_selectors_stay_out_of_step_environments_and_job_names(
+    pytestconfig: pytest.Config,
+) -> None:
+    path = pytestconfig.rootpath / ".github/workflows"
+    for filename in ("run-benchmark", "recover-benchmark"):
+        source = (path / f"{filename}.yaml").read_text()
+        # GitHub echoes step environments, expressions and matrix field values.
+        # Renaming the destination variable must not evade this check.
+        public = re.sub(r"\$\{\{ inputs\.(?:terminal_)?case_id != '' \}\}", "", source)
+        assert not re.search(
+            r"""(?i)\b(?:inputs|matrix)(?:\.|\[['"])(?:terminal_case|case|unit)_id\b""",
+            public,
+        )
+        jobs = yaml.safe_load(source)["jobs"]
+        for job_id, job in jobs.items():
+            for item in (job, *job.get("steps", [])):
+                assert (
+                    not {"CASE_ID", "UNIT_ID", "TERMINAL_CASE_ID"}
+                    & item.get("env", {}).keys()
+                )
+            if job_id.startswith("run-") and "strategy" in job:
+                assert (
+                    job["name"] == "Forecast ${{ matrix.provider }} "
+                    "(${{ matrix.ablation }}, ${{ matrix.cell_id }})"
+                )
+                assert "matrix.unit_id" not in str(job)
+                assert "matrix.case_id" not in str(job)

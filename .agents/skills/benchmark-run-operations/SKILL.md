@@ -7,9 +7,20 @@ description: "Operate an already-approved native or terminal benchmark run: foll
 
 The spend rule and the resume summary live in [AGENTS.md](../../AGENTS.md) under Working Priorities and Resuming benchmark runs. Nothing here authorizes paid execution or changes an approved ceiling.
 
+## Before advancing main
+
+A protected run may request approval for its next worker long after the first worker started. Check for active runs at the current main commit before merging. If one is running, coordinate with the operator so it can finish at that revision. A run already stalled at an older commit needs recovery with its saved receipts.
+
+```bash
+head_sha=$(gh api repos/johnhughes3/LegalForecastBench/commits/main --jq .sha)
+for state in waiting in_progress queued; do
+  gh api --paginate "repos/johnhughes3/LegalForecastBench/actions/runs?head_sha=$head_sha&status=$state&per_page=100" --jq '.workflow_runs[] | select(.event != "pull_request") | [.id, .name, .status] | @tsv'
+done
+```
+
 ## Private benchmark transfers
 
-Run from a main-reachable revision that includes the private uploader. An initial fan-in environment job verifies the public recipient against its KMS-wrapped private key before the benchmark begins. It needs approval even for a one-cell run. Inputs are decrypted before the provider call. The uploader uses the public key to encrypt locally even when AWS credentials expire. Result assembly uses the protected preparation environment after the paid cells, so leave time for a further approval. Preserve GitHub source run, digest and archive pointer checks, since anyone with the public key can encrypt for the run. All official case inputs, per-cell state, terminal packages, summary caches and restored checkpoints travel as one encrypted file per artifact. Never upload a run directory directly, even on failure. Keep provider stdout and stderr off the Actions console. A failed key or staging step must stop that upload.
+Run from a main-reachable revision that includes the private uploader and both private selector scripts. Keep case IDs and unit lists out of matrix fields, job titles and step environments. GitHub retains workflow dispatch inputs, so treat a case selector as visible to GitHub and never use a secret there. An initial fan-in environment job verifies the public recipient against its KMS-wrapped private key before the benchmark begins. It needs approval even for a one-cell run. Inputs are decrypted before the provider call. The uploader uses the public key to encrypt locally even when AWS credentials expire. Result assembly uses the protected preparation environment after the paid cells, so leave time for a further approval. Preserve GitHub source run, digest and archive pointer checks, since anyone with the public key can encrypt for the run. All official case inputs, per-cell state, terminal packages, summary caches and restored checkpoints travel as one encrypted file per artifact. Never upload a run directory directly, even on failure. Keep provider stdout and stderr off the Actions console. A failed key or staging step must stop that upload.
 
 The public recovery receipts contain run IDs, budget totals and approval status. Detailed operations and failure reasons stay in the separate encrypted recovery records.
 

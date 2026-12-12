@@ -153,10 +153,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "${RELEASE_SHA:-$(git rev-parse HEAD)}"
           git merge-base --is-ancestor HEAD origin/main
           test -n "$(git rev-parse origin/main)"
-          test -f .github/actions/upload-private-artifact/action.yml || {
-            echo "Select a revision with private artifact transfer support." >&2
+          if [[ ! -f .github/actions/upload-private-artifact/action.yml ||
+                ! -f .github/scripts/forecast-case.jq || ! -f .github/scripts/forecast-unit.jq ]]; then
+            echo "Select a revision with private artifact transfer support and private case selectors." >&2
             exit 1
-          }
+          fi
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -167,7 +168,6 @@ jobs:
         shell: bash
         env:
           EXECUTION_MODE: ${{ inputs.execution_mode }}
-          TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}
           MANIFEST_URI: ${{ inputs.manifest_uri }}
           FORECAST_RELEASE_URI: ${{ inputs.forecast_release_uri }}
           ARTIFACT_ROOT_URI: ${{ inputs.artifact_root_uri }}
@@ -445,6 +445,7 @@ jobs:
         id: matrix
         shell: bash
         env:
+          CASE_SCOPED: ${{ inputs.terminal_case_id != '' }}
           GH_TOKEN: ${{ github.token }}
           RESUME_SOURCES: ${{ inputs.resume_sources }}
           RESUME_SOURCE_RUN_ID: ${{ inputs.resume_source_run_id }}
@@ -455,9 +456,11 @@ jobs:
           ACCOUNT: ${{ inputs.account }}
           CEILING_MICROUSD: ${{ inputs.ceiling_microusd }}
           EXECUTION_MODE: ${{ inputs.execution_mode }}
-          TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}
         run: |
           set -euo pipefail
+          # A step env entry would echo the requested case in the public log.
+          TERMINAL_CASE_ID="$(jq -er --arg field terminal_case_id --arg scoped "$CASE_SCOPED" -f .github/scripts/forecast-case.jq "$GITHUB_EVENT_PATH")"
+          export TERMINAL_CASE_ID
           uv run python - <<'PY'
           import json, os, re
           from pathlib import Path
@@ -473,7 +476,7 @@ jobs:
           forecast = run_inputs.execution.release
           selected_case_id = os.environ["TERMINAL_CASE_ID"]
           if selected_case_id and selected_case_id not in {case.case_id for case in forecast.cases}:
-              raise SystemExit(f"requested case is absent from the locked forecast release: {selected_case_id}")
+              raise SystemExit("requested case is absent from the locked forecast release")
           registry_bytes = read_single_link_file(Path("/tmp/lfb-locked-inputs/model-registry.json"), label="model registry")
           registry_sha256 = model_registry_sha256(registry_bytes)
           requested_model_key = os.environ["MODEL_KEY"]
@@ -548,7 +551,11 @@ jobs:
                   slugs = [str(row["cell_id_slug"]) for row in rows]
                   if len(slugs) != len(set(slugs)):
                       raise SystemExit(f"artifact cell slug collision for provider {provider}")
-                  print(f"{provider}_matrix={json.dumps({'include': rows}, separators=(',', ':'), sort_keys=True)}", file=output)
+                  # GitHub displays matrix fields. Read each worker's unit
+                  # selector from the private expected-cells.json instead.
+                  fields = ("provider", "model_key", "cell_id", "cell_id_slug", "ablation", "repeat_index")
+                  workers = [{field: row[field] for field in fields} for row in rows]
+                  print(f"{provider}_matrix={json.dumps({'include': workers}, separators=(',', ':'), sort_keys=True)}", file=output)
                   print(f"{provider}_count={len(rows)}", file=output)
               print(f"pending_count={sum(map(len, matrices.values()))}", file=output)
               print(f"max_parallel={os.environ['MAX_PARALLEL']}", file=output)
@@ -566,6 +573,7 @@ jobs:
       - name: Record frozen resume dispatch inputs
         shell: bash
         env:
+          CASE_SCOPED: ${{ inputs.terminal_case_id != '' }}
           RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
           MANIFEST_URI: ${{ inputs.manifest_uri }}
           FORECAST_RELEASE_URI: ${{ inputs.forecast_release_uri }}
@@ -573,7 +581,6 @@ jobs:
           MODEL_REGISTRY_URI: ${{ inputs.model_registry_uri }}
           JEV_SUMMARIES_URI: ${{ inputs.jev_summaries_uri }}
           MODEL_KEY: ${{ inputs.model_key }}
-          TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}
           CEILING_MICROUSD: ${{ inputs.ceiling_microusd }}
           ACCOUNT: ${{ inputs.account }}
           REPEAT_COUNT: ${{ inputs.repeat_count }}
@@ -584,6 +591,9 @@ jobs:
           RESUME_SOURCE_RUN_ATTEMPT: ${{ inputs.resume_source_run_attempt }}
         run: |
           set -euo pipefail
+          # A step env entry would echo the requested case in the public log.
+          TERMINAL_CASE_ID="$(jq -er --arg field terminal_case_id --arg scoped "$CASE_SCOPED" -f .github/scripts/forecast-case.jq "$GITHUB_EVENT_PATH")"
+          export TERMINAL_CASE_ID
           uv run python - <<'PY'
           import json
           import os
@@ -794,12 +804,17 @@ jobs:
         id: execute
         shell: bash
         env:
+          CASE_SCOPED: ${{ inputs.terminal_case_id != '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODEL_KEY: ${{ inputs.model_key }}
-          TERMINAL_CASE_ID: ${{ inputs.terminal_case_id }}
           EXECUTION_MODE: ${{ inputs.execution_mode }}
         run: |
           set -euo pipefail
+          TERMINAL_CASE_ID="$(jq -er --arg field terminal_case_id --arg scoped "$CASE_SCOPED" -f .github/scripts/forecast-case.jq "$GITHUB_EVENT_PATH")"
+          jq -e --arg selected "$TERMINAL_CASE_ID" '.terminal_case_id == $selected' /tmp/lfb-terminal-inputs/resume-dispatch.json >/dev/null || {
+            echo "The frozen case selector differs from this dispatch." >&2
+            exit 1
+          }
           case_args=()
           if [[ -n "${TERMINAL_CASE_ID}" ]]; then
             case_args+=(--case-id "${TERMINAL_CASE_ID}")
@@ -899,7 +914,7 @@ jobs:
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-openai:
-    name: OpenAI resumable forecast cells
+    name: Forecast ${{ matrix.provider }} (${{ matrix.ablation }}, ${{ matrix.cell_id }})
     if: ${{ inputs.execution_mode == 'native' && startsWith(inputs.model_key, 'openai:') && needs.prepare-inputs.outputs.openai_count != '0' }}
     needs: prepare-inputs
     runs-on: ubuntu-latest
@@ -1020,7 +1035,6 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MODEL_KEY: ${{ matrix.model_key }}
           CELL_ID: ${{ matrix.cell_id }}
-          UNIT_ID: ${{ matrix.unit_id }}
           REPEAT_INDEX: ${{ matrix.repeat_index }}
           ABLATION: ${{ matrix.ablation }}
           ACCOUNT: ${{ inputs.account }}
@@ -1033,13 +1047,14 @@ jobs:
           for value in "${PROVIDER_AUTHORITY_TABLE}" "${PROVIDER_AUTHORITY_REGION}" "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}"; do
             [[ -n "${value}" ]] || { echo "shared provider spend authority configuration is required" >&2; exit 1; }
           done
+          UNIT_ID="$(jq -er --arg id "$CELL_ID" -f .github/scripts/forecast-unit.jq /tmp/lfb-forecast-inputs/expected-cells.json)"
           set +e
           unit_args=(); if [[ -n "${UNIT_ID}" ]]; then unit_args=(--unit-id "${UNIT_ID}"); fi
           jev_args=(); if [[ -f /tmp/lfb-forecast-inputs/jev-summaries.json ]]; then jev_args=(--jev-summaries /tmp/lfb-forecast-inputs/jev-summaries.json); fi
           uv run legalforecast run execute --manifest /tmp/lfb-forecast-inputs/run-manifest.json --forecast /tmp/lfb-forecast-inputs/forecast-release.json --artifact-root /tmp/lfb-forecast-inputs/artifacts --model-registry /tmp/lfb-forecast-inputs/model-registry.json --model-key "${MODEL_KEY}" --cell-id "${CELL_ID}" "${unit_args[@]}" "${jev_args[@]}" --repeat-index "${REPEAT_INDEX}" --ablation "${ABLATION}" --ledger /tmp/lfb-run/ledger.sqlite3 --receipts-dir /tmp/lfb-run/receipts --ceiling-microusd "${CEILING_MICROUSD}" --account "${ACCOUNT}" --provider-authority-table "${PROVIDER_AUTHORITY_TABLE}" --provider-authority-region "${PROVIDER_AUTHORITY_REGION}" --provider-authority-resource-identity-sha256 "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}" > /tmp/lfb-run/run-summary.json 2>&1
           status=$?
           set -e
-          uv run python - "${status}" <<'PY'
+          UNIT_ID="$UNIT_ID" uv run python - "${status}" <<'PY'
           import json, os, sqlite3, sys
           from pathlib import Path
           status = int(sys.argv[1]); model_key = os.environ["MODEL_KEY"]
@@ -1076,7 +1091,7 @@ jobs:
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-anthropic:
-    name: Anthropic-compatible resumable forecast cells
+    name: Forecast ${{ matrix.provider }} (${{ matrix.ablation }}, ${{ matrix.cell_id }})
     if: ${{ inputs.execution_mode == 'native' && (startsWith(inputs.model_key, 'anthropic:') || startsWith(inputs.model_key, 'paperinstruments:')) && needs.prepare-inputs.outputs.anthropic_count != '0' }}
     needs: prepare-inputs
     runs-on: ubuntu-latest
@@ -1198,7 +1213,6 @@ jobs:
           PAPERINSTRUMENTS_API_KEY: ${{ matrix.provider == 'paperinstruments' && secrets.PAPERINSTRUMENTS_API_KEY || '' }}
           MODEL_KEY: ${{ matrix.model_key }}
           CELL_ID: ${{ matrix.cell_id }}
-          UNIT_ID: ${{ matrix.unit_id }}
           REPEAT_INDEX: ${{ matrix.repeat_index }}
           ABLATION: ${{ matrix.ablation }}
           ACCOUNT: ${{ inputs.account }}
@@ -1211,13 +1225,14 @@ jobs:
           for value in "${PROVIDER_AUTHORITY_TABLE}" "${PROVIDER_AUTHORITY_REGION}" "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}"; do
             [[ -n "${value}" ]] || { echo "shared provider spend authority configuration is required" >&2; exit 1; }
           done
+          UNIT_ID="$(jq -er --arg id "$CELL_ID" -f .github/scripts/forecast-unit.jq /tmp/lfb-forecast-inputs/expected-cells.json)"
           set +e
           unit_args=(); if [[ -n "${UNIT_ID}" ]]; then unit_args=(--unit-id "${UNIT_ID}"); fi
           jev_args=(); if [[ -f /tmp/lfb-forecast-inputs/jev-summaries.json ]]; then jev_args=(--jev-summaries /tmp/lfb-forecast-inputs/jev-summaries.json); fi
           uv run legalforecast run execute --manifest /tmp/lfb-forecast-inputs/run-manifest.json --forecast /tmp/lfb-forecast-inputs/forecast-release.json --artifact-root /tmp/lfb-forecast-inputs/artifacts --model-registry /tmp/lfb-forecast-inputs/model-registry.json --model-key "${MODEL_KEY}" --cell-id "${CELL_ID}" "${unit_args[@]}" "${jev_args[@]}" --repeat-index "${REPEAT_INDEX}" --ablation "${ABLATION}" --ledger /tmp/lfb-run/ledger.sqlite3 --receipts-dir /tmp/lfb-run/receipts --ceiling-microusd "${CEILING_MICROUSD}" --account "${ACCOUNT}" --provider-authority-table "${PROVIDER_AUTHORITY_TABLE}" --provider-authority-region "${PROVIDER_AUTHORITY_REGION}" --provider-authority-resource-identity-sha256 "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}" > /tmp/lfb-run/run-summary.json 2>&1
           status=$?
           set -e
-          uv run python - "${status}" <<'PY'
+          UNIT_ID="$UNIT_ID" uv run python - "${status}" <<'PY'
           import json, os, sqlite3, sys
           from pathlib import Path
           status = int(sys.argv[1]); model_key = os.environ["MODEL_KEY"]
@@ -1254,7 +1269,7 @@ jobs:
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-gemini:
-    name: Google resumable forecast cells
+    name: Forecast ${{ matrix.provider }} (${{ matrix.ablation }}, ${{ matrix.cell_id }})
     if: ${{ inputs.execution_mode == 'native' && (startsWith(inputs.model_key, 'gemini:') || startsWith(inputs.model_key, 'google:')) && needs.prepare-inputs.outputs.gemini_count != '0' }}
     needs: prepare-inputs
     runs-on: ubuntu-latest
@@ -1375,7 +1390,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MODEL_KEY: ${{ matrix.model_key }}
           CELL_ID: ${{ matrix.cell_id }}
-          UNIT_ID: ${{ matrix.unit_id }}
           REPEAT_INDEX: ${{ matrix.repeat_index }}
           ABLATION: ${{ matrix.ablation }}
           ACCOUNT: ${{ inputs.account }}
@@ -1388,12 +1402,13 @@ jobs:
           for value in "${PROVIDER_AUTHORITY_TABLE}" "${PROVIDER_AUTHORITY_REGION}" "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}"; do
             [[ -n "${value}" ]] || { echo "shared provider spend authority configuration is required" >&2; exit 1; }
           done
+          UNIT_ID="$(jq -er --arg id "$CELL_ID" -f .github/scripts/forecast-unit.jq /tmp/lfb-forecast-inputs/expected-cells.json)"
           set +e
           unit_args=(); if [[ -n "${UNIT_ID}" ]]; then unit_args=(--unit-id "${UNIT_ID}"); fi
           uv run legalforecast run execute --manifest /tmp/lfb-forecast-inputs/run-manifest.json --forecast /tmp/lfb-forecast-inputs/forecast-release.json --artifact-root /tmp/lfb-forecast-inputs/artifacts --model-registry /tmp/lfb-forecast-inputs/model-registry.json --model-key "${MODEL_KEY}" --cell-id "${CELL_ID}" "${unit_args[@]}" --repeat-index "${REPEAT_INDEX}" --ablation "${ABLATION}" --ledger /tmp/lfb-run/ledger.sqlite3 --receipts-dir /tmp/lfb-run/receipts --ceiling-microusd "${CEILING_MICROUSD}" --account "${ACCOUNT}" --provider-authority-table "${PROVIDER_AUTHORITY_TABLE}" --provider-authority-region "${PROVIDER_AUTHORITY_REGION}" --provider-authority-resource-identity-sha256 "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}" > /tmp/lfb-run/run-summary.json 2>&1
           status=$?
           set -e
-          uv run python - "${status}" <<'PY'
+          UNIT_ID="$UNIT_ID" uv run python - "${status}" <<'PY'
           import json, os, sqlite3, sys
           from pathlib import Path
           status = int(sys.argv[1]); model_key = os.environ["MODEL_KEY"]
@@ -1430,7 +1445,7 @@ jobs:
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-gateway:
-    name: Vercel AI Gateway and TypeSafe Jev resumable forecast cells
+    name: Forecast ${{ matrix.provider }} (${{ matrix.ablation }}, ${{ matrix.cell_id }})
     if: ${{ inputs.execution_mode == 'native' && (startsWith(inputs.model_key, 'vercel_ai_gateway:') || startsWith(inputs.model_key, 'typesafe:')) && needs.prepare-inputs.outputs.gateway_count != '0' }}
     needs: prepare-inputs
     runs-on: ubuntu-latest
@@ -1578,7 +1593,6 @@ jobs:
           TYPESAFE_API_KEY: ${{ matrix.provider == 'typesafe' && secrets.TYPESAFE_API_KEY || '' }}
           MODEL_KEY: ${{ matrix.model_key }}
           CELL_ID: ${{ matrix.cell_id }}
-          UNIT_ID: ${{ matrix.unit_id }}
           REPEAT_INDEX: ${{ matrix.repeat_index }}
           ABLATION: ${{ matrix.ablation }}
           ACCOUNT: ${{ inputs.account }}
@@ -1591,13 +1605,14 @@ jobs:
           for value in "${PROVIDER_AUTHORITY_TABLE}" "${PROVIDER_AUTHORITY_REGION}" "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}"; do
             [[ -n "${value}" ]] || { echo "shared provider spend authority configuration is required" >&2; exit 1; }
           done
+          UNIT_ID="$(jq -er --arg id "$CELL_ID" -f .github/scripts/forecast-unit.jq /tmp/lfb-forecast-inputs/expected-cells.json)"
           set +e
           unit_args=(); if [[ -n "${UNIT_ID}" ]]; then unit_args=(--unit-id "${UNIT_ID}"); fi
           jev_args=(); if [[ -f /tmp/lfb-forecast-inputs/jev-summaries.json ]]; then jev_args=(--jev-summaries /tmp/lfb-forecast-inputs/jev-summaries.json); fi
           uv run legalforecast run execute --manifest /tmp/lfb-forecast-inputs/run-manifest.json --forecast /tmp/lfb-forecast-inputs/forecast-release.json --artifact-root /tmp/lfb-forecast-inputs/artifacts --model-registry /tmp/lfb-forecast-inputs/model-registry.json --model-key "${MODEL_KEY}" --cell-id "${CELL_ID}" "${unit_args[@]}" "${jev_args[@]}" --repeat-index "${REPEAT_INDEX}" --ablation "${ABLATION}" --ledger /tmp/lfb-run/ledger.sqlite3 --receipts-dir /tmp/lfb-run/receipts --ceiling-microusd "${CEILING_MICROUSD}" --account "${ACCOUNT}" --provider-authority-table "${PROVIDER_AUTHORITY_TABLE}" --provider-authority-region "${PROVIDER_AUTHORITY_REGION}" --provider-authority-resource-identity-sha256 "${PROVIDER_AUTHORITY_RESOURCE_IDENTITY_SHA256}" > /tmp/lfb-run/run-summary.json 2>&1
           status=$?
           set -e
-          uv run python - "${status}" <<'PY'
+          UNIT_ID="$UNIT_ID" uv run python - "${status}" <<'PY'
           import json, os, sqlite3, sys
           from pathlib import Path
           status = int(sys.argv[1]); model_key = os.environ["MODEL_KEY"]
