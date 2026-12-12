@@ -488,8 +488,20 @@ def package_hashes_path(dist_dir: Path) -> Path:
     return dist_dir.parent / "package-artifact-hashes.json"
 
 
+def _package_distributions(dist_dir: Path, manifest: Path) -> list[Path]:
+    """Match the release workflow's two file patterns, excluding build metadata."""
+    manifest_path = manifest.resolve()
+    return sorted(
+        path
+        for path in dist_dir.iterdir()
+        if path.name.endswith((".whl", ".tar.gz"))
+        and path.is_file()
+        and path.resolve() != manifest_path
+    )
+
+
 def write_package_hashes(dist_dir: Path, *, output_path: Path | None = None) -> Path:
-    """Hash package artifacts without recursively including a hash manifest.
+    """Hash only the wheel and source distributions attached to the release.
 
     Args:
         dist_dir: Directory containing built wheel and source artifacts.
@@ -503,16 +515,8 @@ def write_package_hashes(dist_dir: Path, *, output_path: Path | None = None) -> 
     """
 
     output_path = output_path or package_hashes_path(dist_dir)
-    excluded_paths = {
-        output_path.resolve(),
-        (dist_dir / "package-artifact-hashes.json").resolve(),
-    }
     artifacts: list[dict[str, object]] = []
-    for artifact_path in sorted(dist_dir.iterdir()):
-        if not artifact_path.is_file():
-            continue
-        if artifact_path.resolve() in excluded_paths:
-            continue
+    for artifact_path in _package_distributions(dist_dir, output_path):
         artifacts.append(
             {
                 "filename": artifact_path.name,
@@ -540,11 +544,7 @@ def write_package_hashes(dist_dir: Path, *, output_path: Path | None = None) -> 
 def _validate_package_hashes(
     dist_dir: Path, *, hashes_path: Path | None = None
 ) -> None:
-    """Verify each declared package hash and size against the current artifacts.
-
-    The active manifest and the legacy in-directory manifest location are excluded
-    from the artifact set so a manifest can never authenticate itself.
-    """
+    """Verify exactly one hash and size for each release distribution."""
 
     hashes_path = hashes_path or package_hashes_path(dist_dir)
     record = _read_json_object(
@@ -557,14 +557,8 @@ def _validate_package_hashes(
     if not isinstance(raw_artifacts, list) or not raw_artifacts:
         raise RuntimeError("package artifact hashes must include package artifacts")
     artifacts = cast(list[object], raw_artifacts)
-    excluded_paths = {
-        hashes_path.resolve(),
-        (dist_dir / "package-artifact-hashes.json").resolve(),
-    }
     by_name = {
-        path.name: path
-        for path in dist_dir.iterdir()
-        if path.is_file() and path.resolve() not in excluded_paths
+        path.name: path for path in _package_distributions(dist_dir, hashes_path)
     }
     for item in artifacts:
         if not isinstance(item, dict):
@@ -575,11 +569,13 @@ def _validate_package_hashes(
         size_bytes = item_record.get("size_bytes")
         if not isinstance(filename, str) or filename not in by_name:
             raise RuntimeError(f"unknown package artifact hash entry: {filename!r}")
-        path = by_name[filename]
+        path = by_name.pop(filename)
         if sha256 != _sha256_file(path):
             raise RuntimeError(f"package artifact hash mismatch: {filename}")
         if size_bytes != path.stat().st_size:
             raise RuntimeError(f"package artifact size mismatch: {filename}")
+    if by_name:
+        raise RuntimeError(f"missing package artifact hashes: {', '.join(by_name)}")
 
 
 def _read_json_object(path: Path, label: str) -> dict[str, object]:
