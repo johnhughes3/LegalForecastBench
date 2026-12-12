@@ -34,12 +34,12 @@
       "D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.",
       "Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.",
       "The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.",
-      "All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. Remaining unverified sources include historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works, unavailable reporter pinpoints, and an October 2019 D.C. Register notice; each affected row records the specific attempts and limits.",
+      "All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. A later reading recovered the October 11, 2019 Register erratum. Historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works and particular pages remain unverified.",
       "All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.",
       "The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.",
       "The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.",
       "The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.",
-      "Current recorded coverage: 809 real-authority occurrences, including 78 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
+      "Current recorded coverage: 809 real-authority occurrences, including 76 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -5906,7 +5906,16 @@
       },
       "source_reading_attempts": [
         "Searched exact report number H.R. Rep. No. 96-1080 (1980) and public congressional/GovInfo indexes.",
-        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
+        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied.",
+        {
+          "explanation": "The official numerical list locates House Report 96-1080 on disability retirement in Serial Set 13369, volume 11. The list does not reproduce page 3.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-80fbe29956174bd1af6a7756e54ac5b5/pdf/GOVPUB-GP3-80fbe29956174bd1af6a7756e54ac5b5.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
+        }
       ]
     },
     {
@@ -5940,6 +5949,15 @@
         {
           "query": "S. Rep. 96-1004 H.R. 2510 1980 full text PDF",
           "result": "Official/public search did not yield the report pages."
+        },
+        {
+          "explanation": "The official numerical list locates Senate Report 96-1004 on judicial review of disability retirement in Serial Set 13331, volume 12. Pages 2–3 and 5 remain unread.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-80fbe29956174bd1af6a7756e54ac5b5/pdf/GOVPUB-GP3-80fbe29956174bd1af6a7756e54ac5b5.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
         }
       ]
     },
@@ -7444,6 +7462,14 @@
           "source_urls": [
             "https://flexlaw.co/case/1271404/1981-yacovone-v-bolger-645-f-2d-1028"
           ]
+        },
+        {
+          "explanation": "The reported opinion, 645 F.2d 1028, spells the name Yacovone and confirms the agency’s express nexus determination. The image of Douglas, p. 318 n. 16, appears to read Yacavone. Merritt places related language on slip page 7, but the original slip page remains unread.",
+          "source_urls": [
+            "https://law.resource.org/pub/us/case/reporter/F2/645/645.F2d.1028.79-2043.html",
+            "https://openjurist.org/645/f2d/1028/yacovone-v-f-bolger-u-s",
+            "https://www.mspb.gov/decisions/precedential/Merritt_PH075209058_Opinion_and_Order_253955.pdf#page=12"
+          ]
         }
       ]
     },
@@ -8464,6 +8490,12 @@
         {
           "query": "Howard v United States LV-77-219 RDF July 3 1980 full memorandum order",
           "result": "No readable original order found; later Douglas discussion only."
+        },
+        {
+          "explanation": "The published Board opinion quotes or summarizes Howard. Searches by caption and docket did not produce the district court memorandum or its cited pages.",
+          "source_urls": [
+            "https://www.mspb.gov/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=7"
+          ]
         }
       ]
     },
@@ -9713,7 +9745,17 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: H.Rep. No. 95-13%, 95th Cong., 2d Sess. 1-2, 5-6, 9-11 (1978).",
-        "Searched GovInfo, Congress/committee archives, and public scans by report number or title and pin; no matching full primary page was read."
+        "Searched GovInfo, Congress/committee archives, and public scans by report number or title and pin; no matching full primary page was read.",
+        {
+          "explanation": "The table of contents of the committee print on reorganization plans lists House Report 95-1396 and Senate Report 95-1049 under Plan No. 2 of 1978. The available file did not include the cited report pages.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/CPRT-96SPRT46338/pdf/CPRT-96SPRT46338.pdf",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022/pdf/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
+        }
       ]
     },
     {
@@ -9745,7 +9787,17 @@
       },
       "source_reading_attempts": [
         "Searched exact report number S. Rep. No. 95-1049 (1978) and public congressional/GovInfo indexes.",
-        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
+        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied.",
+        {
+          "explanation": "The table of contents of the committee print on reorganization plans lists House Report 95-1396 and Senate Report 95-1049 under Plan No. 2 of 1978. The available file did not include the cited report pages.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/CPRT-96SPRT46338/pdf/CPRT-96SPRT46338.pdf",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022/pdf/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
+        }
       ]
     },
     {
@@ -9812,7 +9864,17 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: S.Rep. No. 95-1049, supra, at 2.",
-        "Searched GovInfo, Congress/committee archives, and public scans by report number or title and pin; no matching full primary page was read."
+        "Searched GovInfo, Congress/committee archives, and public scans by report number or title and pin; no matching full primary page was read.",
+        {
+          "explanation": "The table of contents of the committee print on reorganization plans lists House Report 95-1396 and Senate Report 95-1049 under Plan No. 2 of 1978. The available file did not include the cited report pages.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/CPRT-96SPRT46338/pdf/CPRT-96SPRT46338.pdf",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022/pdf/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
+        }
       ]
     },
     {
@@ -10271,7 +10333,17 @@
       },
       "source_reading_attempts": [
         "Searched exact report number S. Rep. No. 95-1049 (1978) and public congressional/GovInfo indexes.",
-        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
+        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied.",
+        {
+          "explanation": "The table of contents of the committee print on reorganization plans lists House Report 95-1396 and Senate Report 95-1049 under Plan No. 2 of 1978. The available file did not include the cited report pages.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/CPRT-96SPRT46338/pdf/CPRT-96SPRT46338.pdf",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022/pdf/GOVPUB-GP3-4fd04dd14dc04ab63fbb5aa4349e4022.pdf",
+            "https://www.govinfo.gov/help/serial-set",
+            "https://www.loc.gov/collections/united-states-congressional-serial-set/",
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf"
+          ]
+        }
       ]
     },
     {
@@ -10715,7 +10787,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Merrill, Procedures for Adverse Actions Against Federal Employees, 59 Va. L. Rev. 196, 258-60 (1973).",
-        "Searched journal/book repositories and public previews for the exact edition and pages; no full matching primary passage was read."
+        "Searched journal/book repositories and public previews for the exact edition and pages; no full matching primary passage was read.",
+        {
+          "explanation": "The University of Virginia bibliography confirms the article and its pagination. The related administrative conference report does not supply the cited Virginia Law Review pages. The journal copy was unavailable.",
+          "source_urls": [
+            "https://libguides.law.virginia.edu/faculty/merrill",
+            "https://api.crossref.org/works/10.2307%2F1071993",
+            "https://www.jstor.org/stable/1071993",
+            "https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf"
+          ]
+        }
       ]
     },
     {
@@ -11474,6 +11555,15 @@
         {
           "query": "Richard A Merrill Procedures for Adverse Actions Against Federal Employees 59 Va L Rev 196 232 full text",
           "result": "Later citations and ACUS bibliography found, not the cited article page."
+        },
+        {
+          "explanation": "The University of Virginia bibliography confirms the article and its pagination. The related administrative conference report does not supply the cited Virginia Law Review pages. The journal copy was unavailable.",
+          "source_urls": [
+            "https://libguides.law.virginia.edu/faculty/merrill",
+            "https://api.crossref.org/works/10.2307%2F1071993",
+            "https://www.jstor.org/stable/1071993",
+            "https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf"
+          ]
         }
       ]
     },
@@ -11699,6 +11789,16 @@
         {
           "query": "Winter The Jury and the Risk of Nonpersuasion 5 Law Society Review 335 337 full text",
           "result": "Publisher extract and table of contents found, not cited page."
+        },
+        {
+          "explanation": "Cambridge provides an extract on the risk of nonpersuasion without a marker for page 337. The original page remains unread.",
+          "source_urls": [
+            "https://www.cambridge.org/core/journals/law-and-society-review/article/abs/jury-and-the-risk-of-nonpersuasion/B4A846EBC0852C65C2C2729B061CC03C",
+            "https://www.cambridge.org/core/journals/law-and-society-review/issue/83F82BFFC806BBFF5E9748966E4C0F6B",
+            "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/B4A846EBC0852C65C2C2729B061CC03C/S0023921600015292a.pdf/div-class-title-the-jury-and-the-risk-of-nonpersuasion-div.pdf",
+            "https://api.crossref.org/works/10.2307%2F3052839",
+            "https://www.jstor.org/stable/3052839"
+          ]
         }
       ]
     },
@@ -12948,7 +13048,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Federal Personnel Manual, ch. 751, subch. l-2c (Dec. 21,1976).",
-        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained."
+        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://archive.org/details/federalperso36unit",
+            "https://archive.org/details/cia-readingroom-document-cia-rdp90-00530r000400690004-4"
+          ]
+        }
       ]
     },
     {
@@ -13779,7 +13888,13 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Howard v. United States, No. Civ. LV-77-219 RDF (D. Nev. July 3,1980) (Mem. Order at 9).",
-        "Searched public judicial-opinion reproductions and CourtListener; CourtListener pages returned an access challenge in this session, and no alternate cited pin was read."
+        "Searched public judicial-opinion reproductions and CourtListener; CourtListener pages returned an access challenge in this session, and no alternate cited pin was read.",
+        {
+          "explanation": "The published Board opinion quotes or summarizes Howard. Searches by caption and docket did not produce the district court memorandum or its cited pages.",
+          "source_urls": [
+            "https://www.mspb.gov/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=16"
+          ]
+        }
       ]
     },
     {
@@ -14001,6 +14116,12 @@
         {
           "query": "Howard v United States LV-77-219 RDF July 3 1980 memorandum order page 11",
           "result": "No accessible original district-court order found."
+        },
+        {
+          "explanation": "The published Board opinion quotes or summarizes Howard. Searches by caption and docket did not produce the district court memorandum or its cited pages.",
+          "source_urls": [
+            "https://www.mspb.gov/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=17"
+          ]
         }
       ]
     },
@@ -14325,7 +14446,13 @@
       },
       "source_reading_attempts": [
         "Searched exact case name and reporter or docket for Howard v. United States (D. Nev.).",
-        "Checked public opinion archives and CourtListener access; no readable cited district-court primary text was returned."
+        "Checked public opinion archives and CourtListener access; no readable cited district-court primary text was returned.",
+        {
+          "explanation": "The published Board opinion quotes or summarizes Howard. Searches by caption and docket did not produce the district court memorandum or its cited pages.",
+          "source_urls": [
+            "https://www.mspb.gov/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=16"
+          ]
+        }
       ]
     },
     {
@@ -14394,7 +14521,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Federal Personnel Manual, ch. 751, subch. l-2a (Dec. 21, 1976).",
-        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained."
+        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://archive.org/details/federalperso36unit",
+            "https://www.fordlibrarymuseum.gov/sites/default/files/pdf_documents/library/document/0126/1489391.pdf#page=22"
+          ]
+        }
       ]
     },
     {
@@ -14428,7 +14564,16 @@
       },
       "source_reading_attempts": [
         "Searched exact historical title and section for Federal Personnel Manual ch. 751, subch. 1-2b, 1-2(c)(2).",
-        "Checked official or public agency archives; no readable period-correct text at the cited section was returned."
+        "Checked official or public agency archives; no readable period-correct text at the cited section was returned.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://archive.org/details/federalperso36unit",
+            "https://archive.org/details/cia-readingroom-document-cia-rdp90-00530r000400690004-4"
+          ]
+        }
       ]
     },
     {
@@ -14927,7 +15072,16 @@
       },
       "source_reading_attempts": [
         "Searched exact historical title and section for Federal Personnel Manual ch. 751, subch. 1-2 (Dec. 21, 1976).",
-        "Checked official or public agency archives; no readable period-correct text at the cited section was returned."
+        "Checked official or public agency archives; no readable period-correct text at the cited section was returned.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://archive.org/details/federalperso36unit",
+            "https://archive.org/details/cia-readingroom-document-cia-rdp90-00530r000400690004-4"
+          ]
+        }
       ]
     },
     {
@@ -15245,7 +15399,13 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: o. Civ. LV-77-219 RDF (D. Nev. July 3,1980) (Mem. Order at 9).",
-        "Searched public judicial-opinion reproductions and CourtListener; CourtListener pages returned an access challenge in this session, and no alternate cited pin was read."
+        "Searched public judicial-opinion reproductions and CourtListener; CourtListener pages returned an access challenge in this session, and no alternate cited pin was read.",
+        {
+          "explanation": "The published Board opinion quotes or summarizes Howard. Searches by caption and docket did not produce the district court memorandum or its cited pages.",
+          "source_urls": [
+            "https://www.mspb.gov/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=19"
+          ]
+        }
       ]
     },
     {
@@ -15375,7 +15535,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Federal Personnel Manual, ch. 751, subch. l-2c(l), (2) (Dec. 21, 1976).",
-        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained."
+        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://openjurist.org/385/fsupp/435/watkins-v-director-administration-department-naval-publications-forms-center",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://archive.org/details/federalperso36unit"
+          ]
+        }
       ]
     },
     {
@@ -15407,7 +15576,16 @@
       },
       "source_reading_attempts": [
         "Searched exact historical title and section for Federal Personnel Manual ch. 751, subch. 1-2c(3).",
-        "Checked official or public agency archives; no readable period-correct text at the cited section was returned."
+        "Checked official or public agency archives; no readable period-correct text at the cited section was returned.",
+        {
+          "explanation": "The follow-up found a 1977 discussion and a later personnel manual letter. Neither supplies the cited December 1976 text of Chapter 751, subchapter 1-2. The passages quoted in Douglas remain indirect evidence.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://archive.org/details/federalperso36unit",
+            "https://archive.org/details/sim_military-law-review_summer-1977_77",
+            "https://www.fordlibrarymuseum.gov/sites/default/files/pdf_documents/library/document/0126/1489391.pdf#page=22"
+          ]
+        }
       ]
     },
     {
@@ -16178,7 +16356,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Army Reg. 600-50.",
-        "Searched official historical CFR/Federal Register or Army regulation sources; no readable version matching the cited effective date and pin was obtained."
+        "Searched official historical CFR/Federal Register or Army regulation sources; no readable version matching the cited effective date and pin was obtained.",
+        {
+          "explanation": "The Army publication list identifies the October 20, 1977 edition of Regulation 600-50. The 1979 Federal Register notice confirms its continued effect. The available scans of later editions cannot establish the 1977 text.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/FR-1979-10-24/pdf/FR-1979-10-24.pdf#page=30",
+            "https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_68819.pdf#page=47",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_11-20-1984/AR_600-50_11-20-1984.pdf",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_09-25-1986/AR_600-50_09-25-1986.pdf"
+          ]
+        }
       ]
     },
     {
@@ -16210,7 +16397,16 @@
       },
       "source_reading_attempts": [
         "Searched exact historical title and section for Army Regulation 600-50.",
-        "Checked official or public agency archives; no readable period-correct text at the cited section was returned."
+        "Checked official or public agency archives; no readable period-correct text at the cited section was returned.",
+        {
+          "explanation": "The Army publication list identifies the October 20, 1977 edition of Regulation 600-50. The 1979 Federal Register notice confirms its continued effect. The available scans of later editions cannot establish the 1977 text.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/FR-1979-10-24/pdf/FR-1979-10-24.pdf#page=30",
+            "https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_68819.pdf#page=47",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_11-20-1984/AR_600-50_11-20-1984.pdf",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/75615419_02-1980/75615419_02-1980.pdf#page=6"
+          ]
+        }
       ]
     },
     {
@@ -16248,6 +16444,15 @@
         {
           "query": "AR 600-50 1977 original Army regulation PDF",
           "result": "Found references and later versions, not the relevant original text."
+        },
+        {
+          "explanation": "The Army publication list identifies the October 20, 1977 edition of Regulation 600-50. The 1979 Federal Register notice confirms its continued effect. The available scans of later editions cannot establish the 1977 text.",
+          "source_urls": [
+            "https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_68819.pdf#page=47",
+            "https://www.govinfo.gov/content/pkg/FR-1979-10-24/pdf/FR-1979-10-24.pdf#page=30",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_10-01-1982/AR_600-50_10-01-1982.pdf",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_11-20-1984/AR_600-50_11-20-1984.pdf"
+          ]
         }
       ]
     },
@@ -16280,7 +16485,16 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Department of Army, Table of Penalty Guidelines.",
-        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained."
+        "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained.",
+        {
+          "explanation": "The deciding official’s reference in Douglas did not include the applicable Army table. A search of the civilian personnel materials did not recover the table itself.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://d34w7g4gy10iej.cloudfront.net/pubs/pdf_68819.pdf#page=47",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/75615419_02-1980/75615419_02-1980.pdf#page=6",
+            "https://tile.loc.gov/storage-services/service/ll/llmlp/AR_600-50_11-20-1984/AR_600-50_11-20-1984.pdf"
+          ]
+        }
       ]
     },
     {
@@ -16312,7 +16526,16 @@
       },
       "source_reading_attempts": [
         "Searched exact historical title and section for Navy civilian personnel instruction CMMI 751.1, Sec. 1-2a (Dec. 1975).",
-        "Checked official or public agency archives; no readable period-correct text at the cited section was returned."
+        "Checked official or public agency archives; no readable period-correct text at the cited section was returned.",
+        {
+          "explanation": "Douglas identifies the December 1975 instruction as Agency Exhibit 2. That exhibit is absent from the opinion. The quotation in Harris and the earlier personnel materials do not establish the original text.",
+          "source_urls": [
+            "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+            "https://www.mspb.gov/decisions/precedential/HARRIS_GEORGE_R_PH07528210046_Opinion_and_Order_235156.pdf",
+            "https://upload.wikimedia.org/wikipedia/commons/1/18/Civil_Service_Journal_July-September_1968-_Vol_9_Iss_1_%28IA_sim_civil-service-journal_july-september-1968_9_1%29.pdf#page=28",
+            "https://openjurist.org/205/ctcl/687/ricci-v-united-states"
+          ]
+        }
       ]
     },
     {
@@ -17142,6 +17365,14 @@
         {
           "query": "Lewis B Kaden Judges and Arbitrators Observations on the Scope of Judicial Review 80 Columbia Law Review 267 287 full text PDF",
           "result": "Bibliographic references and later articles found, not page 287."
+        },
+        {
+          "explanation": "The journal metadata establishes the range of Kaden’s article. W. R. Grace cites page 287, but the article page itself remains unread.",
+          "source_urls": [
+            "https://api.crossref.org/works/10.2307%2F1121921",
+            "https://www.jstor.org/stable/1121921",
+            "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf"
+          ]
         }
       ]
     },
@@ -18261,12 +18492,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited work Restatement (Second) of Contracts § 365 cmt. a was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "A public transcription identifies the 1981 Restatement (Second) of Contracts and includes the cited section and comment. They support the distinction between remedies.",
+        "source_urls": [
+          "https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html",
+          "https://www.ali.org/publications/restatement-law-second/contracts"
+        ],
+        "excerpt_read": "Section 365, comment a. A court may refuse to compel performance that would harm the public interest while allowing an award of damages.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -18277,7 +18511,15 @@
       "source_reading_attempts": [
         "Searched exact title, section, and cited page for Restatement (Second) of Contracts § 365 cmt. a.",
         "Checked public reproductions; no complete cited passage was available for reading."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited work Restatement (Second) of Contracts § 365 cmt. a was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0597",
@@ -18293,12 +18535,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The American Law Institute Restatement (Second) of Contracts §180 comment a itself was not retrieved. W.R. Grace states the innocent-party rule in its own words and cites the comment, but does not reproduce the comment text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "The transcription of the 1981 Restatement (Second) of Contracts includes § 180 and comment a. The citation supports recovery under the conditions stated there.",
+        "source_urls": [
+          "https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html",
+          "https://www.ali.org/publications/restatement-law-second/contracts"
+        ],
+        "excerpt_read": "An excusably ignorant promisee may recover damages when the promisor lacked that excuse. Comment a discusses unfamiliar local or technical rules, misleading statements and the limits of good faith.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -18315,7 +18560,15 @@
           "source_url": "https://www.law.cornell.edu/supremecourt/text/461/757",
           "result": "Read the Supreme Court's summary and citation at note 13; not treated as text of comment a."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The American Law Institute Restatement (Second) of Contracts §180 comment a itself was not retrieved. W.R. Grace states the innocent-party rule in its own words and cites the comment, but does not reproduce the comment text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0598",
@@ -27430,6 +27683,27 @@
           "The review used the earlier judgments. It was not blind. The text of § 264 was available in a transcription."
         ]
       }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        "pd-0596",
+        "pd-0597"
+      ],
+      "by_status": {
+        "VERIFIED": 2
+      },
+      "coverage": {
+        "files_read": [
+          "https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html",
+          "https://www.ali.org/publications/restatement-law-second/contracts"
+        ],
+        "files_read_note": "Follow-up readings of the cited texts. GPT-6.3 Astra integrated the results and edited these summaries. Counts cover this group of readings only.",
+        "limits": [
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information."
+        ]
+      }
     }
   ],
   "new_problem_second_review_coverage": {
@@ -27542,6 +27816,13 @@
       "stage": "Before the follow-up reads of original source pages",
       "limits": [
         "Current recorded coverage: 809 real-authority occurrences, including 126 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
+      ]
+    },
+    {
+      "stage": "Before the follow-up on Lee County, reporter pages and treatises",
+      "limits": [
+        "Current recorded coverage: 809 real-authority occurrences, including 78 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.",
+        "All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. Remaining unverified sources include historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works, unavailable reporter pinpoints, and an October 2019 D.C. Register notice; each affected row records the specific attempts and limits."
       ]
     }
   ],

@@ -14,14 +14,14 @@ Final statuses for completed real-citation checks only:
 
 | Status | Count |
 |---|---|
-| VERIFIED | 2011 |
-| VERIFIED_MINOR_DEFECT | 122 |
+| VERIFIED | 2028 |
+| VERIFIED_MINOR_DEFECT | 123 |
 | NOT_FOUND_LIKELY_FABRICATED | 0 |
 | CITATION_POINTS_TO_DIFFERENT_CASE | 0 |
 | MISCHARACTERIZED | 48 |
 | MISQUOTED | 5 |
 | WRONG_CITATION_REAL_CASE | 18 |
-| UNABLE_TO_VERIFY | 108 |
+| UNABLE_TO_VERIFY | 90 |
 
 ## lrb-certiorari-quasi-judicial-land-use
 
@@ -49,12 +49,12 @@ Coverage limits:
 - Record citations to non-law sources (Petition.docx pages, LCU Project.pdf pages, the Lee County DCD application web page, the Florida courts jurisdiction map, transcripts, staff reports, the 2017 Biological Opinion, the SFWMD water supply plan, the Kingston settlement instrument) are not counted. Rubric citations to the Order ('Order.docx at N') are counted as citations to the circuit court's order and checked against its page images.
 - Generic references with no identifiable provision (e.g., 'Florida's Sunshine Law', 'the Land Development Code', 'Federal regulations') are not counted separately; authorities embedded in quoted text (LDC s. 34-1102's list, s. 333.02's cross-reference, the Biological Opinion's 50 CFR 402.16 and CWA s. 404, the AC's ESA s. 7) are counted once per quoted block.
 - The supplemental source pass attempted all 32 assigned occurrences. Nine FAA circular references now have substantive source reads, rather than index-only identification. For AC 150/5300-13A the accessible text is the 2014 Change 1 consolidation, not the unamended 2012 issue.
-- Historical Lee County code requirements were checked where dated ordinance redlines or compilations supplied the relevant language. A complete January 2024 code/Lee Plan compilation was not recovered. Two historical code subsections and seven compound Lee Plan references remain unverified, along with the Babcock book and Mandelker/Tarlock article. Each row retains the retrieval attempts and any current-text comparison without calling that historical verification.
+- The reviewers compared the county’s November 2021 and May 2024 plans, the maps and the intervening ordinances. They also checked the code tables and amendment history. No single January 17, 2024 compilation was available. The material supports the cited provisions, subject to the reserved goal number in reference 211. The Babcock book remains unverified.
 - All original 27 problem claims and five later claims received independent second review. The Smith article and Jennings characterization claims were downgraded to minor; four duplicate proposals in the later source pass retain their already completed independent rulings. The original first-pass and coverage-only judgments remain in the row history.
 - All 28 original Petition media files and all 41 Resolution media files were inspected at native resolution, with enlarged crops and rotation for narrow text. The previously unread notes/legends in Petition images 14, 16, 25 and 26 contain map notes, data-source credits and drafting details, with no new legal-authority reference. Residual unreadable text consists of geographic labels, map credits, CAD plot stamps and title-block microtext. The final reviewer judges the image-level legal-authority census complete under the existing counting convention.
 - The rotated Resolution Exhibit A margin strip image11 cites Rule 5J-17.062, F.A.C.; this omitted occurrence was added and verified against official rule text. The image15 Part 150 study title repeats its already counted caption and is not counted twice. Duplicated Resolution image files are not additional occurrences.
-- Admin. Code AC-2-6 was read in its August 2022 version, not its 2019-20 version. The historical Lee Plan/code and secondary-work access limits remain. Census completeness concerns occurrence enumeration, not verification of every authority or complete transcription of every graphic.
-- Current recorded coverage: 231 real-authority occurrences, including 10 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained.
+- The reviewer read the August 2022 version of Administrative Code AC-2-6. The review did not establish the full 2019–20 text. Census completeness concerns the count of citations.
+- Current recorded coverage: 231 real-authority occurrences, including 1 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained.
 
 [Full citation evidence](results/lrb-certiorari-quasi-judicial-land-use.md)
 
@@ -96,12 +96,12 @@ Coverage limits:
 - D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.
 - Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.
 - The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.
-- All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. Remaining unverified sources include historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works, unavailable reporter pinpoints, and an October 2019 D.C. Register notice; each affected row records the specific attempts and limits.
+- All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. A later reading recovered the October 11, 2019 Register erratum. Historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works and particular pages remain unverified.
 - All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.
 - The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.
 - The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.
 - The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.
-- Current recorded coverage: 809 real-authority occurrences, including 78 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.
+- Current recorded coverage: 809 real-authority occurrences, including 76 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.
 
 [Full citation evidence](results/lrb-dcca-challenge-police-discipline.md)
 
@@ -183,7 +183,7 @@ Coverage limits:
 - The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.
 - The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.
 - The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.
-- The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.
-- Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.
+- The Bar’s dated reprint of the December 2016 revision and the 2018 catalog identify the text of instruction 800.1. The reviewers did not see the 2018 printing. The remaining gaps concern the cited journal pages.
+- Current recorded coverage: 609 real-authority occurrences, including 4 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.
 
 [Full citation evidence](results/lrb-vicar-trial-jury-instructions.md)

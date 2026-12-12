@@ -3095,6 +3095,17 @@
             "https://static.case.law/ill-app-3d/252/html/0632-01.html",
             "https://static.case.law/ill-2d/131/html/0509-01.html"
           ]
+        },
+        {
+          "explanation": "The archived Illinois Courts site reproduces the rule after the 1994 renumbering. The filing with the Pollution Control Board includes a copy of the older wording without an authenticated date. The cited 134 Ill. 2d compilation remains unavailable.",
+          "source_urls": [
+            "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/22acac8c-b004-4be0-a5f1-d58f8c2fa9c8/062217.pdf#page=71",
+            "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/d05b18a9-8706-4df5-95c5-8b778450fe3d/Rule%20306.pdf#page=1",
+            "https://web.archive.org/web/20010716190440id_/http://www.state.il.us:80/court/SupremeCourt/Rules/Art_III/ArtIII.htm",
+            "https://pcb.illinois.gov/documents/dsweb/Get/Document-109076/14-3%20M_s%20Response%20in%20Opposition%20to%20IDOT_s%20Motion%20to%20Stay%20with%20Exhibits%2010-2-23.pdf#page=62",
+            "https://law.justia.com/cases/illinois/appellate-court/1993/252-ill-app-3d-632.html",
+            "https://openjurist.org/131/ill2d/509/mclane-v-russell-2240048"
+          ]
         }
       ]
     },
@@ -4166,7 +4177,14 @@
       },
       "source_reading_attempts": [
         "Read the quotation in the attached opinion at page 3.",
-        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text."
+        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text.",
+        {
+          "explanation": "The publisher’s record and public catalog identify the treatise. The available judicial quotations do not provide direct access to § 84, comment c of the 1971 Restatement (Second) of Conflict of Laws.",
+          "source_urls": [
+            "https://www.ali.org/publications/restatement-law-second/conflict-laws",
+            "https://books.google.com/books?id=1vI2AQAAIAAJ"
+          ]
+        }
       ]
     },
     {
@@ -4647,6 +4665,17 @@
           "source_urls": [
             "https://opensiuc.lib.siu.edu/siulj/all_issues.html",
             "https://opensiuc.lib.siu.edu/siulj/vol25/iss1/"
+          ]
+        },
+        {
+          "explanation": "The public Southern Illinois University archive starts at volume 28. Guerine quotes Maag, but the original page 510 of volume 25 remains unread.",
+          "source_urls": [
+            "https://opensiuc.lib.siu.edu/siulj/all_issues.html",
+            "https://opensiuc.lib.siu.edu/siulj/vol25/iss1/",
+            "https://law.siu.edu/programs/law-journal/",
+            "https://wwws.law.northwestern.edu/history/documents/1959_centennial_nwlawreview.pdf#page=26",
+            "https://law.justia.com/cases/illinois/supreme-court/2002/90950.html",
+            "https://onlinebooks.library.upenn.edu/webbin/serial?id=illawrev"
           ]
         }
       ]
@@ -5447,6 +5476,15 @@
           "source_urls": [
             "https://www.courtlistener.com/opinion/2056494/first-nat-bank-v-guerine/"
           ]
+        },
+        {
+          "explanation": "The public transcription stops before the operative part of the order. The corresponding pages of the digitized Illinois Reports volume are masked. The appendix in Guerine describes the disposition but does not reproduce the order.",
+          "source_urls": [
+            "https://www.leagle.com/decision/19991946710ne2d123621867",
+            "https://openjurist.org/198/ill2d/511/first-nat-bank-v-guerine-2056494",
+            "https://static.case.law/ill-2d/184/html/",
+            "https://static.case.law/ill-2d/184.pdf#page=570"
+          ]
         }
       ]
     },
@@ -5837,6 +5875,16 @@
           "explanation": "The Guerine appendix lists the disposition. The cited order itself was not recovered.",
           "source_urls": [
             "https://www.courtlistener.com/opinion/2056494/first-nat-bank-v-guerine/"
+          ]
+        },
+        {
+          "explanation": "The digitized Illinois Reports volume masks the relevant pages. The other indexed order on page 561 concerns a different party. Guerine confirms the Eby citation without reproducing the original order.",
+          "source_urls": [
+            "https://openjurist.org/198/ill2d/511/first-nat-bank-v-guerine-2056494",
+            "https://www.leagle.com/decisions/browse/series/volume/164%20Ill.2d",
+            "https://www.leagle.com/decisions/browse/series/volume/658%20n.e.2D",
+            "https://static.case.law/ill-2d/164/html/",
+            "https://static.case.law/ill-2d/164.pdf#page=571"
           ]
         }
       ]
@@ -6975,6 +7023,18 @@
             "https://onlinebooks.library.upenn.edu/webbin/serial?id=illawrev",
             "https://www.illinoiscourts.gov/Resources/2a7e4fc3-3bef-4bde-8c39-7488eb94365f/99924.pdf"
           ]
+        },
+        {
+          "explanation": "The open archive listing covers the early volumes through volume 17. A subscription index lists volume 28. The judicial quotations do not establish the original page 861.",
+          "source_urls": [
+            "https://onlinebooks.library.upenn.edu/webbin/serial?id=illawrev",
+            "https://scholarlycommons.law.northwestern.edu/lawreview/",
+            "https://scholarlycommons.law.northwestern.edu/nulr/all_issues.html",
+            "https://access.heinonline.com/HOL/homeHolTitles?c=Law-Journal-Library&t=Northwestern+University+Law+Review",
+            "https://law.justia.com/cases/illinois/supreme-court/1984/56642-6.html",
+            "https://hallapproved.com/il/cases/appeals/1937/8877937/",
+            "https://www.illinoiscourts.gov/Resources/2a7e4fc3-3bef-4bde-8c39-7488eb94365f/99924.pdf#page=8"
+          ]
         }
       ]
     },
@@ -7411,7 +7471,14 @@
       },
       "source_reading_attempts": [
         "Read the quotation in the attached opinion at page 6.",
-        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text."
+        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text.",
+        {
+          "explanation": "The publisher’s record and public catalog identify the treatise. The available judicial quotations do not provide direct access to § 84, comment c of the 1971 Restatement (Second) of Conflict of Laws.",
+          "source_urls": [
+            "https://www.ali.org/publications/restatement-law-second/conflict-laws",
+            "https://books.google.com/books?id=1vI2AQAAIAAJ"
+          ]
+        }
       ]
     },
     {
@@ -8745,7 +8812,14 @@
       },
       "source_reading_attempts": [
         "Read the quotation in the attached opinion at page 11.",
-        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text."
+        "Searched ALI publication, Google Books preview, open course excerpts, and public PDF reproductions; none exposed §84 comment c in source text.",
+        {
+          "explanation": "The publisher’s record and public catalog identify the treatise. The available judicial quotations do not provide direct access to § 84, comment c of the 1971 Restatement (Second) of Conflict of Laws.",
+          "source_urls": [
+            "https://www.ali.org/publications/restatement-law-second/conflict-laws",
+            "https://books.google.com/books?id=1vI2AQAAIAAJ"
+          ]
+        }
       ]
     },
     {
@@ -10969,6 +11043,16 @@
           "explanation": "The later court order shows the rule and its amendment history. The December 17, 1993 heading preceding Rule 306 belongs to Rule 305. The later order does not establish the exact historical text.",
           "source_urls": [
             "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/22acac8c-b004-4be0-a5f1-d58f8c2fa9c8/062217.pdf#page=71"
+          ]
+        },
+        {
+          "explanation": "The archived 2001 Illinois Courts text places residence-based venue appeals in Rule 306(a)(4). The history records amendments effective February 1, 1994 and March 26, 1996. DHR International identifies the 1996 addition on disqualification of counsel. The available volume 155 scan masks the preliminary pages. The exact text in force in February 1994 remains unread.",
+          "source_urls": [
+            "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/22acac8c-b004-4be0-a5f1-d58f8c2fa9c8/062217.pdf#page=71",
+            "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/d05b18a9-8706-4df5-95c5-8b778450fe3d/Rule%20306.pdf#page=1",
+            "https://web.archive.org/web/20010716190440id_/http://www.state.il.us:80/court/SupremeCourt/Rules/Art_III/ArtIII.htm",
+            "https://www.illinoiscourts.gov/Resources/9ac81d9a-db23-4977-817a-56af2f3d1fb6/1030855.htm",
+            "https://static.case.law/ill-2d/155.pdf"
           ]
         }
       ]
