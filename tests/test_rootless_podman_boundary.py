@@ -19,6 +19,7 @@ from legalforecast.multiharness.community_subscription_sandbox import (
     codex_permissions_override,
 )
 from legalforecast.multiharness.harvey_lab_subscription_operator import (
+    CommunitySubscriptionOperatorError,
     CommunitySubscriptionOperatorRequest,
     _run_codex_native_sandbox_canary,
 )
@@ -276,6 +277,7 @@ def test_system_mount_sources_are_resolved_without_host_proc() -> None:
 )
 def test_actual_shared_executor_preserves_parent_and_native_boundaries(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     located = shutil.which("codex")
     if located is None:
@@ -376,25 +378,31 @@ def test_actual_shared_executor_preserves_parent_and_native_boundaries(
     assert auth_canary.read_bytes() == auth_before
     assert private_canary.read_bytes() == private_before
     assert receipt.returncode == 0
-    _run_codex_native_sandbox_canary(
-        CommunitySubscriptionOperatorRequest(
-            source_root=tmp_path / "source",
-            projection_root=tmp_path / "projection",
-            evaluator_private_root=evaluator_private,
-            run_root=tmp_path / "run",
-            evaluator_bin_dir=executable.parent,
-            solver_config_dir=auth,
-            judge_config_dir=tmp_path / "judge-auth",
-            claude_version="unused",
-            claude_sha256="0" * 64,
-            solver_model="unused",
-            judge_model="unused",
-            harness="codex",
-            codex_version="codex-cli 0.167.0",
-            codex_sha256=_EXPECTED_CODEX_SHA256,
-        ),
-        service,
+    request = CommunitySubscriptionOperatorRequest(
+        source_root=tmp_path / "source",
+        projection_root=tmp_path / "projection",
+        evaluator_private_root=evaluator_private,
+        run_root=tmp_path / "run",
+        evaluator_bin_dir=executable.parent,
+        solver_config_dir=auth,
+        judge_config_dir=tmp_path / "judge-auth",
+        claude_version="unused",
+        claude_sha256="0" * 64,
+        solver_model="unused",
+        judge_model="unused",
+        harness="codex",
+        codex_version="codex-cli 0.167.0",
+        codex_sha256=_EXPECTED_CODEX_SHA256,
     )
+    _run_codex_native_sandbox_canary(request, service)
+    # A damaged helper must stop the shared executor even for /bin/true.
+    monkeypatch.setitem(
+        podman_boundary._CODE_MODE_HOST_BY_CODEX_SHA256, pin.sha256, "0" * 64
+    )
+    with pytest.raises(
+        CommunitySubscriptionOperatorError, match="codex-code-mode-host"
+    ):
+        _run_codex_native_sandbox_canary(request, service)
 
 
 @pytest.mark.skipif(

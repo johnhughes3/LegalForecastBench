@@ -8,6 +8,7 @@ Codex keeps its native named filesystem policy inside that boundary.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import stat
 import subprocess
@@ -32,6 +33,16 @@ _SYSTEM_TARGETS: Final = (Path("/usr"), Path("/bin"), Path("/lib"), Path("/lib64
 _CA_CERTIFICATE: Final = Path("/etc/ssl/certs/ca-certificates.crt")
 _CONTAINER_PATH: Final = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 _ZERO_CAPABILITIES: Final = "0000000000000000"
+# The Linux musl @openai/codex@0.167.0-linux-x64 package ships Code Mode
+# separately. Bind this exact pair, never an arbitrary adjacent executable.
+_CODEX_0167_SHA256: Final = (
+    "cdcb45aaa01d0f14e298985e09465aebccd47f64ecd298aea44814af7b62bbda"
+)
+_CODE_MODE_HOST_BY_CODEX_SHA256: Final = {
+    _CODEX_0167_SHA256: (
+        "83f3e174c2da2f1ca8655cce686e302509640d34c0f4407c1155056f64536e0f"
+    ),
+}
 _ENTRYPOINT = (
     'test "$(/usr/bin/id -u)" = "$1" || exit 125; shift; '
     "seen=0; while read -r key value rest; do "
@@ -55,6 +66,7 @@ class _MountIdentity:
     device: int
     inode: int
     file_type: int
+    executable_digest: str | None = None
 
 
 @dataclass(slots=True)
@@ -82,16 +94,9 @@ class RootlessPodmanLaunch:
                 expected.source,
                 target=expected.target,
                 mode=expected.mode,
+                executable_digest=expected.executable_digest,
             )
-            if (
-                observed.device,
-                observed.inode,
-                observed.file_type,
-            ) != (
-                expected.device,
-                expected.inode,
-                expected.file_type,
-            ):
+            if observed != expected:
                 raise RootlessPodmanBoundaryError(
                     "Podman mount source changed before launch"
                 )
@@ -231,18 +236,66 @@ def system_read_mounts() -> tuple[tuple[Path, Path], ...]:
     return tuple(mounts)
 
 
+def _fixed_read_only_mounts(
+    command: Path, executable: Path, executable_sha256: str | None
+) -> dict[Path, _MountIdentity]:
+    selected_executable = _validated_mount_identity(
+        executable,
+        target=executable,
+        mode="ro",
+    )
+    if selected_executable.file_type != stat.S_IFREG:
+        raise RootlessPodmanBoundaryError(
+            "pinned Codex executable mount must be a regular file"
+        )
+    if command != selected_executable.source:
+        raise RootlessPodmanBoundaryError(
+            "Podman command must start with the exact pinned executable"
+        )
+
+    mounts: dict[Path, _MountIdentity] = {}
+    for source, target in system_read_mounts():
+        identity = _validated_mount_identity(source, target=target, mode="ro")
+        mounts[target] = identity
+    mounts[selected_executable.target] = selected_executable
+    helper = selected_executable.source.with_name("codex-code-mode-host")
+    helper_digest = _CODE_MODE_HOST_BY_CODEX_SHA256.get(executable_sha256 or "")
+    if helper_digest is None:
+        if executable.name == "codex" and os.path.lexists(helper):
+            raise RootlessPodmanBoundaryError("unreviewed codex-code-mode-host pairing")
+    else:
+        try:
+            mounts[helper] = _validated_mount_identity(
+                helper, target=helper, mode="ro", executable_digest=helper_digest
+            )
+        except RootlessPodmanBoundaryError as exc:
+            raise RootlessPodmanBoundaryError(
+                f"Codex requires its packaged codex-code-mode-host: {exc}"
+            ) from exc
+    ca_certificate = _validated_mount_identity(
+        _CA_CERTIFICATE,
+        target=_CA_CERTIFICATE,
+        mode="ro",
+    )
+    if ca_certificate.file_type != stat.S_IFREG:
+        raise RootlessPodmanBoundaryError("system CA bundle must be a regular file")
+    mounts[ca_certificate.target] = ca_certificate
+    return mounts
+
+
 def prepare_rootless_podman_boundary(
     argv: tuple[str, ...],
     *,
     execution_cwd: Path,
     executable: Path,
+    executable_sha256: str | None = None,
     read_paths: Sequence[Path],
     write_paths: Sequence[Path],
     container_environment: Mapping[str, str],
 ) -> RootlessPodmanLaunch:
     """Build one transient, image-free rootless Podman launch.
 
-    Only reviewed system roots, the exact executable, declared read paths, and
+    Only reviewed system roots, pinned executables, declared read paths, and
     declared write roots enter the container.  Host ``/proc`` and ``/tmp`` are
     never bound: OCI supplies a distinct procfs and the command receives tmpfs.
     """
@@ -261,33 +314,7 @@ def prepare_rootless_podman_boundary(
         target=execution_cwd,
         mode="rw",
     )
-    selected_executable = _validated_mount_identity(
-        executable,
-        target=executable,
-        mode="ro",
-    )
-    if selected_executable.file_type != stat.S_IFREG:
-        raise RootlessPodmanBoundaryError(
-            "pinned Codex executable mount must be a regular file"
-        )
-    if Path(argv[0]) != selected_executable.source:
-        raise RootlessPodmanBoundaryError(
-            "Podman command must start with the exact pinned executable"
-        )
-
-    mounts: dict[Path, _MountIdentity] = {}
-    for source, target in system_read_mounts():
-        identity = _validated_mount_identity(source, target=target, mode="ro")
-        mounts[target] = identity
-    mounts[selected_executable.target] = selected_executable
-    ca_certificate = _validated_mount_identity(
-        _CA_CERTIFICATE,
-        target=_CA_CERTIFICATE,
-        mode="ro",
-    )
-    if ca_certificate.file_type != stat.S_IFREG:
-        raise RootlessPodmanBoundaryError("system CA bundle must be a regular file")
-    mounts[ca_certificate.target] = ca_certificate
+    mounts = _fixed_read_only_mounts(Path(argv[0]), executable, executable_sha256)
     fixed_read_only_targets = frozenset(mounts)
     for path in read_paths:
         identity = _validated_mount_identity(path, target=path, mode="ro")
@@ -412,6 +439,7 @@ def _validated_mount_identity(
     *,
     target: Path,
     mode: str,
+    executable_digest: str | None = None,
 ) -> _MountIdentity:
     if mode not in {"ro", "rw"}:
         raise RootlessPodmanBoundaryError("Podman mount mode must be ro or rw")
@@ -437,6 +465,17 @@ def _validated_mount_identity(
     descriptor = _open_path_without_symlinks(source)
     try:
         metadata = os.fstat(descriptor)
+        if executable_digest is not None:
+            if not stat.S_ISREG(metadata.st_mode) or not os.access(source, os.X_OK):
+                raise RootlessPodmanBoundaryError("Podman helper must be executable")
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                if (
+                    hashlib.file_digest(stream, "sha256").hexdigest()
+                    != executable_digest
+                ):
+                    raise RootlessPodmanBoundaryError("Podman helper digest mismatch")
+    except OSError as exc:
+        raise RootlessPodmanBoundaryError("Podman mount could not be verified") from exc
     finally:
         os.close(descriptor)
     file_type = stat.S_IFMT(metadata.st_mode)
@@ -451,6 +490,7 @@ def _validated_mount_identity(
         device=metadata.st_dev,
         inode=metadata.st_ino,
         file_type=file_type,
+        executable_digest=executable_digest,
     )
 
 
@@ -461,7 +501,7 @@ def _open_path_without_symlinks(path: Path) -> int:
         raise RootlessPodmanBoundaryError(
             "safe Podman mount admission requires O_NOFOLLOW and O_DIRECTORY"
         )
-    flags = os.O_RDONLY | nofollow | getattr(os, "O_CLOEXEC", 0)
+    flags = os.O_RDONLY | os.O_NONBLOCK | nofollow | getattr(os, "O_CLOEXEC", 0)
     current = os.open("/", flags | directory)
     try:
         parts = path.parts[1:]
