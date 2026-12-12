@@ -16,7 +16,7 @@ from legalforecast.private_artifacts import envelope, keys, transfer
 _REPO = "owner/benchmark"
 _ARTIFACT = "locked-run-state-future-cell-attempt-2"
 _KEY = b"PRIVATE_KEY_NEVER_PUBLISH_000000"
-_WRAPPED = base64.b64encode(b"test-only ciphertext").decode()
+_WRAPPED = keys.public_bundle(base64.b64encode(b"test-only ciphertext").decode(), _KEY)
 _SECRET = "CANARY_UNKNOWN_PROVIDER_ENV_81A59BD1"
 _CASE = "CANARY_UNPUBLISHED_FULL_CASE_83A72CD6"
 
@@ -184,6 +184,25 @@ def test_linked_input_cannot_capture_host_files(
     assert not (tmp_path / "output").exists()
 
 
+def test_encrypt_after_loss_of_cloud_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "finished"
+    source.write_text(_CASE)
+
+    def offline_only(*_: object) -> bytes:
+        pytest.fail("cloud login after spend")
+
+    with monkeypatch.context() as offline:
+        offline.setattr(keys, "unwrap", offline_only)
+        staged = _stage(str(source), offline)
+        sealed = staged.read_bytes()
+        assert _CASE.encode() not in sealed
+        assert envelope.seal(b"same", _ARTIFACT) != envelope.seal(b"same", _ARTIFACT)
+    transfer.restore(staged.parent, tmp_path / "recovered", _ARTIFACT)
+    assert (tmp_path / "recovered/finished").read_text() == _CASE
+
+
 def test_no_plaintext_fallback_or_exception_detail_after_key_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -194,7 +213,7 @@ def test_no_plaintext_fallback_or_exception_detail_after_key_failure(
 
     source = tmp_path / "input"
     source.write_text(_CASE)
-    monkeypatch.setattr(keys, "unwrap", refuse)
+    monkeypatch.setattr(keys, "recipient", refuse)
     monkeypatch.setenv("LFB_PATHS", str(source))
     monkeypatch.setattr("sys.argv", ["transfer", "stage"])
     with pytest.raises(SystemExit) as failure:
@@ -271,6 +290,7 @@ def test_every_private_workflow_selection_round_trips_with_hostile_contents(
                 expected: dict[str, bytes] = {}
                 paths = inputs["path"].strip().splitlines()
                 for raw in paths:
+                    raw = raw.replace("${{ runner.temp }}/", "/tmp/lfb-runner/")
                     assert raw.startswith("/tmp/lfb-") and ".." not in raw
                     path = sandbox / raw.removeprefix("/tmp/")
                     selected.append(str(path))
@@ -299,7 +319,7 @@ def test_every_private_workflow_selection_round_trips_with_hostile_contents(
                     if p.is_file()
                 }
                 assert recovered == expected
-    assert total >= 13
+    assert total >= 17
     out, err = capsys.readouterr()
     assert _SECRET not in out + err and _CASE not in out + err
 
@@ -402,3 +422,14 @@ def test_flat_download_requires_the_actual_cell_identity(
     with pytest.raises(ValueError, match="identity"):
         transfer.restore_cells(source, tmp_path / "opened")
     assert not list((tmp_path / "opened").iterdir())
+
+
+def test_writer_enforces_the_same_header_bound_as_the_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(envelope, "_MAX_HEADER_END", 10)
+    source = tmp_path / "source"
+    source.write_text(_CASE)
+    with pytest.raises(ValueError, match="oversized"):
+        _stage(str(source), monkeypatch)
+    assert not (tmp_path / "output").exists()

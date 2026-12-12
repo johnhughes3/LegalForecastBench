@@ -6,13 +6,12 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import cast
 from zipfile import BadZipFile
 
 from legalforecast.artifact_archive import metadata_object
 from legalforecast.immutable_io import read_single_link_file
 from legalforecast.private_artifacts.keys import RunScope
-from legalforecast.private_artifacts.preview import RecoveryProjection, case_digest
+from legalforecast.private_artifacts.preview import RecoveryProjection
 from legalforecast.private_artifacts.selection import pack
 from legalforecast.runner.ledger import RunBinding
 from legalforecast.runner.recovery import (
@@ -80,18 +79,8 @@ def project_results(
         retention_days=int(str(dispatch.get("artifact_retention_days", "90"))),
         case_id=None,
     )
-    release = metadata_object(
-        json.loads(
-            read_single_link_file(inputs / "forecast-release.json", label="release")
-        )
-    )
-    cases = release.get("cases", [])
-    if not isinstance(cases, list):
-        raise RecoveryError("invalid frozen cases")
-    selectors = [
-        case_digest(str(metadata_object(case)["case_id"]))
-        for case in cast(list[object], cases)
-    ]
+    if identity.terminal_case_id != dispatch.get("terminal_case_id", ""):
+        raise ValueError("source case selector differs from dispatch")
     summary = RecoveryProjection(
         release_sha=identity.release_sha,
         manifest_uri=identity.manifest_uri,
@@ -105,8 +94,7 @@ def project_results(
         account=identity.account,
         ceiling_microusd=identity.ceiling_microusd,
         jev_summaries_uri=identity.jev_summaries_uri,
-        terminal_case_id=identity.terminal_case_id,
-        case_digests=selectors,
+        case_scoped=bool(identity.terminal_case_id),
         member_count=census.member_count,
         document_member_count=census.document_member_count,
         receipt_member_count=census.receipt_member_count,

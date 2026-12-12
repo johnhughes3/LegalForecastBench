@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
+import runpy
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
@@ -132,15 +135,16 @@ def _check_uploads(root: Path) -> None:
     assert protected >= Counter(
         {
             "prepare-inputs": 2,
-            "run-terminal": 2,
+            "run-terminal": 3,
             "run-openai": 1,
             "run-anthropic": 1,
             "run-gemini": 1,
             "run-gateway": 1,
             "persist-forecast-results": 1,
             "restore-archive": 1,
+            "recover": 2,
             "restore-inputs": 1,
-            "prepare": 2,
+            "prepare": 3,
         }
     )
 
@@ -173,13 +177,15 @@ def test_composite_has_one_opaque_upload_and_no_failure_fallback(
     action = yaml.safe_load((actions / directory / "action.yml").read_text())
     steps = action["runs"]["steps"]
     assert steps[-1] == upload
-    assert steps[0]["id"] == "session" and steps[0]["if"] == "${{ always() }}"
-    assert steps[1]["if"] == "${{ always() && steps.session.outcome == 'success' }}"
-    assert steps[0]["with"]["unset-current-credentials"] is True
+    assert "configure-aws-credentials" not in str(steps)
+    assert "role-to-assume" not in str(steps)
+    assert "--no-sync" in steps[-2]["run"]
+    assert len(steps) == 2
+    assert steps[0]["if"] == "${{ always() }}"
     assert steps[-2]["id"] == "seal"
     assert (
         steps[-2]["run"]
-        == "uv run --locked python -m legalforecast.private_artifacts.transfer stage"
+        == "uv run --no-sync python -m legalforecast.private_artifacts.transfer stage"
     )
     assert all(not step.get("continue-on-error") for step in steps)
     assert not any("secrets." in str(step) for step in steps)
@@ -241,3 +247,71 @@ def test_unfamiliar_workflow_cannot_dump_environment(tmp_path: Path, leak: str) 
     )
     with pytest.raises(AssertionError, match="environment dump"):
         _check_uploads(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("workflow", "job", "component"),
+    [
+        ("run-benchmark", "run-terminal", "terminal"),
+        ("prepare-jev-summaries", "prepare", "jev"),
+    ],
+)
+def test_failure_diagnostics_are_private_and_separate_from_replay(
+    pytestconfig: pytest.Config, workflow: str, job: str, component: str
+) -> None:
+    path = pytestconfig.rootpath / f".github/workflows/{workflow}.yaml"
+    steps = yaml.safe_load(path.read_text())["jobs"][job]["steps"]
+    (execute,) = [s for s in steps if s.get("id") == "execute"]
+    (diagnostic,) = [
+        s
+        for s in steps
+        if s.get("with", {}).get("name", "").startswith(f"{component}-failure-")
+    ]
+    assert diagnostic["uses"] == _PRIVATE
+    assert diagnostic["if"] == "${{ always() && steps.execute.outcome == 'failure' }}"
+    selected = diagnostic["with"]["path"]
+    assert selected == "${{ runner.temp }}/" + component + "-execution.log"
+    display = selected.replace("${{ runner.temp }}", "${RUNNER_TEMP}")
+    assert f'>"{display}" 2>&1' in execute["run"]
+    assert sum(selected in s.get("with", {}).get("path", "") for s in steps) == 1
+
+
+@pytest.mark.parametrize("blocked", [False, True])
+def test_protected_recovery_exports_only_a_typed_completion_record(
+    tmp_path: Path,
+    pytestconfig: pytest.Config,
+    capsys: pytest.CaptureFixture[str],
+    blocked: bool,
+) -> None:
+    script = pytestconfig.rootpath / ".github/scripts/protected-benchmark-recovery.py"
+    save = cast(
+        Callable[[Path, dict[str, object]], None],
+        runpy.run_path(str(script))["write_recovery_record"],
+    )
+    canary = "PROVIDER_ENVIRONMENT_OR_CASE_MUST_STAY_PRIVATE"
+    path = tmp_path / "lfb-protected-recovery-result.json"
+    expected: dict[str, object] = {
+        "source_run_id": 123,
+        "source_run_attempt": 1,
+        "cap_microusd": 100,
+        "committed_microusd": 10,
+        "projected_committed_microusd": 50,
+        "execute_requested": True,
+        "dispatch_safe": not blocked,
+        "blocked_reasons": ["protected recovery blocked"] if blocked else [],
+    }
+    full = expected | {
+        "operations": [{"reason": canary, "error": canary}],
+        "extra": canary,
+        "blocked_reasons": [canary] if blocked else [],
+    }
+    save(path, full)
+    out, err = capsys.readouterr()
+    assert json.loads(out) == json.loads(path.read_bytes()) == expected
+    assert err == ""
+    assert json.loads(path.with_suffix(".private.json").read_bytes()) == full
+    assert canary not in out
+    with pytest.raises(ValueError):
+        save(path, full | {"committed_microusd": canary})
+    assert canary not in path.read_text()
+    assert capsys.readouterr() == ("", "")

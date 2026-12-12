@@ -14,16 +14,10 @@ inputs:
     description: GitHub retention for the encrypted copy
     required: true
   wrapped:
-    description: KMS ciphertext issued for this workflow run
+    description: Verified public recipient and KMS ciphertext for this workflow run
     required: true
   issuer-attempt:
     description: Attempt that issued the key, including on partial reruns
-    required: true
-  role:
-    description: Existing protected job role for a fresh KMS-only session
-    required: true
-  region:
-    description: Archive key region
     required: true
 outputs:
   artifact-id:
@@ -35,26 +29,11 @@ outputs:
 runs:
   using: composite
   steps:
-    # Provider jobs may run longer than the initial AWS session. Do not
-    # persist a plaintext key across calls or mount it in a solver.
-    - name: Refresh only the transfer decryption grant
-      id: session
-      if: ${{ always() }}
-      uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-      with:
-        aws-region: ${{ inputs.region }}
-        role-to-assume: ${{ inputs.role }}
-        role-session-name: lfb-seal-${{ github.run_id }}
-        role-duration-seconds: 900
-        unset-current-credentials: true
-        inline-session-policy: >-
-          {"Version":"2012-10-17","Statement":[
-            {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
-             "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}","kms:EncryptionContext:run_attempt":"${{ inputs.issuer-attempt }}"}}}
-          ]}
+    # Seal locally with the issuer's public key. A long provider call can
+    # outlive the original cloud session, including during an outage.
     - name: Seal the complete package
       id: seal
-      if: ${{ always() && steps.session.outcome == 'success' }}
+      if: ${{ always() }}
       shell: bash
       env:
         LFB_ARTIFACT_NAME: ${{ inputs.name }}
@@ -62,7 +41,7 @@ runs:
         LFB_MISSING: ${{ inputs.if-no-files-found }}
         LFB_WRAPPED_KEY: ${{ inputs.wrapped }}
         LFB_KEY_ATTEMPT: ${{ inputs.issuer-attempt }}
-      run: uv run --locked python -m legalforecast.private_artifacts.transfer stage
+      run: uv run --no-sync python -m legalforecast.private_artifacts.transfer stage
     - name: Upload only the sealed file
       id: upload
       if: ${{ always() && steps.seal.outcome == 'success' && steps.seal.outputs.file != '' }}

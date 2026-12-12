@@ -113,7 +113,7 @@ private withdrawal reasons, or restricted source-document bytes.
 
 Managed document-tool runs retain a JSON conversation in `transcripts/<cell_id>.json` beside the run's receipts. The conversation includes the task instructions, model-visible prompt, tool calls and arguments, tool results, intermediate model messages, and final response. It captures only reasoning the provider exposes; it cannot reveal hidden internal reasoning. Failed runs retain the available conversation when the model runtime captured messages before the failure. Older runs may have no transcript, and resuming an older result does not recreate one.
 
-The Run Benchmark workflow retains these files in its per-case state artifacts and combined forecast artifact. Inspect transcripts as part of the source audit: tool results can contain document text. They are separate from the score and leaderboard reports and must not be committed to this repository.
+The Run Benchmark workflow encrypts these files in the per-case checkpoints and combined forecast artifact. Tool results can include full document text. Public downloads support inspection of the run metadata, scores and published commitments. They do not provide an individual transcript reader. For an authorized source audit, use the protected recovery and scoring workflows to check the underlying evidence. Direct review of transcript text requires separately authorized private access. Keep that material out of public reports, job logs and commits.
 
 1. Confirm the forecast and labels release SHAs and locked manifest predate the
    run records.

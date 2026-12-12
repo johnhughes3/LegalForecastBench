@@ -559,8 +559,6 @@ jobs:
         with:
           wrapped: ${{ needs.transfer-key.outputs.wrapped }}
           issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: restored-forecast-state-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-restored-bundle/*.zip
           if-no-files-found: ignore
@@ -633,8 +631,6 @@ jobs:
         with:
           wrapped: ${{ needs.transfer-key.outputs.wrapped }}
           issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: locked-forecast-inputs-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-locked-inputs
           if-no-files-found: error
@@ -795,6 +791,7 @@ jobs:
             --account "${ACCOUNT}" \
             --output /tmp/lfb-terminal-paid/paid-gateway.json
       - name: Execute scoreless terminal release
+        id: execute
         shell: bash
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -875,8 +872,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: official-terminal-accounting-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-terminal-paid/accounting
           if-no-files-found: error
@@ -887,11 +882,20 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: official-terminal-forecast-results-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-terminal-paid/handoff
           if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+      - name: Preserve failed terminal diagnostics outside the replay package
+        if: ${{ always() && steps.execute.outcome == 'failure' }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
+          name: terminal-failure-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/terminal-execution.log
+          if-no-files-found: warn
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-openai:
@@ -1059,8 +1063,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1239,8 +1241,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1417,8 +1417,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1623,8 +1621,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1996,8 +1992,6 @@ jobs:
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: official-forecast-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             /tmp/lfb-forecast-results/forecast-run.json

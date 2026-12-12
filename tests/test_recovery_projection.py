@@ -34,7 +34,7 @@ from test_resume_cli import (
 _REPO = "owner/bench"
 _SCOPE = keys.RunScope(_REPO, RUN_ID, 1)
 _PRIVATE = b"FAKE_PRIVATE_PROVIDER_RESPONSE"
-_WRAPPED = base64.b64encode(b"wrapped-test-key").decode()
+_WRAPPED = keys.public_bundle(base64.b64encode(b"wrapped-test-key").decode(), b"K" * 32)
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +91,10 @@ def _project(
     assert b"not inspected" not in sealed
     assert b"ledger.sqlite3" not in sealed
     assert b"parser_output" not in sealed
-    assert b"another" not in sealed  # Other case IDs are hashes only.
+    for selector in (b"another", b"66996622"):
+        assert selector not in sealed
+        assert hashlib.sha256(selector).hexdigest().encode() not in sealed
+    assert b"case_digests" not in sealed and b"terminal_case_id" not in sealed
     return recovery_zip({envelope.MEMBER: sealed})
 
 
@@ -126,11 +129,21 @@ def test_local_census_matches_protected_planning_without_aws_or_case_files(
     monkeypatch.setattr(
         keys, "unwrap", Mock(side_effect=AssertionError("unexpected AWS call"))
     )
-    assert _plan(client) == expected
+    actual = _plan(client)
+    if outcome == "scoped":
+        assert actual.census == expected.census
+        assert actual.frozen_identity.case_selector_withheld
+        assert not actual.frozen_identity.terminal_case_id
+        assert "case_id" not in actual.dispatch_inputs
+        assert _plan(client, "66996622").dispatch_inputs["case_id"] == "66996622"
+    else:
+        assert actual == expected
     if outcome == "partial":
         assert _plan(client, "another").dispatch_inputs["case_id"] == "another"
+    # A local preview cannot decide membership. Only the protected job can.
+    assert _plan(client, "outside").dispatch_inputs["case_id"] == "outside"
     with pytest.raises(RecoveryError):
-        _plan(client, "outside")
+        _plan(client, "")
     monkeypatch.setenv("LFB_RECOVERY_ARCHIVE_DIR", str(tmp_path))
     with pytest.raises(RecoveryError, match="full evidence"):
         _plan(client)
@@ -144,11 +157,13 @@ def test_changed_dispatch_cannot_publish_free_text_as_recovery_identity(
         _project(scoped_source(), tmp_path, monkeypatch, unsafe=True)
 
 
+@pytest.mark.parametrize("case", [None, "66996622"])
 def test_recovery_cache_keeps_outer_digest_but_validates_inner_evidence(
+    case: str | None,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fake = scoped_source()
+    fake = scoped_source(saved_case=case)
     expected = _plan(fake)
     records: list[dict[str, object]] = []
     for item in fake.list_artifacts(_REPO, RUN_ID):
@@ -193,6 +208,12 @@ def test_recovery_cache_keeps_outer_digest_but_validates_inner_evidence(
     assert result.census == expected.census
     assert result.dispatch_inputs == expected.dispatch_inputs
     assert result.frozen_identity.artifact_retention_days == 90
+    assert result.frozen_identity.terminal_case_id == (case or "")
+    with pytest.raises(RecoveryError):
+        _plan(client, "outside")
+    if case:
+        with pytest.raises(RecoveryError, match="cannot change"):
+            _plan(client, "another")
     (tmp_path / "10.zip").write_bytes(b"altered")
     with pytest.raises(RecoveryError, match="digest mismatch"):
         client.download_artifact(_REPO, 10)

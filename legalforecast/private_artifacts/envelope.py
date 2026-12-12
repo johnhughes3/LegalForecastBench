@@ -12,7 +12,8 @@ from typing import NamedTuple
 from zipfile import ZipFile
 
 from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives import hpke
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
 from legalforecast.artifact_archive import metadata_object
 from legalforecast.private_artifacts import keys
@@ -20,7 +21,10 @@ from legalforecast.private_artifacts.preview import RecoveryProjection
 
 MEMBER = "sealed.lfb"
 _MAGIC = b"LFB1"
-_NONCE_SIZE = 12  # 96 bits, independently generated for every upload.
+_MAX_HEADER_END = 2**20
+# RFC 9180 base mode. Only the public recipient is needed after paid work.
+# The trusted workflow and the GitHub or archive digest identify the sender.
+_SUITE = hpke.Suite(hpke.KEM.X25519, hpke.KDF.HKDF_SHA256, hpke.AEAD.AES_256_GCM)
 
 
 def _name_digest(name: str) -> str:
@@ -32,7 +36,7 @@ def _name_digest(name: str) -> str:
 def seal(
     payload: bytes, name: str, *, projection: RecoveryProjection | None = None
 ) -> bytes:
-    """Only keys wrapped by KMS and fixed provenance leave the trusted job."""
+    """Encrypt offline for the run recipient, binding the entire public header."""
     current = keys.RunScope.current()
     issuer = keys.RunScope(
         current.repository, current.run_id, int(os.environ["LFB_KEY_ATTEMPT"])
@@ -44,7 +48,7 @@ def seal(
     ):
         raise ValueError("only native results can publish recovery counts")
     wrapped = os.environ["LFB_WRAPPED_KEY"]
-    key = keys.unwrap(issuer, wrapped)
+    recipient = keys.recipient(wrapped)
     header = json.dumps(
         {
             "repository": current.repository,
@@ -59,8 +63,9 @@ def seal(
         sort_keys=True,
     ).encode()
     prefix = _MAGIC + len(header).to_bytes(4) + header
-    nonce = os.urandom(_NONCE_SIZE)
-    return prefix + nonce + AESGCM(key).encrypt(nonce, payload, prefix)
+    if len(prefix) > _MAX_HEADER_END:
+        raise ValueError("oversized private transfer header")
+    return prefix + _SUITE.encrypt(payload, recipient, info=prefix)
 
 
 # A protected fan-in process may restore hundreds of checkpoints from the
@@ -86,7 +91,7 @@ def _header(
         raise ValueError("unexpected private transfer source")
     start = len(_MAGIC) + 4
     end = start + int.from_bytes(blob[len(_MAGIC) : start])
-    if end > 2**20 or len(blob) < end + _NONCE_SIZE + 16:
+    if end > _MAX_HEADER_END or len(blob) <= end:
         raise ValueError("truncated private transfer")
     record = metadata_object(json.loads(blob[start:end]))
     if set(record) != {
@@ -148,7 +153,7 @@ def unseal(
     run_id: int | None = None,
     name: str | None = None,
 ) -> bytes:
-    """Authenticate the producer, source run and selected artifact before use."""
+    """Check source selectors and authenticate the header before using the bytes."""
     return _decrypt(blob, _header(blob, repository, run_id, name))
 
 
@@ -159,11 +164,9 @@ def _decrypt(blob: bytes, header: _Header) -> bytes:
     ):
         raise ValueError("unexpected private transfer source")
     end = header.end
-    key = _open_key(header.issuer, header.wrapped)
+    key = X25519PrivateKey.from_private_bytes(_open_key(header.issuer, header.wrapped))
     try:
-        return AESGCM(key).decrypt(
-            blob[end : end + _NONCE_SIZE], blob[end + _NONCE_SIZE :], blob[:end]
-        )
+        return _SUITE.decrypt(blob[end:], key, info=blob[:end])
     except InvalidTag:
         raise ValueError("private transfer authentication failed") from None
 

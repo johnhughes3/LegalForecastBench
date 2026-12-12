@@ -5,7 +5,7 @@ on:
   workflow_call:
     outputs:
       wrapped:
-        description: KMS ciphertext for this run, never the plaintext key
+        description: Public recipient and KMS ciphertext for this run
         value: ${{ jobs.issue.outputs.wrapped }}
       attempt:
         description: Issuing attempt, including when a failed job alone is rerun
@@ -49,7 +49,7 @@ jobs:
               {"Effect":"Allow","Action":["kms:GenerateDataKey","kms:Decrypt"],"Resource":"*",
                "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}","kms:EncryptionContext:run_attempt":"${{ github.run_attempt }}"}}}
             ]}
-      - name: Verify a new data key and pass only its wrapped form
+      - name: Verify the public recipient and wrapped key
         id: issue
         env:
           LFB_RESULTS_BUCKET: ${{ vars.LFB_RESULTS_BUCKET }}

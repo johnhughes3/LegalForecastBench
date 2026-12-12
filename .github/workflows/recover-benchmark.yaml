@@ -92,8 +92,6 @@ jobs:
         with:
           wrapped: ${{ needs.transfer-key.outputs.wrapped }}
           issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: archived-recovery-inputs-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/lfb-recovery-archive
           if-no-files-found: error
@@ -225,6 +223,17 @@ jobs:
 
       - name: Persist protected recovery plan before writes
         if: ${{ always() && steps.authority-plan.outputs.plan_available == 'true' }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.restore-archive.outputs.wrapped }}
+          issuer-attempt: ${{ needs.restore-archive.outputs.attempt }}
+          name: private-recovery-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/lfb-protected-recovery-plan.private.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish only the recovery plan totals
+        if: ${{ always() && steps.authority-plan.outputs.plan_available == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
           name: protected-recovery-plan-${{ github.run_id }}-${{ github.run_attempt }}
@@ -258,6 +267,17 @@ jobs:
             --execute
 
       - name: Persist authority result before child dispatch
+        if: ${{ inputs.execute && always() }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.restore-archive.outputs.wrapped }}
+          issuer-attempt: ${{ needs.restore-archive.outputs.attempt }}
+          name: private-recovery-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/lfb-protected-recovery-result.private.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish only the recovery result totals
         if: ${{ inputs.execute && always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:

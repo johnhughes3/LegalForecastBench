@@ -6,7 +6,6 @@ its actual receipts, releases and ledgers before any authority change.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Mapping
 from typing import Annotated
@@ -40,8 +39,7 @@ class RecoveryProjection(BaseModel):
     account: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,128}$")]
     ceiling_microusd: PositiveInt
     jev_summaries_uri: _Locator | None
-    terminal_case_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{0,128}$")]
-    case_digests: list[_Digest]
+    case_scoped: bool
     member_count: PositiveInt
     document_member_count: NonNegativeInt
     receipt_member_count: NonNegativeInt
@@ -60,11 +58,12 @@ class RecoveryProjection(BaseModel):
             "model_key",
             "account",
             "jev_summaries_uri",
-            "terminal_case_id",
         ):
             value = str(getattr(self, key) or "")
             if value != inputs.get(key, "") or ".." in value:
                 raise ValueError("recovery identifier differs from dispatch")
+        if bool(inputs.get("terminal_case_id")) != self.case_scoped:
+            raise ValueError("case scope differs from dispatch")
         for key in ("ceiling_microusd", "repeat_count"):
             if str(getattr(self, key)) != str(inputs.get(key)):
                 raise ValueError("recovery count differs from dispatch")
@@ -73,18 +72,3 @@ class RecoveryProjection(BaseModel):
         if self.jev_summaries_uri and self.jev_summaries_uri.startswith("artifact:"):
             if not re.fullmatch(r"artifact:[1-9][0-9]*", self.jev_summaries_uri):
                 raise ValueError("invalid summary artifact")
-
-    def selector(self, requested: str | None) -> str:
-        """Only narrow a full run to a case in the locked release."""
-        if requested is None:
-            return self.terminal_case_id
-        if self.terminal_case_id and requested != self.terminal_case_id:
-            raise ValueError("recovery cannot change the source smoke case selector")
-        if not requested or case_digest(requested) not in self.case_digests:
-            raise ValueError("case selector absent from the locked release")
-        return requested
-
-
-def case_digest(selector: str) -> str:
-    """Check explicit smoke selection without publishing the list of cases."""
-    return hashlib.sha256(selector.encode()).hexdigest()

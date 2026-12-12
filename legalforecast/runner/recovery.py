@@ -255,7 +255,11 @@ def build_recovery_plan(
     except RecoveryError:
         raise
     except (ValueError, BadZipFile) as exc:
-        raise RecoveryError("recovery summary is invalid or unavailable") from exc
+        raise RecoveryError(
+            "recovery summary is invalid or unavailable. Check the case selector "
+            "or use protected read-only recovery to inspect the original evidence. "
+            "Repair invalid predictions in a new run before resuming."
+        ) from exc
     completed_cells = census.receipt_member_count
     incomplete_cells = max(0, census.declared_state_count - completed_cells)
 

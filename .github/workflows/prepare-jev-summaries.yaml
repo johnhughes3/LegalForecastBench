@@ -198,8 +198,6 @@ jobs:
         with:
           wrapped: ${{ needs.transfer-key.outputs.wrapped }}
           issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: restored-jev-inputs-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/lfb-jev-restored
           if-no-files-found: error
@@ -473,6 +471,7 @@ jobs:
           fi
 
       - name: Prepare release-bound document summaries
+        id: execute
         if: ${{ !inputs.registry_only }}
         env:
           OPENAI_API_KEY: ${{ inputs.summary_model == 'luna' && secrets.OPENAI_API_KEY || '' }}
@@ -618,8 +617,6 @@ jobs:
         with:
           wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.restore-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: jev-summary-cache-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-jev-summary/jev-summaries.json
@@ -633,9 +630,31 @@ jobs:
         with:
           wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
           issuer-attempt: ${{ needs.restore-inputs.outputs.attempt }}
-          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
-          region: ${{ vars.LFB_AWS_REGION }}
           name: jev-model-registry-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-jev-summary/model-registry.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Preserve failed jev diagnostics outside the replay package
+        if: ${{ always() && steps.execute.outcome == 'failure' }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.restore-inputs.outputs.attempt }}
+          name: jev-failure-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/jev-execution.log
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Identify an unresolved first attempt without exposing its contents
+        if: ${{ always() && steps.execute.outcome == 'failure' && steps.checkpoint-summary-ledger.outcome == 'success' }}
+        shell: bash
+        run: |
+          uv run --no-sync python - <<'PY'
+          from pathlib import Path
+          from legalforecast.jev.summary_recovery import retry_notice
+
+          notice = retry_notice(Path("/tmp/lfb-jev-summary/summary-spend.sqlite3"))
+          if notice is not None:
+              print(notice)
+          PY

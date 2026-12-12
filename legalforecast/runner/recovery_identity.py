@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from legalforecast.private_artifacts.preview import RecoveryProjection
@@ -45,6 +46,7 @@ class FrozenRunIdentity:
     artifact_retention_days: int
     jev_summaries_uri: str | None = None
     terminal_case_id: str = ""
+    case_selector_withheld: bool = False
 
     def to_record(self) -> dict[str, object]:
         return {
@@ -62,6 +64,7 @@ class FrozenRunIdentity:
             "artifact_retention_days": self.artifact_retention_days,
             "jev_summaries_uri": self.jev_summaries_uri or "",
             "terminal_case_id": self.terminal_case_id,
+            **({"case_selector_withheld": True} if self.case_selector_withheld else {}),
         }
 
 
@@ -69,6 +72,10 @@ def preview_identity(
     preview: RecoveryProjection, retention_days: int, case_id: str | None
 ) -> tuple[FrozenRunIdentity, ArtifactCensus, bool]:
     """Recover just enough dispatch state locally to request protected replay."""
+    # The protected job reads the original selector and verifies membership
+    # before authority planning. Never publish guessable hashes of case IDs.
+    if case_id is not None and not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", case_id):
+        raise ValueError("invalid explicit recovery selector")
     identity = FrozenRunIdentity(
         release_sha=preview.release_sha,
         manifest_uri=preview.manifest_uri,
@@ -83,7 +90,8 @@ def preview_identity(
         ceiling_microusd=preview.ceiling_microusd,
         artifact_retention_days=retention_days,
         jev_summaries_uri=preview.jev_summaries_uri,
-        terminal_case_id=preview.selector(case_id),
+        terminal_case_id=case_id or "",
+        case_selector_withheld=preview.case_scoped and case_id is None,
     )
     census = ArtifactCensus(
         member_count=preview.member_count,
