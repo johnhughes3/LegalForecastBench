@@ -44,8 +44,9 @@ def _isolated_argv(argv: list[str], env: dict[str, str]) -> list[str]:
         )
     ):
         raise LabCoreError(
-            "LAB private network requires Linux pidfds, rootless Podman, ip, mount, "
-            "unshare and a dedicated XDG_RUNTIME_DIR outside /run"
+            "LAB private network requires Linux pidfd support in libc (glibc 2.36+), "
+            "rootless Podman, ip, mount, unshare and a dedicated XDG_RUNTIME_DIR "
+            "outside /run"
         )
     env.pop("DOCKER_HOST", None)
     env.pop("CONTAINER_HOST", None)
@@ -106,15 +107,20 @@ def _ingress(route: LabRoute, channel: socket.socket, timeout: float) -> Generat
                 raise
             handles.enter_context(listener)
             listener.set_inheritable(False)
-            sdk = open_pidfd(pid)
-            handles.callback(os.close, sdk)
-            send_pidfd_signal(sdk, 0)
             if (
                 listener.family != socket.AF_INET
                 or listener.getsockname()[0] != "127.0.0.1"
                 or not listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
             ):
                 raise LabCoreError("LAB requires a private loopback listener")
+            try:
+                sdk = open_pidfd(pid)
+                handles.callback(os.close, sdk)
+                send_pidfd_signal(sdk, 0)
+            except OSError as exc:
+                raise LabCoreError(
+                    "LAB private network requires pidfd signaling"
+                ) from exc
             handles.enter_context(route.serve(listener))
             channel.sendall(b"R")
             channel.close()

@@ -229,7 +229,8 @@ def test_paid_wrapper_requires_durable_settlement(
         hermes_paid, "build_paid_gateway_controller", lambda _: controller
     )
 
-    def forward(self, body, headers, route):
+    def forward(self, body, headers, route, keepalive):
+        assert keepalive is None
         forwarded.append(json.loads(body))
         assert self.policy.upstream_api_key == "host-only-real-key-fixture"
         usage = {

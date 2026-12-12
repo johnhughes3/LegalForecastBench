@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -87,6 +88,7 @@ class _GatewayRequestHandler(BaseHTTPRequestHandler):
         if len(body) != content_length:
             self._send(error_response(HTTPStatus.BAD_REQUEST, "truncated request"))
             return
+        self._stream_started = False
         response = server.gateway.handle(
             body,
             authorization=authorization_headers[0] if authorization_headers else None,
@@ -97,8 +99,33 @@ class _GatewayRequestHandler(BaseHTTPRequestHandler):
                 if len(value) <= MAX_HTTP_HEADER_BYTES
             },
             route=self.path,
+            keepalive=self._keepalive,
         )
-        self._send(response)
+        if not self._stream_started:
+            self._send(response)
+            return
+        # HTTP headers have gone out. On failure the SDK expects an in-band
+        # error. Neither the unsettled body nor provider diagnostics may escape.
+        with suppress(OSError):
+            self.wfile.write(
+                response.body
+                if response.status_code == HTTPStatus.OK
+                else b'event: error\ndata: {"type":"error","error":{"type":"api_error",'
+                b'"message":"LAB gateway refused the response"}}\n\n'
+            )
+
+    def _keepalive(self) -> None:
+        # The SDK ignores SSE comments. Even if it disconnects, finish reading
+        # the upstream response so an incurred charge can still be settled.
+        with suppress(OSError):
+            if not self._stream_started:
+                self._stream_started = True
+                self.send_response(HTTPStatus.OK)
+                self.send_header("content-type", "text/event-stream")
+                self.send_header("cache-control", "no-store")
+                self.send_header("connection", "close")
+                self.end_headers()
+            self.wfile.write(b": keepalive\n\n")
 
     def do_CONNECT(self) -> None:
         self._send(error_response(HTTPStatus.METHOD_NOT_ALLOWED, "method not allowed"))

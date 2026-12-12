@@ -129,6 +129,8 @@ class LabGatewayRun:
             or usage.reserved_output_tokens
             or usage.observed_input_tokens is None
             or usage.observed_output_tokens is None
+            or usage.observed_cache_read_tokens is None
+            or usage.observed_cache_write_tokens is None
             or type(count) is not int
             or count != usage.request_count
             or type(cost) is not int
@@ -139,6 +141,8 @@ class LabGatewayRun:
             "requests": count,
             "input_tokens": usage.observed_input_tokens,
             "output_tokens": usage.observed_output_tokens,
+            "cache_read_tokens": usage.observed_cache_read_tokens,
+            "cache_write_tokens": usage.observed_cache_write_tokens,
             "settled_microusd": cost,
         }
         self.evidence[name] = {k: v - prior.get(k, 0) for k, v in total.items()}

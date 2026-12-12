@@ -16,7 +16,7 @@ from legalforecast.multiharness.container_harness.model_gateway_protocol import 
 from legalforecast.multiharness.harvey_lab.core_bridge import run_lab_core
 from legalforecast.multiharness.harvey_lab.core_request import LabRoute
 from legalforecast.multiharness.harvey_lab.core_runtime import LabCoreError
-from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
+from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway, LabJournal
 
 from test_container_model_gateway_spend import (
     _FakeSpendController,
@@ -57,7 +57,7 @@ def upstream() -> Iterator[_FakeUpstream]:
         provider.close()
 
 
-def _gateway(upstream: _FakeUpstream, journal: _Journal) -> LabCoreGateway:
+def _gateway(upstream: _FakeUpstream, journal: LabJournal) -> LabCoreGateway:
     return LabCoreGateway(
         _policy(
             upstream,
@@ -166,6 +166,8 @@ def test_solver_and_judge_share_one_journal(
     phase = {
         "requests": 1,
         "input_tokens": 13,
+        "cache_read_tokens": 3,
+        "cache_write_tokens": 2,
         "output_tokens": 7,
         "settled_microusd": 29,
     }
@@ -178,6 +180,7 @@ def test_solver_and_judge_share_one_journal(
     assert "run-capability-sentinel" not in public
     assert "provider-sentinel" not in public
     assert json.loads(public)["gateway"] == result["gateway"]
+    assert json.loads(public)["wall_elapsed_ms"] > 0
 
 
 @pytest.mark.parametrize("skip", ["solve", "evaluate"])

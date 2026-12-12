@@ -20,8 +20,12 @@ pytestmark = pytest.mark.skipif(
     sys.platform != "linux", reason="Linux network namespaces"
 )
 upstream = gateway.upstream
+needs_pidfd = pytest.mark.skipif(
+    not core_process.supports_pidfd_signaling(), reason="requires libc pidfd signaling"
+)
 
 
+@needs_pidfd
 def test_loopback_handoff_survives_closing_the_original_listener(
     tmp_path: Path, upstream
 ) -> None:
@@ -41,6 +45,31 @@ def test_loopback_handoff_survives_closing_the_original_listener(
     with socket.socket() as client:
         client.settimeout(1)
         assert client.connect_ex(("127.0.0.1", port)) != 0
+
+
+def test_denied_process_handle_does_not_start_the_sdk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, upstream
+) -> None:
+    run = gateway._gateway(upstream, gateway._Journal()).start(
+        gateway.REQUEST, tmp_path
+    )
+    monkeypatch.setattr(core_process, "open_pidfd", Mock(side_effect=PermissionError))
+    parent, child = socket.socketpair()
+    parent.setsockopt(socket.SOL_SOCKET, socket.SO_PASSCRED, 1)
+    with parent, child, socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        socket.send_fds(child, [b"L"], [listener.fileno()])
+        with (
+            pytest.raises(LabCoreError, match="pidfd signaling"),
+            run.phase("solve") as route,
+            core_process._ingress(route, parent, 4),
+        ):
+            pytest.fail("acknowledged a process without a usable handle")
+        parent.close()
+        child.settimeout(1)
+        assert child.recv(1) == b""
+    assert not upstream.requests
 
 
 @pytest.mark.parametrize(
@@ -122,7 +151,8 @@ def test_bootstrap_checks_namespaces_before_changing_mounts(
 def test_early_launcher_exit_cannot_execute_sdk(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, upstream
 ) -> None:
-    # Simulate machines on which Podman exists but unshare is unavailable.
+    # The placeholder launcher exits before the process-handle handshake.
+    monkeypatch.setattr(core_process, "supports_pidfd_signaling", lambda: True)
     for name in ("podman", "ip", "mount", "unshare"):
         (tmp_path / name).symlink_to("/bin/false")
     if os.getuid() == 0:
@@ -153,6 +183,7 @@ def test_early_launcher_exit_cannot_execute_sdk(
     assert not upstream.requests
 
 
+@needs_pidfd
 @pytest.mark.parametrize(
     ("fault", "failure"), [("interrupt", "timeout"), ("error", "exited 7")]
 )
