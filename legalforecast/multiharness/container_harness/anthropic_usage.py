@@ -17,6 +17,10 @@ class AnthropicGatewayUsage:
     inference_geo: str | None = None
 
 
+def is_event_stream(content_type: str | None) -> bool:
+    return (content_type or "").partition(";")[0].strip().lower() == "text/event-stream"
+
+
 def anthropic_gateway_usage(
     body: bytes,
     content_type: str | None,
@@ -24,7 +28,7 @@ def anthropic_gateway_usage(
     require_complete_stream: bool = False,
 ) -> AnthropicGatewayUsage | None:
     candidates: list[Mapping[str, object]]
-    if content_type and content_type.lower().startswith("text/event-stream"):
+    if is_event_stream(content_type):
         candidates = []
         started = final_usage = stopped = False
         for line in body.splitlines():

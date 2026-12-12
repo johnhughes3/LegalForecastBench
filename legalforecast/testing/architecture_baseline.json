@@ -878,10 +878,10 @@
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "AnthropicModelGateway",
-        "largest_symbol_lines": 351,
+        "largest_symbol_lines": 355,
         "layer": "application",
-        "line_count": 937,
-        "nonblank_line_count": 868,
+        "line_count": 942,
+        "nonblank_line_count": 873,
         "top_level_definition_count": 19
       },
       "legalforecast/multiharness/container_harness/model_gateway_responses.py": {
@@ -2424,10 +2424,10 @@
         ],
         "lane_owner": "tests",
         "largest_symbol": "test_paid_wrapper_requires_durable_settlement",
-        "largest_symbol_lines": 127,
+        "largest_symbol_lines": 140,
         "layer": "test",
-        "line_count": 537,
-        "nonblank_line_count": 492,
+        "line_count": 550,
+        "nonblank_line_count": 505,
         "top_level_definition_count": 10
       },
       "tests/test_integrated_fixture_pipeline.py": {
@@ -3088,8 +3088,8 @@
         "largest_symbol": "test_gateway_controller_allocates_and_settles_each_recursive_request",
         "largest_symbol_lines": 52,
         "layer": "test",
-        "line_count": 759,
-        "nonblank_line_count": 652,
+        "line_count": 764,
+        "nonblank_line_count": 658,
         "top_level_definition_count": 34
       },
       "tests/test_provider_spend_control.py": {
