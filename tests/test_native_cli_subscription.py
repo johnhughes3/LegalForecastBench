@@ -96,14 +96,16 @@ def test_vendor_status_projects_only_explicit_role_config(
     assert len(calls) == 2
 
 
-@pytest.mark.parametrize("extra", ["history.jsonl", "settings.json", "plugins"])
+@pytest.mark.parametrize(
+    "extra", ["history.jsonl", "settings.json", "plugins", "plugins/store"]
+)
 def test_auth_only_config_rejects_histories_settings_and_plugins(
     tmp_path: Path, extra: str
 ) -> None:
     config = _auth_root(tmp_path, "role", ".credentials.json")
     path = config / extra
-    if extra == "plugins":
-        path.mkdir()
+    if extra.startswith("plugins"):
+        path.mkdir(parents=True)
     else:
         path.write_text("synthetic", encoding="utf-8")
 
@@ -254,6 +256,7 @@ def test_codex_vendor_state_cannot_link_outside_role_root(
 _UUID_A = "11111111-1111-4111-8111-111111111111"
 _UUID_B = "22222222-2222-4222-8222-222222222222"
 _CATALOG_NAME = f"{_UUID_A}-012345abcdef-cc.json"
+_AGENTS_USAGE = "cc-plugin-agents-md_builtin-b049b47b3618.json"
 
 
 def _claude_runtime_bookkeeping(config: Path) -> None:
@@ -269,6 +272,9 @@ def _claude_runtime_bookkeeping(config: Path) -> None:
     catalog = config / "cache" / "model-catalog"
     catalog.mkdir(mode=0o775, parents=True)
     (catalog / _CATALOG_NAME).write_text("{}")
+    store = config / "plugins" / "store"
+    store.mkdir(parents=True)
+    (store / _AGENTS_USAGE).write_text("{}")
 
 
 def test_claude_runtime_bookkeeping_allows_repeat_metadata_validation(
@@ -286,7 +292,10 @@ def test_claude_runtime_bookkeeping_allows_repeat_metadata_validation(
     [
         "settings.json",
         "history.jsonl",
-        "plugins",
+        "plugins/installed_plugins.json",
+        "plugins/store/settings.json",
+        "plugins/store/cc-plugin-agents-md_builtin-000000000000.json",
+        "plugins/store/cc-plugin-other_builtin-b049b47b3618.json",
         "telemetry/history.jsonl",
         "cache/settings.json",
         "cache/model-catalog/settings.json",
@@ -317,8 +326,11 @@ def test_claude_runtime_bookkeeping_rejects_configuration_or_history(
         "telemetry",
         "cache",
         "cache/model-catalog",
+        "plugins",
+        "plugins/store",
         f"telemetry/1p_failed_events.{_UUID_A}.{_UUID_B}.json",
         f"cache/model-catalog/{_CATALOG_NAME}",
+        f"plugins/store/{_AGENTS_USAGE}",
     ],
 )
 def test_claude_runtime_bookkeeping_cannot_link_outside_role_root(
@@ -342,6 +354,8 @@ def test_claude_runtime_bookkeeping_cannot_link_outside_role_root(
         "telemetry",
         "cache",
         "cache/model-catalog",
+        "plugins",
+        "plugins/store",
     ],
 )
 def test_claude_runtime_metadata_directory_cannot_be_a_file(
@@ -361,6 +375,7 @@ def test_claude_runtime_metadata_directory_cannot_be_a_file(
         ".last-cleanup",
         f"telemetry/1p_failed_events.{_UUID_A}.{_UUID_B}.json",
         f"cache/model-catalog/{_CATALOG_NAME}",
+        f"plugins/store/{_AGENTS_USAGE}",
     ],
 )
 def test_claude_runtime_metadata_file_cannot_hide_a_directory(

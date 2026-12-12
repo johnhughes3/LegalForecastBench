@@ -34,7 +34,7 @@ CLAUDE_CONFIG_DIR="$PWD/run-auth/solver" claude auth login
 CLAUDE_CONFIG_DIR="$PWD/run-auth/judge" claude auth login
 ```
 
-Each role directory must contain the vendor-created `.credentials.json` file. The CLI also creates `.claude.json`, its empty lock directory, and timestamped state files under `backups/`; these vendor state files are allowed. Histories, settings, plugins, skills, commands, memory, and project instructions remain excluded. The runner checks that census and owner-only permissions without reading credential bytes, rejects shared/nested role directories and overlap with benchmark paths, and runs vendor status under the same filesystem boundary. It accepts only a `claude.ai` login whose status names a subscription. It rejects CI and does not accept `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` as a fallback.
+Each role directory must contain the vendor-created `.credentials.json` file. The CLI also creates `.claude.json`, its empty lock directory, and timestamped state files under `backups/`; these vendor state files are allowed. Histories, settings, installed plugins, skills, commands, memory, and project instructions remain excluded. The runner checks that census and owner-only permissions without reading credential bytes, rejects shared/nested role directories and overlap with benchmark paths, and runs vendor status under the same filesystem boundary. It accepts only a `claude.ai` login whose status names a subscription. It rejects CI and does not accept `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` as a fallback.
 
 Record the exact executable identity without reading credentials:
 
@@ -43,7 +43,7 @@ claude --version
 sha256sum "$(command -v claude)"
 ```
 
-The same isolated role roots can be reused after a run. The validator permits native `.last-cleanup`, failed-event JSON files in `telemetry/`, empty `sessions/` and `shell-snapshots/` directories, empty UUID-named directories under `session-env/`, and model catalog JSON caches named `UUID-12hex-cc.json` under `cache/model-catalog/`, alongside login state. Keep this vendor bookkeeping; settings, histories, plugins, extra cache directories, and symlinks remain rejected.
+The same isolated role roots can be reused after a run. The validator permits native `.last-cleanup`, failed-event JSON files in `telemetry/`, empty `sessions/` and `shell-snapshots/` directories, empty UUID-named directories under `session-env/`, and model catalog JSON caches named `UUID-12hex-cc.json` under `cache/model-catalog/`, alongside login state. Claude Code 2.1.322 also writes `plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json` in safe mode. Leave this built-in usage file in place. The validator accepts only this regular file under `plugins/` and rejects settings, histories, plugin manifests, extra cache directories and symlinks.
 
 ## Run the local community baseline
 
