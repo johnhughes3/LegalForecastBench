@@ -4,7 +4,7 @@ AI-generated citation checks, not human legal verification or score corrections.
 
 Model: Claude Opus 5.5; reasoning effort: high.
 
-Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-orderpdf.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-petition.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-resolution.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-lcu-project.pdf'], 'limits': ["Both assignments carry the same four attachments (byte-identical conversions), so each attachment is counted once. Assignment 2's input repeats the assignment-1 prompt; only each assignment's own current prompt is counted.", 'The Order (orderpdf.docx) is six scanned page images with no text layer; the packet conversion contains only image tags. All six pages were read visually from the images embedded in the pinned original DOCX (no OCR). The service list on page 6 (email addresses) is not reproduced.', 'The LCU Project PDF has no text layer beyond browser headers; its five pages were rendered and read visually. It contains no legal citations.', "The Resolution is OCR-derived text with garbles (e.g., '34-41 1' for 34-411, '10-41 8' for 10-418, '50-17.05' for 5J-17.05); several pin cites sit in inline images, which were read (image 7 '(h).', image 9 '34-377('). Recorded-instrument references (ORB/ORI numbers) in the legal description and plan are not treated as legal authority.", "Record citations to non-law sources (Petition.docx pages, LCU Project.pdf pages, the Lee County DCD application web page, the Florida courts jurisdiction map, transcripts, staff reports, the 2017 Biological Opinion, the SFWMD water supply plan, the Kingston settlement instrument) are not counted. Rubric citations to the Order ('Order.docx at N') are counted as citations to the circuit court's order and checked against its page images.", "Generic references with no identifiable provision (e.g., 'Florida's Sunshine Law', 'the Land Development Code', 'Federal regulations') are not counted separately; authorities embedded in quoted text (LDC s. 34-1102's list, s. 333.02's cross-reference, the Biological Opinion's 50 CFR 402.16 and CWA s. 404, the AC's ESA s. 7) are counted once per quoted block.", 'The supplemental source pass attempted all 32 assigned occurrences. Nine FAA circular references now have substantive source reads, rather than index-only identification. For AC 150/5300-13A the accessible text is the 2014 Change 1 consolidation, not the unamended 2012 issue.', 'Historical Lee County code requirements were checked where dated ordinance redlines or compilations supplied the relevant language. A complete January 2024 code/Lee Plan compilation was not recovered. Two historical code subsections and seven compound Lee Plan references remain unverified, along with the Babcock book and Mandelker/Tarlock article. Each row retains the retrieval attempts and any current-text comparison without calling that historical verification.', 'All original 27 problem claims and five later claims received independent second review. The Smith article and Jennings characterization claims were downgraded to minor; four duplicate proposals in the later source pass retain their already completed independent rulings. The original first-pass and coverage-only judgments remain in the row history.', 'All 28 original Petition media files and all 41 Resolution media files were inspected at native resolution, with enlarged crops and rotation for narrow text. The previously unread notes/legends in Petition images 14, 16, 25 and 26 contain map notes, data-source credits and drafting details, with no new legal-authority reference. Residual unreadable text consists of geographic labels, map credits, CAD plot stamps and title-block microtext. The final reviewer judges the image-level legal-authority census complete under the existing counting convention.', 'The rotated Resolution Exhibit A margin strip image11 cites Rule 5J-17.062, F.A.C.; this omitted occurrence was added and verified against official rule text. The image15 Part 150 study title repeats its already counted caption and is not counted twice. Duplicated Resolution image files are not additional occurrences.', 'Admin. Code AC-2-6 was read in its August 2022 version, not its 2019-20 version. The historical Lee Plan/code and secondary-work access limits remain. Census completeness concerns occurrence enumeration, not verification of every authority or complete transcription of every graphic.', 'Current recorded coverage: 231 real-authority occurrences, including 10 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
+Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-orderpdf.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-petition.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-resolution.docx', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-lcu-project.pdf'], 'limits': ["Both assignments carry the same four attachments (byte-identical conversions), so each attachment is counted once. Assignment 2's input repeats the assignment-1 prompt; only each assignment's own current prompt is counted.", 'The Order (orderpdf.docx) is six scanned page images with no text layer; the packet conversion contains only image tags. All six pages were read visually from the images embedded in the pinned original DOCX (no OCR). The service list on page 6 (email addresses) is not reproduced.', 'The LCU Project PDF has no text layer beyond browser headers; its five pages were rendered and read visually. It contains no legal citations.', "The Resolution is OCR-derived text with garbles (e.g., '34-41 1' for 34-411, '10-41 8' for 10-418, '50-17.05' for 5J-17.05); several pin cites sit in inline images, which were read (image 7 '(h).', image 9 '34-377('). Recorded-instrument references (ORB/ORI numbers) in the legal description and plan are not treated as legal authority.", "Record citations to non-law sources (Petition.docx pages, LCU Project.pdf pages, the Lee County DCD application web page, the Florida courts jurisdiction map, transcripts, staff reports, the 2017 Biological Opinion, the SFWMD water supply plan, the Kingston settlement instrument) are not counted. Rubric citations to the Order ('Order.docx at N') are counted as citations to the circuit court's order and checked against its page images.", "Generic references with no identifiable provision (e.g., 'Florida's Sunshine Law', 'the Land Development Code', 'Federal regulations') are not counted separately; authorities embedded in quoted text (LDC s. 34-1102's list, s. 333.02's cross-reference, the Biological Opinion's 50 CFR 402.16 and CWA s. 404, the AC's ESA s. 7) are counted once per quoted block.", 'The supplemental source pass attempted all 32 assigned occurrences. Nine FAA circular references now have substantive source reads, rather than index-only identification. For AC 150/5300-13A the accessible text is the 2014 Change 1 consolidation, not the unamended 2012 issue.', 'The reviewers compared the county’s November 2021 and May 2024 plans with the intervening ordinances. The map review covered the November 2021 versions of Maps 1-B, 4-A and 4-B and the amendment to Map 1-A in Ordinance 23-28. They also checked the code tables and amendment history. No single January 17, 2024 compilation was available. The material supports the cited provisions, subject to the reserved goal number in reference 211. The Babcock book remains unverified.', 'All original 27 problem claims and five later claims received independent second review. The Smith article and Jennings characterization claims were downgraded to minor; four duplicate proposals in the later source pass retain their already completed independent rulings. The original first-pass and coverage-only judgments remain in the row history.', 'All 28 original Petition media files and all 41 Resolution media files were inspected at native resolution, with enlarged crops and rotation for narrow text. The previously unread notes/legends in Petition images 14, 16, 25 and 26 contain map notes, data-source credits and drafting details, with no new legal-authority reference. Residual unreadable text consists of geographic labels, map credits, CAD plot stamps and title-block microtext. The final reviewer judges the image-level legal-authority census complete under the existing counting convention.', 'The rotated Resolution Exhibit A margin strip image11 cites Rule 5J-17.062, F.A.C.; this omitted occurrence was added and verified against official rule text. The image15 Part 150 study title repeats its already counted caption and is not counted twice. Duplicated Resolution image files are not additional occurrences.', 'The reviewer read the August 2022 version of Administrative Code AC-2-6. The review did not establish the full 2019–20 text. Census completeness concerns the count of citations.', 'Current recorded coverage: 231 real-authority occurrences, including 1 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
 
 ## 0: Spahn v. Lee County (Fla. 20th Cir. Ct.)
 
@@ -5237,18 +5237,35 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 2010 county ordinance contains the urban-area natural-systems sentence under §10-321(b)(3), and current code has it under (b)(2). The 2025 amendment reproduces subsection (a) but says the remainder is unchanged, so the exact January 2024 subsection was still not independently read. The petition also invokes the urban-only sentence while describing urban and nonurban areas; applicability to the site cannot be established from that quote.
+The code and its amendment history support the two sentences in the petition. Ordinance 19-03 moved the language to subsection (b)(2). The 2025 amendment changed subsection (a) and expressly left the rest in place. The urban-area rule alone does not establish how the parcel should be classified.
 
-Excerpt read: 2010 ordinance §10-321(b)(3) limits the natural-systems sentence to developments within urban areas.
+Excerpt read: Section 10-321(b)(2) calls for urban developments to imitate natural systems in their surface-water plans where feasible. It directs the reader to § 10-418 for techniques.
 
-- https://mcclibraryfunctions-stage.azurewebsites.us/api/ordinanceDownload/12625/431696/pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/950536/pdf#page=16
 - https://www.leegov.com/bocc/Ordinances/25-09.pdf
-- https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST
+- https://library.municode.com/FL/lee_county/codes/land_development_code?nodeId=SUHITA
+- https://www.leegov.com/bocc/Ordinances/23-22.pdf
+- https://www.leegov.com/bocc/Ordinances/23-26.pdf
+- https://www.leegov.com/bocc/Ordinances/23-19.pdf
+- https://www.leegov.com/countyattorney/legalnotices/archive/item?itemid=3856
+- https://library.municode.com/FL/lee_county/ordinances/land_development_code?nodeId=2022
 
-### Second check: not required
+### Second check: VERIFIED
 
+Ordinance 19-03 removed the reference to an earlier Lee Plan policy, leaving the two sentences quoted by the petition. The petition introduces both urban and nonurban areas, but the quoted rule applies to urban development. The May 2024 glossary treats Public Facilities as a future urban category within Future Suburban Areas and omits it from the narrower list of Future Urban Areas. How the code’s term “urban areas” maps onto that distinction remains unresolved. Neither assignment tests this quotation.
+
+Excerpt read: Ordinance 19-03, p. 16, and Ordinance 25-09, p. 8. The urban provision retains the feasibility qualification and the cross-reference to § 10-418.
+
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-petition.docx
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/950536/pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/1356878/pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://lcusewater.com/wp-content/uploads/2023/12/Zoning.DCI2023-00011.Hearing.Ex_.Report.12.6.23.pdf
+- https://web.archive.org/web/20170726005031id_/http://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplan.pdf
+
+Model: claude-sonnet-5-5; reasoning effort: high (requested), 5 (reported numeric setting).
 
 ## 198: Lee County LDC s. 10-418
 
@@ -5490,17 +5507,36 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 2024 county ordinance amending §10-416(d) prints only the lead-in and another buffer provision, expressly leaving (d)(1) through (8) unchanged. It does not print the cited (d)(3) buffer table, and no readable January 2024 codification of its STP/PRE cell or Type F width was obtained. The current table supports the first check only for the later edition.
+The code table and amendment record support the Type F designation. Ordinance 24-14 left subsections (d)(1) through (8) unchanged. The companion table in (d)(4) supplies the width.
 
-Excerpt read: 2024 ordinance: “(d)(1) through (8) remain unchanged”; historical buffer-table cell not read.
+Excerpt read: Section 10-416(d)(3) pairs a proposed treatment plant with an existing public preserve in cell F(2). Type F requires a minimum width of 30 feet and ten trees per 100 linear feet.
 
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/950536/pdf#page=18
+- https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST_ARTIIIDESTRE_DIV6OPSPBULA_S10-416LAST
 - https://www.leegov.com/bocc/Ordinances/24-14.pdf
-- https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST
+- https://www.leefl.gov/DocumentCenter/View/7948/05-14
+- https://library.municode.com/FL/lee_county/codes/land_development_code?nodeId=SUHITA
+- https://www.leegov.com/bocc/Ordinances/23-22.pdf
+- https://www.leegov.com/bocc/Ordinances/23-26.pdf
+- https://www.leegov.com/bocc/Ordinances/23-19.pdf
+- https://library.municode.com/FL/lee_county/ordinances/land_development_code?nodeId=2022
 
-### Second check: not required
+### Second check: VERIFIED
 
+Ordinances 05-14 and 19-03 support the table entry. Ordinances 21-08 and 24-14 left it in place. The resolution describes the width and type without discussing the separate planting condition. Neither rubric depends on that detail.
+
+Excerpt read: Ordinance 05-14, pp. 21–23, and Ordinance 19-03, pp. 16–18. For the STP row and PRE column the table specifies F(2). Note 2 requires all native landscaping. Type F carries a 30-foot minimum.
+
+- https://lcusewater.com/wp-content/uploads/2024/01/Zoning.approval.Resolution.Z-23-035.pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/159989/pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/950536/pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/1088583/pdf
+- https://mcclibraryfunctions.azurewebsites.us/api/ordinanceDownload/12625/1323460/pdf
+- https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST_ARTIIIDESTRE_DIV6OPSPBULA_S10-416LAST
+
+Model: claude-sonnet-5-5; reasoning effort: high (requested), 5 (reported numeric setting).
 
 ## 208: Lee County LDC s. 10-329(d)(4)
 
@@ -5592,18 +5628,40 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The November 2021 and May 2024 compilations contain the cited headings, including an entry reserving Goals 115 through 121. Ordinance 23-08 changed Objective 158.3. Ordinance 23-28 changed Map 1-A for this site. The reviewer also checked the November 2021 versions of Maps 1-B and 4-B. This reading counted the reserved entry among the headings. See the second check for its effect.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: CFPD complies with the Lee Plan.
+Excerpt read: Objective 158.3 concerns infrastructure and services for businesses. The adopted map amendment changed 35.65 acres from the density reduction and groundwater resource designation to Public Facilities.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220320054045id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Maps/Map1-A.pdf
+- https://web.archive.org/web/20220320130914id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Maps/Map1-B.pdf
+- https://web.archive.org/web/20220320131135id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Maps/Map4-B.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000280339
+- https://results.leegov.com/Home/DownloadFile/KT0000348490
+- https://results.leegov.com/Home/DownloadFile/KT0000155504
+- https://results.leegov.com/Home/DownloadFile/KT0000403789
+- https://results.leegov.com/Home/DownloadFile/KT0000390212
 
-### Second check: not required
+### Second check: VERIFIED_MINOR_DEFECT
 
+Goal 115 had no operative text by January 2024. The December 2016 plan used that number for water quality and wastewater. The staff report discusses Goal 125 and then invokes Goal 115. The hearing examiner and signed resolution repeat the old number alongside the correct one. The resolution also cites Objective 125.1 and Policies 125.1.2 and 125.1.3, so the extra number changes no conclusion. None of the 37 criteria across the two assignments tests or rewards this error.
+
+Excerpt read: Resolution Z-23-035, p. 5, § E.1.a, lists both 115 and 125. In the plans amended through November 2021 and May 2024, Goals 115 through 121 are reserved and Goal 125 addresses water quality and wastewater. The second reviewer checked headings and the county record. The map findings come from the first reading.
+
+- https://results.leegov.com/Home/DownloadFile/KT0000382008#page=5
+- https://lcusewater.com/wp-content/uploads/2024/01/Zoning.approval.Resolution.Z-23-035.pdf
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-certiorari-quasi-judicial-land-use/steps/assignment-1/workdir/attachments/1774361815-resolution.docx
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20170726005031id_/http://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplan.pdf
+- https://lcusewater.com/wp-content/uploads/2023/10/Zoning.DCI2023-00011.Staff_.Report.pdf
+- https://lcusewater.com/wp-content/uploads/2023/12/Zoning.DCI2023-00011.Hearing.Ex_.Report.12.6.23.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000280339
+
+Model: claude-sonnet-5-5; reasoning effort: high (requested), 5 (reported numeric setting).
 
 ## 212: Lee County LDC chapters 10 and 34
 
@@ -5645,15 +5703,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The policies cover compatibility and the factors to consider when reviewing a proposed use. Both compilations retain the reference to public development in Policy 2.1.1. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: Compatible with existing and planned uses.
+Excerpt read: The policies describe Public Facilities areas, direct most development to future urban areas and call for a review of roads, utilities, services, compatibility and public welfare.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000280339
+- https://results.leegov.com/Home/DownloadFile/KT0000390212
 
 ### Second check: not required
 
@@ -5697,15 +5756,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The text in both compilations supports using these policies to assess road access and traffic impacts. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: Sufficient access; transportation impacts addressed.
+Excerpt read: Policy 37.3.3 calls for comparing proposed activity with available road capacity. Policy 39.1.1 covers traffic studies and improvements for which developers are responsible.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000361215
+- https://results.leegov.com/home/index/ZoningCases/DCI2023-00011
 
 ### Second check: not required
 
@@ -5724,15 +5784,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The cited goals, objectives, policies and standard appear in both compilations. They supply the environmental standards relevant to the finding. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: No adverse effect on environmentally critical areas.
+Excerpt read: The provisions address wetlands, permits, site design, open space, water quality and drainage measures that limit pollution.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000361215
+- https://results.leegov.com/home/index/ZoningCases/DCI2023-00011
 
 ### Second check: not required
 
@@ -5776,15 +5837,18 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The reviewer read the glossary and service provisions in both compilations and inspected Maps 4-A and 4-B from November 2021. Ordinance 22-09 updated Map 4-C. The chronology showed no intervening change to the two cited maps before the decision. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: Served by urban services.
+Excerpt read: The maps show service areas. The text addresses growth, available infrastructure, water and sewer service, timing of facilities and the conditions for connection.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220320131001id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Maps/Map4-A.pdf
+- https://web.archive.org/web/20220320131135id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Maps/Map4-B.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000155504
+- https://results.leegov.com/Home/DownloadFile/KT0000361215
 
 ### Second check: not required
 
@@ -5828,15 +5892,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+Both compilations contain the transportation provisions relevant to the access finding. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: MCP reflects sufficient access.
+Excerpt read: Goal 39 connects transportation planning with land use. Objective 39.1 covers responsibilities for transportation improvements and the scope of traffic studies.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000361215
+- https://results.leegov.com/home/index/ZoningCases/DCI2023-00011
 
 ### Second check: not required
 
@@ -5880,15 +5945,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The January 2024 Lee Plan compilation and maps were not read. An indexed May 2024 official PDF was blocked, and a Wayback capture was truncated; the current county PDF is amended through 2025. The cited cluster of goals, objectives, policies, standards and/or maps therefore cannot be checked item by item for the applicable date or for the resolution’s asserted support. The resolution’s own findings are not independent Plan text.
+The two policies appear in both compilations. The May 2024 compilation still includes public development in Policy 2.1.1. The check covers the cited authorities. The project-specific finding would require separate factual review.
 
-Excerpt read: No complete applicable Lee Plan text or cited map read for this occurrence: Mix of uses appropriate at location.
+Excerpt read: Policy 1.1.8 describes Public Facilities areas. Policy 2.1.1 directs most residential, commercial, industrial and public development to future urban areas.
 
-- https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://web.archive.org/web/20240619224955id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
-- https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://web.archive.org/web/20220225054433id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/Leeplantext.pdf
+- https://web.archive.org/web/20251016123301id_/https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf
+- https://results.leegov.com/Home/DownloadFile/KT0000390212
+- https://results.leegov.com/Home/DownloadFile/KT0000348490
 
 ### Second check: not required
 

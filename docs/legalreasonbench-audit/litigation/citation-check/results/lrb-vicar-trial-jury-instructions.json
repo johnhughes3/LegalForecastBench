@@ -34,8 +34,8 @@
       "The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.",
       "The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.",
       "The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.",
-      "The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.",
-      "Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
+      "The Bar’s dated reprint of the December 2016 revision and the 2018 catalog identify the text of instruction 800.1. The reviewers did not see the 2018 printing. Later judicial quotations alone do not verify unread historical editions. The remaining gaps concern the cited journal pages.",
+      "Current recorded coverage: 609 real-authority occurrences, including 4 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -3979,14 +3979,18 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.",
+        "explanation": "In Part III, on the Tenth Amendment, Kehoe cites Carrillo for the proposition that RICO does not incorporate the elements of state crimes. The words appear on the cited page. Carrillo attributes them to Diaz, assumes that the government must prove the elements and explains why the statutes point that way. Kehoe omits the attribution and gives the impression that Carrillo supports the proposition.",
         "source_urls": [
-          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf#page=10",
+          "https://static.case.law/f3d/229/html/0177-01.html#p182",
+          "https://static.case.law/f3d/229/html/0177-01.html#p183",
+          "https://static.case.law/f3d/229/html/0177-01.html#p185",
+          "https://static.case.law/f3d/229/html/0177-01.html#p186"
         ],
-        "excerpt_read": "RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Kehoe, p. 10, and Carrillo, pp. 182–86. Carrillo distinguishes state procedures from the substantive elements. It expresses doubts about Diaz on the overt-act question and leaves the issue open.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "MISCHARACTERIZED"
       },
       "initial_check": {
         "status": "VERIFIED",
@@ -4016,7 +4020,42 @@
             "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
           ]
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.",
+        "source_urls": [
+          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+        ],
+        "excerpt_read": "RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      },
+      "earlier_first_checks": [
+        {
+          "explanation": "The quotation appears on page 182 of 229 F.3d, between the page markers in the Caselaw Access Project transcription. Kehoe uses the passage in discussing double jeopardy.",
+          "source_urls": [
+            "https://static.case.law/f3d/229/html/0177-01.html#p182",
+            "https://static.case.law/f3d/229/html/0177-01.html#p183"
+          ],
+          "excerpt_read": "Carrillo quotes earlier cases describing the state offenses as a general frame of reference. Page 183 explains that the prosecution generally must still prove the substantive elements.",
+          "model": "gpt-5.6-luna",
+          "reasoning_effort": "xhigh (requested)",
+          "status": "VERIFIED"
+        }
+      ],
+      "second_check": {
+        "explanation": "The pin and quoted words are accurate. Carrillo reports Diaz’s view on page 182. On pages 185–86 it questions Diaz’s treatment of the overt act and reasons that RICO and VICAR appear to require the essential elements of a state predicate. It declines to decide the question or overrule Diaz. Crediting Carrillo with the broader proposition reverses the thrust of its reasoning. By contrast, in KEHOE-069 Carrillo adopts the procedural rule it quotes. This attribution error does not affect Kehoe’s Tenth Amendment holding.",
+        "source_urls": [
+          "https://static.case.law/f3d/229/html/0177-01.html",
+          "https://static.case.law/f3d/229/case-pdfs/0177-01.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf"
+        ],
+        "excerpt_read": "Kehoe, p. 10, omits the attribution to Diaz. Carrillo, p. 185, assumes that state elements must be proved. At p. 186 the panel finds it “difficult to square the assertion in Diaz with the RICO and VICAR statutes.”",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "15 (reported numeric setting)",
+        "revised_status": "MISCHARACTERIZED"
+      }
     },
     {
       "ref": "KEHOE-065",
@@ -4034,14 +4073,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The Carrillo opinion text contains the Coonan generic-conduct quotation, but the accessible reproductions did not expose a reliable reporter-page 182 marker. The proposition is supported; the complete pinpoint remains unconfirmed.",
+        "explanation": "In its Tenth Amendment analysis on page 10, Kehoe expressly credits Coonan through Carrillo. The words appear on reporter page 182.",
         "source_urls": [
-          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+          "https://static.case.law/f3d/229/html/0177-01.html#p182",
+          "https://static.case.law/f3d/229/html/0177-01.html#p183"
         ],
-        "excerpt_read": "merely describes the type of generic conduct which will serve as a RICO predicate and satisfy RICO's pattern requirement.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Carrillo recounts the Coonan holding on the kind of conduct that can supply a RICO predicate. Page 183 distinguishes the elements of an offense from state procedures and rules of evidence.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "earlier_second_checks": [
         {
@@ -4071,7 +4111,42 @@
             "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
           ]
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The Carrillo opinion text contains the Coonan generic-conduct quotation, but the accessible reproductions did not expose a reliable reporter-page 182 marker. The proposition is supported; the complete pinpoint remains unconfirmed.",
+        "source_urls": [
+          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+        ],
+        "excerpt_read": "merely describes the type of generic conduct which will serve as a RICO predicate and satisfy RICO's pattern requirement.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      },
+      "earlier_first_checks": [
+        {
+          "explanation": "The quotation appears on page 182 of 229 F.3d, between the page markers in the Caselaw Access Project transcription. Kehoe uses the passage in discussing double jeopardy.",
+          "source_urls": [
+            "https://static.case.law/f3d/229/html/0177-01.html#p182",
+            "https://static.case.law/f3d/229/html/0177-01.html#p183"
+          ],
+          "excerpt_read": "Carrillo quotes Coonan on the kinds of conduct that can supply a RICO predicate. Page 183 distinguishes the elements of an offense from state procedures and rules of evidence.",
+          "model": "gpt-5.6-luna",
+          "reasoning_effort": "xhigh (requested)",
+          "status": "VERIFIED"
+        }
+      ],
+      "second_check": {
+        "explanation": "Kehoe explicitly attributes the words to Coonan. Carrillo adopts that account and distinguishes procedural limits from proof of elements. The disputed inference about elements is counted once, at KEHOE-064.",
+        "source_urls": [
+          "https://static.case.law/f3d/229/html/0177-01.html",
+          "https://static.case.law/f3d/229/case-pdfs/0177-01.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf"
+        ],
+        "excerpt_read": "On page 182 Carrillo describes the generic conduct covered by RICO. Page 183 explains why that point does not dispose of the question of proof.",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "15 (reported numeric setting)",
+        "revised_status": "VERIFIED"
+      }
     },
     {
       "ref": "KEHOE-066",
@@ -4135,14 +4210,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.",
+        "explanation": "In its Tenth Amendment analysis on page 10, Kehoe draws an inference about state prosecution from the separate federal offense. The parenthetical accurately gives the sequence in Carrillo on reporter page 182.",
         "source_urls": [
-          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+          "https://static.case.law/f3d/229/html/0177-01.html#p182",
+          "https://static.case.law/f3d/229/html/0177-01.html#p183"
         ],
-        "excerpt_read": "RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "A New York acquittal did not prevent a federal RICO prosecution. The words in brackets in Kehoe supply the state-law context.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "VERIFIED",
@@ -4172,7 +4248,42 @@
             "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
           ]
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.",
+        "source_urls": [
+          "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo"
+        ],
+        "excerpt_read": "RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      },
+      "earlier_first_checks": [
+        {
+          "explanation": "The quotation appears on page 182 of 229 F.3d, between the page markers in the Caselaw Access Project transcription. Kehoe uses the passage in discussing double jeopardy.",
+          "source_urls": [
+            "https://static.case.law/f3d/229/html/0177-01.html#p182",
+            "https://static.case.law/f3d/229/html/0177-01.html#p183"
+          ],
+          "excerpt_read": "A New York acquittal did not prevent a federal RICO prosecution. The words in brackets in Kehoe supply the state-law context.",
+          "model": "gpt-5.6-luna",
+          "reasoning_effort": "xhigh (requested)",
+          "status": "VERIFIED"
+        }
+      ],
+      "second_check": {
+        "explanation": "Carrillo accurately recounts the ruling in Coonan. Kehoe gives the order of the prosecutions correctly in its parenthetical. The decision illustrates the reasoning by analogy because Kehoe considers the reverse sequence. An express signal would make that clearer.",
+        "source_urls": [
+          "https://static.case.law/f3d/229/html/0177-01.html",
+          "https://static.case.law/f3d/229/case-pdfs/0177-01.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf"
+        ],
+        "excerpt_read": "Page 182 concerns a state acquittal followed by a federal RICO prosecution. Kehoe’s larger argument concerns the ability of a state to prosecute the predicate offense.",
+        "model": "claude-opus-5-5",
+        "reasoning_effort": "15 (reported numeric setting)",
+        "revised_status": "VERIFIED"
+      }
     },
     {
       "ref": "KEHOE-069",
@@ -6443,15 +6554,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The reproduced Williams opinion states the no-duty-to-retreat provision and its nonretroactivity holding; Fordyce cites Williams at 637 for this passage. The reproduced Williams text lacks reporter page breaks, so page 637 was not independently read in a paginated primary copy.",
+        "explanation": "The Caselaw Access Project transcription places the statutory language and the court’s explanation on page 637 of 929 N.W.2d.",
         "source_urls": [
-          "https://law.counselstack.com/opinion/state-of-iowa-v-antoine-tyree-williams-iowa-2019",
-          "https://www.iowacourts.gov/courtcases/6343/embed/SupremeCourtOpinion"
+          "https://static.case.law/nw2d/929/html/0621-01.html#p637"
         ],
-        "excerpt_read": "Williams, division VIII: subsection 3 eliminates duty to retreat for one not engaged in illegal activity; amendment effective July 1, 2017.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Williams explains that the new rule removes the duty to retreat for a person lawfully present and engaged in no illegal activity. It had yet to take effect when the events in Williams occurred.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "VERIFIED",
@@ -6481,7 +6591,18 @@
             "https://storage.courtlistener.com/pdf/2019/05/24/state_of_iowa_v._antoine_tyree_williams.pdf"
           ]
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The reproduced Williams opinion states the no-duty-to-retreat provision and its nonretroactivity holding; Fordyce cites Williams at 637 for this passage. The reproduced Williams text lacks reporter page breaks, so page 637 was not independently read in a paginated primary copy.",
+        "source_urls": [
+          "https://law.counselstack.com/opinion/state-of-iowa-v-antoine-tyree-williams-iowa-2019",
+          "https://www.iowacourts.gov/courtcases/6343/embed/SupremeCourtOpinion"
+        ],
+        "excerpt_read": "Williams, division VIII: subsection 3 eliminates duty to retreat for one not engaged in illegal activity; amendment effective July 1, 2017.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "ELLISON-011",
@@ -6946,15 +7067,17 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Read a public reproduction of Model Penal Code §3.04 and confirmed its retreat limitation is consistent with Ellison’s use. The citation specifies the American Law Institute 1985 edition; that primary edition was not obtained, and the reproduction does not establish its exact 1985 text. The cited edition therefore remains unverified.",
+        "explanation": "The reproduced title page identifies the 1985 edition. Section 3.04(2)(b)(ii) supports the analogy in Ellison. The provision has exceptions and concerns deadly force.",
         "source_urls": [
+          "https://studylib.net/doc/25503665/mpc-packet-0",
+          "https://web.archive.org/web/20260520163528/https://studylib.net/doc/25503665/mpc-packet-0",
           "https://criminallawweb.net/MPC/PART1/snippets/3_04.htm",
           "https://www.ali.org/publications/model-penal-code"
         ],
-        "excerpt_read": "§3.04(1) force is justifiable when the actor believes it immediately necessary against unlawful force on the present occasion.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Model Penal Code, § 3.04, printed p. 45. A person who knows retreat will avoid the need for deadly force in complete safety ordinarily cannot justify that force. The provision goes on to qualify the rule, including for the home and workplace.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "VERIFIED",
@@ -6977,7 +7100,18 @@
       "source_reading_attempts": [
         "Read the complete reproduced §3.04 text and ALI publication history.",
         "Checked the edition attribution against ALI publication information; it did not provide the cited 1985 section text."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Read a public reproduction of Model Penal Code §3.04 and confirmed its retreat limitation is consistent with Ellison’s use. The citation specifies the American Law Institute 1985 edition; that primary edition was not obtained, and the reproduction does not establish its exact 1985 text. The cited edition therefore remains unverified.",
+        "source_urls": [
+          "https://criminallawweb.net/MPC/PART1/snippets/3_04.htm",
+          "https://www.ali.org/publications/model-penal-code"
+        ],
+        "excerpt_read": "§3.04(1) force is justifiable when the actor believes it immediately necessary against unlawful force on the present occasion.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "ELLISON-031",
@@ -8780,15 +8914,18 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Read instruction 800.1 in an authorized 2022 reprint identifying a December 2016 revision, and read Kuhse’s reference to the 2018 issue. The separately cited 2018 ISBA printing was not obtained; the 2022 text corroborates the proposition but cannot establish the exact 2018 edition.",
+        "explanation": "The 2018 catalog identifies instruction 800.1 by number and title. The Iowa State Bar Association’s June 2022 reprint dates that instruction to December 2016 in both the contents and the text. This verifies the revision used in 2018. The reviewers did not obtain the separate 2018 printing.",
         "source_urls": [
-          "https://spd.iowa.gov/media/79/download?inline=",
-          "https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion"
+          "https://spd.iowa.gov/media/79/download#page=78",
+          "https://us.vlex.com/source/42545/chapter/chapter-800-assault-401371911",
+          "https://us.vlex.com/vid/800-1-assault-974815391",
+          "https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion#page=5",
+          "https://www.iowacourts.gov/courtcases/6442/embed/SupremeCourtOpinion#page=9"
         ],
-        "excerpt_read": "800.1 Assault—Elements (Rev. 12/2016); note: lack of justification is not an element unless defense evidence raises it.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "On PDF p. 78, the two elements of the assault instruction omit lack of justification. The comment directs the court to add it when the defense presents enough evidence to raise the issue.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -8799,7 +8936,18 @@
       "source_reading_attempts": [
         "Read instruction 800.1 and revision table in the Bar copy; checked the 2019 Kuhse citation to the 2018 issue.",
         "Searched for the separate 2018 ISBA printing; only the later authorized reprint and Kuhse opinion were accessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Read instruction 800.1 in an authorized 2022 reprint identifying a December 2016 revision, and read Kuhse’s reference to the 2018 issue. The separately cited 2018 ISBA printing was not obtained; the 2022 text corroborates the proposition but cannot establish the exact 2018 edition.",
+        "source_urls": [
+          "https://spd.iowa.gov/media/79/download?inline=",
+          "https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion"
+        ],
+        "excerpt_read": "800.1 Assault—Elements (Rev. 12/2016); note: lack of justification is not an element unless defense evidence raises it.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "KUHSE-012",
@@ -10319,7 +10467,17 @@
       },
       "source_reading_attempts": [
         "Searched for original article and attempted https://www.law.georgetown.edu/georgetown-law-journal/.",
-        "Searched alternate publisher/repository PDF; full cited pages remained unavailable."
+        "Searched alternate publisher/repository PDF; full cited pages remained unavailable.",
+        {
+          "explanation": "Georgetown’s archive description identifies the journal collection. The accessible Google Books record covered volume 76. The cited pages of Calhoun in volume 77 remain unread.",
+          "source_urls": [
+            "https://aspace.ll.georgetown.edu/public/repositories/4/resources/268",
+            "https://library.georgetown.edu/digitalgeorgetown",
+            "https://law.digital.georgetown.edu/",
+            "https://repository.digital.georgetown.edu/",
+            "https://books.google.com/books/about/The_Georgetown_Law_Journal.html?hl=en&id=RO0xAAAAIAAJ&output=html_text"
+          ]
+        }
       ]
     },
     {
@@ -10449,7 +10607,14 @@
       },
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
-        "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
+        "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification.",
+        {
+          "explanation": "The journal archive and searches by author and title did not expose the Gable and Green article at pages 764–65 of volume 17.",
+          "source_urls": [
+            "https://www.law.georgetown.edu/legal-ethics-journal/",
+            "https://aspace.ll.georgetown.edu/public/repositories/4/resources/268"
+          ]
+        }
       ]
     },
     {
@@ -10665,7 +10830,16 @@
       },
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
-        "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
+        "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification.",
+        {
+          "explanation": "Georgetown’s archive description identifies the journal collection. The accessible Google Books record covered volume 76. The cited pages of Calhoun in volume 77 remain unread.",
+          "source_urls": [
+            "https://aspace.ll.georgetown.edu/public/repositories/4/resources/268",
+            "https://library.georgetown.edu/digitalgeorgetown",
+            "https://law.digital.georgetown.edu/",
+            "https://repository.digital.georgetown.edu/"
+          ]
+        }
       ]
     },
     {
@@ -10791,7 +10965,14 @@
       },
       "source_reading_attempts": [
         "Searched for original article and attempted https://lawcommons.lclark.edu/faculty_articles/204/.",
-        "Searched alternate publisher/repository PDF; full cited pages remained unavailable."
+        "Searched alternate publisher/repository PDF; full cited pages remained unavailable.",
+        {
+          "explanation": "The Lewis & Clark record gives the abstract and page range. The linked copy did not expose the cited pages 838–40.",
+          "source_urls": [
+            "https://lawcommons.lclark.edu/faculty_articles/204",
+            "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=964238"
+          ]
+        }
       ]
     },
     {
@@ -11887,15 +12068,18 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Publisher/catalog data and Kehoe’s footnote establish the bibliographic claim, but the book text itself was not read. Its factual account of The Order remains unverified.",
+        "explanation": "Kehoe, p. 2 n. 2, refers readers to Flynn and Gerhardt for an account of the organization. The citation gives no edition or page. The copyright page of the 2024 reissue, The Order, identifies the Free Press book by its original title and both authors. The text supports the reference.",
         "source_urls": [
-          "https://www.simonandschuster.net/books/The-Order/Kevin-Flynn/9781668092132",
-          "https://search.worldcat.org/title/The-Silent-Brotherhood-%3A-inside-America%27s-racist-underground/oclc/19554887"
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP6",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP11",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP12",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP14",
+          "https://www.simonandschuster.com/books/The-Order/Kevin-Flynn/9781668092132"
         ],
-        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "In the publisher preview, the preface at pp. ix–x explains how the authors reported on the group and identifies its founder. The entry on Robert Jay Mathews at p. xii identifies him as the founder of the Silent Brotherhood and describes his aims.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11909,7 +12093,18 @@
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
         "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Publisher/catalog data and Kehoe’s footnote establish the bibliographic claim, but the book text itself was not read. Its factual account of The Order remains unverified.",
+        "source_urls": [
+          "https://www.simonandschuster.net/books/The-Order/Kevin-Flynn/9781668092132",
+          "https://search.worldcat.org/title/The-Silent-Brotherhood-%3A-inside-America%27s-racist-underground/oclc/19554887"
+        ],
+        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "ADD-STAT-001",
@@ -17495,6 +17690,95 @@
           "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
         ]
       }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "persistent",
+      "assigned_refs": [
+        "KEHOE-064",
+        "ELLISON-030",
+        "ADD-BOOK-001"
+      ],
+      "by_status": {
+        "MISCHARACTERIZED": 1,
+        "VERIFIED": 2
+      },
+      "coverage": {
+        "files_read": [
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP11",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP12",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP14",
+          "https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP6",
+          "https://criminallawweb.net/MPC/PART1/snippets/3_04.htm",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf#page=10",
+          "https://static.case.law/f3d/229/html/0177-01.html#p182",
+          "https://static.case.law/f3d/229/html/0177-01.html#p183",
+          "https://static.case.law/f3d/229/html/0177-01.html#p185",
+          "https://static.case.law/f3d/229/html/0177-01.html#p186",
+          "https://studylib.net/doc/25503665/mpc-packet-0",
+          "https://web.archive.org/web/20260520163528/https://studylib.net/doc/25503665/mpc-packet-0",
+          "https://www.ali.org/publications/model-penal-code",
+          "https://www.simonandschuster.com/books/The-Order/Kevin-Flynn/9781668092132"
+        ],
+        "files_read_note": "Follow-up readings of the cited texts. GPT-6.3 Astra integrated the results and edited these summaries. Counts cover this group of readings only.",
+        "limits": [
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information."
+        ]
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "reasoning_effort": "15 (reported numeric setting)",
+      "assigned_refs": [
+        "KEHOE-064",
+        "KEHOE-065",
+        "KEHOE-068"
+      ],
+      "by_status": {
+        "MISCHARACTERIZED": 1,
+        "VERIFIED": 2
+      },
+      "coverage": {
+        "files_read": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf",
+          "https://static.case.law/f3d/229/case-pdfs/0177-01.pdf",
+          "https://static.case.law/f3d/229/html/0177-01.html"
+        ],
+        "files_read_note": "Claude Opus 5.5 read the Kehoe attachment, the Carrillo page images at 182 and 185–86, the opinion text and both assignments. These reviews overlap the first checks. The previous descriptions placed all three citations in the wrong section of Kehoe. Part III concerns the Tenth Amendment.",
+        "limits": [
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information.",
+          "The reviewer saw prior judgments. The passages at pages 183–84 and footnote 1 were checked in the reporter transcription."
+        ]
+      }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        "KEHOE-065",
+        "KEHOE-068",
+        "ELLISON-010",
+        "KUHSE-011"
+      ],
+      "by_status": {
+        "VERIFIED": 4
+      },
+      "coverage": {
+        "files_read": [
+          "https://spd.iowa.gov/media/79/download#page=78",
+          "https://static.case.law/f3d/229/html/0177-01.html#p182",
+          "https://static.case.law/f3d/229/html/0177-01.html#p183",
+          "https://static.case.law/nw2d/929/html/0621-01.html#p637",
+          "https://us.vlex.com/source/42545/chapter/chapter-800-assault-401371911",
+          "https://us.vlex.com/vid/800-1-assault-974815391",
+          "https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion#page=5",
+          "https://www.iowacourts.gov/courtcases/6442/embed/SupremeCourtOpinion#page=9"
+        ],
+        "files_read_note": "Follow-up readings of the cited texts. GPT-6.3 Astra integrated the results and edited these summaries. Counts cover this group of readings only.",
+        "limits": [
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information."
+        ]
+      }
     }
   ],
   "additional_problem_second_review_coverage": [
@@ -17545,6 +17829,13 @@
       "stage": "Before the follow-up reads of original source pages",
       "limits": [
         "Current recorded coverage: 609 real-authority occurrences, including 17 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
+      ]
+    },
+    {
+      "stage": "Before the follow-up on Lee County, reporter pages and treatises",
+      "limits": [
+        "Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.",
+        "The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions."
       ]
     }
   ]

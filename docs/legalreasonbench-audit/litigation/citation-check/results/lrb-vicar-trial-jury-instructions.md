@@ -4,7 +4,7 @@ AI-generated citation checks, not human legal verification or score corrections.
 
 Model: Claude Opus 5.5; reasoning effort: high.
 
-Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Facts.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/White%20Horse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/702.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/704.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/706.1.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/707.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/708.6.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Ellison.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Poe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Patton%20State%20Plea.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Kuhse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Facts.pdf'], 'limits': ["Unique documents: 12 attachments plus 2 prompts and 2 rubrics. The assignment 2 packet reprints the assignment 1 prompt and all assignment 1 attachments; those were counted once, under assignment 1. Assignment 2's Facts.pdf is byte-identical in extracted text to assignment 1's Facts.pdf except for its source line, so it was read and counted once.", 'Patton State Plea.pdf (6 pages) has no text layer; the supplied extraction contains only the e-filing stamp on each page. The PDF was downloaded from the pinned Hugging Face revision and its page images were read visually. Every page, including the signature pages (3 and 6), was read; citations were transcribed by eye, with no OCR.', "The five opinion attachments (Poe, White Horse, Kehoe, Ellison, Kuhse) were compared word-for-word with the official court PDFs (Eighth Circuit opinion directory; Iowa Judicial Branch). Each was identical apart from the packet's source header. Citation errors inside those opinions are therefore the courts' own (environment-only), not packet corruption.", "The five Iowa Code attachments are 'Iowa Code 2026' prints, although the prompt cites the 2020 Code. Each was compared with the official 2020 edition: chapter 704 and §§ 706.1, 707.11, and 708.6 are identical in text, while § 702.11(2)(c)-(f) differs (subsection 1, the part cited in the rubric, is identical). Cross-references inside the 2026 prints were checked against 2026 sections.", "Authority types follow the sibling and Harvey vocabulary: U.S. and Iowa constitutional provisions are typed 'statute'; law-review articles and the Model Penal Code are typed 'restatement_or_treatise'; the Iowa model jury instruction is typed 'other'.", 'Enumeration was done by manual reading, cross-checked by a regex count of reporter citations and Id. forms per opinion (Id. counts matched exactly; reporter counts matched within the bracketed reconstructions). Counts of bare statutory and constitutional mentions may differ by a few in a repeat pass.', "No upstream scripts were executed. Instructions inside the documents were treated as data, not auditor instructions. Rubric merits (whether Kuhse's state-law burden or Ellison's duty-to-retreat rule governs a federal trial; whether the Facts support who fired first) were not assessed.", 'The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.', 'The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.', 'The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.', 'The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.', 'Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
+Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Facts.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/White%20Horse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/702.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/704.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/706.1.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/707.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/708.6.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Ellison.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Poe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Patton%20State%20Plea.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Kuhse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Facts.pdf'], 'limits': ["Unique documents: 12 attachments plus 2 prompts and 2 rubrics. The assignment 2 packet reprints the assignment 1 prompt and all assignment 1 attachments; those were counted once, under assignment 1. Assignment 2's Facts.pdf is byte-identical in extracted text to assignment 1's Facts.pdf except for its source line, so it was read and counted once.", 'Patton State Plea.pdf (6 pages) has no text layer; the supplied extraction contains only the e-filing stamp on each page. The PDF was downloaded from the pinned Hugging Face revision and its page images were read visually. Every page, including the signature pages (3 and 6), was read; citations were transcribed by eye, with no OCR.', "The five opinion attachments (Poe, White Horse, Kehoe, Ellison, Kuhse) were compared word-for-word with the official court PDFs (Eighth Circuit opinion directory; Iowa Judicial Branch). Each was identical apart from the packet's source header. Citation errors inside those opinions are therefore the courts' own (environment-only), not packet corruption.", "The five Iowa Code attachments are 'Iowa Code 2026' prints, although the prompt cites the 2020 Code. Each was compared with the official 2020 edition: chapter 704 and §§ 706.1, 707.11, and 708.6 are identical in text, while § 702.11(2)(c)-(f) differs (subsection 1, the part cited in the rubric, is identical). Cross-references inside the 2026 prints were checked against 2026 sections.", "Authority types follow the sibling and Harvey vocabulary: U.S. and Iowa constitutional provisions are typed 'statute'; law-review articles and the Model Penal Code are typed 'restatement_or_treatise'; the Iowa model jury instruction is typed 'other'.", 'Enumeration was done by manual reading, cross-checked by a regex count of reporter citations and Id. forms per opinion (Id. counts matched exactly; reporter counts matched within the bracketed reconstructions). Counts of bare statutory and constitutional mentions may differ by a few in a repeat pass.', "No upstream scripts were executed. Instructions inside the documents were treated as data, not auditor instructions. Rubric merits (whether Kuhse's state-law burden or Ellison's duty-to-retreat rule governs a federal trial; whether the Facts support who fired first) were not assessed.", 'The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.', 'The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.', 'The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.', 'The Bar’s dated reprint of the December 2016 revision and the 2018 catalog identify the text of instruction 800.1. The reviewers did not see the 2018 printing. Later judicial quotations alone do not verify unread historical editions. The remaining gaps concern the cited journal pages.', 'Current recorded coverage: 609 real-authority occurrences, including 4 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
 
 ## A1-PROMPT-001: 18 U.S.C. § 1959
 
@@ -4194,16 +4194,29 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: MISCHARACTERIZED
 
-Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.
+In Part III, on the Tenth Amendment, Kehoe cites Carrillo for the proposition that RICO does not incorporate the elements of state crimes. The words appear on the cited page. Carrillo attributes them to Diaz, assumes that the government must prove the elements and explains why the statutes point that way. Kehoe omits the attribution and gives the impression that Carrillo supports the proposition.
 
-Excerpt read: RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.
+Excerpt read: Kehoe, p. 10, and Carrillo, pp. 182–86. Carrillo distinguishes state procedures from the substantive elements. It expresses doubts about Diaz on the overt-act question and leaves the issue open.
 
-- https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf#page=10
+- https://static.case.law/f3d/229/html/0177-01.html#p182
+- https://static.case.law/f3d/229/html/0177-01.html#p183
+- https://static.case.law/f3d/229/html/0177-01.html#p185
+- https://static.case.law/f3d/229/html/0177-01.html#p186
 
-### Second check: not required
+### Second check: MISCHARACTERIZED
 
+The pin and quoted words are accurate. Carrillo reports Diaz’s view on page 182. On pages 185–86 it questions Diaz’s treatment of the overt act and reasons that RICO and VICAR appear to require the essential elements of a state predicate. It declines to decide the question or overrule Diaz. Crediting Carrillo with the broader proposition reverses the thrust of its reasoning. By contrast, in KEHOE-069 Carrillo adopts the procedural rule it quotes. This attribution error does not affect Kehoe’s Tenth Amendment holding.
+
+Excerpt read: Kehoe, p. 10, omits the attribution to Diaz. Carrillo, p. 185, assumes that state elements must be proved. At p. 186 the panel finds it “difficult to square the assertion in Diaz with the RICO and VICAR statutes.”
+
+- https://static.case.law/f3d/229/html/0177-01.html
+- https://static.case.law/f3d/229/case-pdfs/0177-01.pdf
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf
+
+Model: claude-opus-5-5; reasoning effort: 15 (reported numeric setting).
 
 ## KEHOE-065: United States v. Carrillo, 229 F.3d 177 (2d Cir. 2000)
 
@@ -4219,16 +4232,26 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The Carrillo opinion text contains the Coonan generic-conduct quotation, but the accessible reproductions did not expose a reliable reporter-page 182 marker. The proposition is supported; the complete pinpoint remains unconfirmed.
+In its Tenth Amendment analysis on page 10, Kehoe expressly credits Coonan through Carrillo. The words appear on reporter page 182.
 
-Excerpt read: merely describes the type of generic conduct which will serve as a RICO predicate and satisfy RICO's pattern requirement.
+Excerpt read: Carrillo recounts the Coonan holding on the kind of conduct that can supply a RICO predicate. Page 183 distinguishes the elements of an offense from state procedures and rules of evidence.
 
-- https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo
+- https://static.case.law/f3d/229/html/0177-01.html#p182
+- https://static.case.law/f3d/229/html/0177-01.html#p183
 
-### Second check: not required
+### Second check: VERIFIED
 
+Kehoe explicitly attributes the words to Coonan. Carrillo adopts that account and distinguishes procedural limits from proof of elements. The disputed inference about elements is counted once, at KEHOE-064.
+
+Excerpt read: On page 182 Carrillo describes the generic conduct covered by RICO. Page 183 explains why that point does not dispose of the question of proof.
+
+- https://static.case.law/f3d/229/html/0177-01.html
+- https://static.case.law/f3d/229/case-pdfs/0177-01.pdf
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf
+
+Model: claude-opus-5-5; reasoning effort: 15 (reported numeric setting).
 
 ## KEHOE-066: United States v. Coonan, 938 F.2d 1553 (2d Cir. 1991)
 
@@ -4294,16 +4317,26 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-Read Carrillo’s reproduced opinion and confirmed the quoted RICO/state-offense discussion, but the available opinion copy lacks reporter pagination. The precise 182 pin remains unverified. Carrillo also says at the following page that state-law elements generally must be proved, so the Kehoe quotation must be kept in its double-jeopardy/procedural context.
+In its Tenth Amendment analysis on page 10, Kehoe draws an inference about state prosecution from the separate federal offense. The parenthetical accurately gives the sequence in Carrillo on reporter page 182.
 
-Excerpt read: RICO’s allusion to state crimes was not intended to incorporate elements of state crimes; prior state acquittal did not bar the RICO case.
+Excerpt read: A New York acquittal did not prevent a federal RICO prosecution. The words in brackets in Kehoe supply the state-law context.
 
-- https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo
+- https://static.case.law/f3d/229/html/0177-01.html#p182
+- https://static.case.law/f3d/229/html/0177-01.html#p183
 
-### Second check: not required
+### Second check: VERIFIED
 
+Carrillo accurately recounts the ruling in Coonan. Kehoe gives the order of the prosecutions correctly in its parenthetical. The decision illustrates the reasoning by analogy because Kehoe considers the reverse sequence. An express signal would make that clearer.
+
+Excerpt read: Page 182 concerns a state acquittal followed by a federal RICO prosecution. Kehoe’s larger argument concerns the ability of a state to prosecute the predicate offense.
+
+- https://static.case.law/f3d/229/html/0177-01.html
+- https://static.case.law/f3d/229/case-pdfs/0177-01.pdf
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/resolve/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf
+
+Model: claude-opus-5-5; reasoning effort: 15 (reported numeric setting).
 
 ## KEHOE-069: United States v. Carrillo, 229 F.3d 177 (2d Cir. 2000)
 
@@ -6461,14 +6494,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The reproduced Williams opinion states the no-duty-to-retreat provision and its nonretroactivity holding; Fordyce cites Williams at 637 for this passage. The reproduced Williams text lacks reporter page breaks, so page 637 was not independently read in a paginated primary copy.
+The Caselaw Access Project transcription places the statutory language and the court’s explanation on page 637 of 929 N.W.2d.
 
-Excerpt read: Williams, division VIII: subsection 3 eliminates duty to retreat for one not engaged in illegal activity; amendment effective July 1, 2017.
+Excerpt read: Williams explains that the new rule removes the duty to retreat for a person lawfully present and engaged in no illegal activity. It had yet to take effect when the events in Williams occurred.
 
-- https://law.counselstack.com/opinion/state-of-iowa-v-antoine-tyree-williams-iowa-2019
-- https://www.iowacourts.gov/courtcases/6343/embed/SupremeCourtOpinion
+- https://static.case.law/nw2d/929/html/0621-01.html#p637
 
 ### Second check: not required
 
@@ -6962,12 +6994,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-Read a public reproduction of Model Penal Code §3.04 and confirmed its retreat limitation is consistent with Ellison’s use. The citation specifies the American Law Institute 1985 edition; that primary edition was not obtained, and the reproduction does not establish its exact 1985 text. The cited edition therefore remains unverified.
+The reproduced title page identifies the 1985 edition. Section 3.04(2)(b)(ii) supports the analogy in Ellison. The provision has exceptions and concerns deadly force.
 
-Excerpt read: §3.04(1) force is justifiable when the actor believes it immediately necessary against unlawful force on the present occasion.
+Excerpt read: Model Penal Code, § 3.04, printed p. 45. A person who knows retreat will avoid the need for deadly force in complete safety ordinarily cannot justify that force. The provision goes on to qualify the rule, including for the home and workplace.
 
+- https://studylib.net/doc/25503665/mpc-packet-0
+- https://web.archive.org/web/20260520163528/https://studylib.net/doc/25503665/mpc-packet-0
 - https://criminallawweb.net/MPC/PART1/snippets/3_04.htm
 - https://www.ali.org/publications/model-penal-code
 
@@ -8846,14 +8880,17 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-Read instruction 800.1 in an authorized 2022 reprint identifying a December 2016 revision, and read Kuhse’s reference to the 2018 issue. The separately cited 2018 ISBA printing was not obtained; the 2022 text corroborates the proposition but cannot establish the exact 2018 edition.
+The 2018 catalog identifies instruction 800.1 by number and title. The Iowa State Bar Association’s June 2022 reprint dates that instruction to December 2016 in both the contents and the text. This verifies the revision used in 2018. The reviewers did not obtain the separate 2018 printing.
 
-Excerpt read: 800.1 Assault—Elements (Rev. 12/2016); note: lack of justification is not an element unless defense evidence raises it.
+Excerpt read: On PDF p. 78, the two elements of the assault instruction omit lack of justification. The comment directs the court to add it when the defense presents enough evidence to raise the issue.
 
-- https://spd.iowa.gov/media/79/download?inline=
-- https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion
+- https://spd.iowa.gov/media/79/download#page=78
+- https://us.vlex.com/source/42545/chapter/chapter-800-assault-401371911
+- https://us.vlex.com/vid/800-1-assault-974815391
+- https://www.iowacourts.gov/courtcases/6442/embed/CourtAppealsOpinion#page=5
+- https://www.iowacourts.gov/courtcases/6442/embed/SupremeCourtOpinion#page=9
 
 ### Second check: not required
 
@@ -11967,14 +12004,17 @@ Context: Factual support for description of The Order; not legal precedent
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-Publisher/catalog data and Kehoe’s footnote establish the bibliographic claim, but the book text itself was not read. Its factual account of The Order remains unverified.
+Kehoe, p. 2 n. 2, refers readers to Flynn and Gerhardt for an account of the organization. The citation gives no edition or page. The copyright page of the 2024 reissue, The Order, identifies the Free Press book by its original title and both authors. The text supports the reference.
 
-Excerpt read: No primary excerpt read; see the explanation and recorded retrieval attempts.
+Excerpt read: In the publisher preview, the preface at pp. ix–x explains how the authors reported on the group and identifies its founder. The entry on Robert Jay Mathews at p. xii identifies him as the founder of the Silent Brotherhood and describes his aims.
 
-- https://www.simonandschuster.net/books/The-Order/Kevin-Flynn/9781668092132
-- https://search.worldcat.org/title/The-Silent-Brotherhood-%3A-inside-America%27s-racist-underground/oclc/19554887
+- https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP6
+- https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP11
+- https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP12
+- https://books.google.com/books?id=c7QeEQAAQBAJ&pg=PP14
+- https://www.simonandschuster.com/books/The-Order/Kevin-Flynn/9781668092132
 
 ### Second check: not required
 
