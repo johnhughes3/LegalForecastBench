@@ -258,9 +258,12 @@ def _fixed_read_only_mounts(
         identity = _validated_mount_identity(source, target=target, mode="ro")
         mounts[target] = identity
     mounts[selected_executable.target] = selected_executable
+    helper = selected_executable.source.with_name("codex-code-mode-host")
     helper_digest = _CODE_MODE_HOST_BY_CODEX_SHA256.get(executable_sha256 or "")
-    if helper_digest is not None:
-        helper = executable.with_name("codex-code-mode-host")
+    if helper_digest is None:
+        if executable.name == "codex" and os.path.lexists(helper):
+            raise RootlessPodmanBoundaryError("unreviewed codex-code-mode-host pairing")
+    else:
         try:
             mounts[helper] = _validated_mount_identity(
                 helper, target=helper, mode="ro", executable_digest=helper_digest

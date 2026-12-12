@@ -7,6 +7,10 @@ from legalforecast.multiharness import rootless_podman_boundary as podman_bounda
 from legalforecast.multiharness.local_cli_identity import executable_pin_for
 
 
+def _backend_double(_name: str) -> tuple[Path, dict[str, str]]:
+    return Path("/usr/bin/podman"), {}
+
+
 def test_code_mode_host_is_an_exact_read_only_pinned_mount(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -21,16 +25,7 @@ def test_code_mode_host_is_an_exact_read_only_pinned_mount(
     helper.write_bytes(b"reviewed")
     helper.chmod(0o700)
     pin = executable_pin_for(executable)
-    monkeypatch.setattr(
-        podman_boundary,
-        "resolve_rootless_backend",
-        lambda _name: (Path("/usr/bin/podman"), {}),
-    )
-    monkeypatch.setattr(
-        podman_boundary,
-        "_CODE_MODE_HOST_BY_CODEX_SHA256",
-        {pin.sha256: executable_pin_for(helper).sha256},
-    )
+    monkeypatch.setattr(podman_boundary, "resolve_rootless_backend", _backend_double)
 
     def prepare(*extra_writes: Path) -> podman_boundary.RootlessPodmanLaunch:
         return podman_boundary.prepare_rootless_podman_boundary(
@@ -43,6 +38,13 @@ def test_code_mode_host_is_an_exact_read_only_pinned_mount(
             container_environment={"CODEX_HOME": str(auth)},
         )
 
+    with pytest.raises(podman_boundary.RootlessPodmanBoundaryError, match="unreviewed"):
+        prepare()
+    monkeypatch.setattr(
+        podman_boundary,
+        "_CODE_MODE_HOST_BY_CODEX_SHA256",
+        {pin.sha256: executable_pin_for(helper).sha256},
+    )
     launch = prepare()
     try:
         assert f"type=bind,source={helper},destination={helper},ro=true" in launch.argv

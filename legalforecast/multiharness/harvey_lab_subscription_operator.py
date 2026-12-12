@@ -388,7 +388,7 @@ def _run_codex_native_sandbox_canary(
     if receipt.status != "succeeded":
         if "codex-code-mode-host" in receipt.stderr:
             raise CommunitySubscriptionOperatorError(
-                "install the matching codex-code-mode-host executable next to codex"
+                "use a reviewed Codex package with its matching codex-code-mode-host"
             )
         raise CommunitySubscriptionOperatorError(
             "community Codex native sandbox canary failed before execution"
