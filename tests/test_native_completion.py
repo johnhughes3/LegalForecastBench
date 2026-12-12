@@ -317,7 +317,8 @@ def test_native_watcher_reads_actual_run_after_watch_auth_failure(
     monkeypatch.setattr(subprocess, "run", fail_watch)
     actual = WatchClient().watch_run(REPO, 10)
     assert actual["status"] == ("completed" if terminal else "waiting")
-    expected = ["gh", "run", "watch", "10", "--repo", REPO, "--exit-status"]
+    expected = ["gh", "run", "watch", "10", "--repo", REPO]
+    expected += ["--exit-status", "--interval", "60"]
     assert calls == [expected] * (1 if terminal else 3)
 
 
