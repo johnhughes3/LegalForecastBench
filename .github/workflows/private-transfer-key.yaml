@@ -32,6 +32,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
+      - name: Install locked dependencies before assuming a role
+        run: uv sync --locked
       - name: Restrict the session to the archive prefix and transfer keys
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -53,7 +55,7 @@ jobs:
           LFB_RESULTS_BUCKET: ${{ vars.LFB_RESULTS_BUCKET }}
         run: |
           set -euo pipefail
-          uv run --locked python -m legalforecast.private_artifacts.keys issue
+          uv run --no-sync python -m legalforecast.private_artifacts.keys issue
           echo "attempt=${GITHUB_RUN_ATTEMPT}" >> "${GITHUB_OUTPUT}"
 
   # Only the manual smoke needs separate jobs. Real consumers open the key
@@ -76,6 +78,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
+      - name: Install locked dependencies before assuming a role
+        run: uv sync --locked
       - name: Use only the existing consumer role's transfer decryption grant
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -92,4 +96,4 @@ jobs:
         env:
           LFB_WRAPPED_KEY: ${{ needs.issue.outputs.wrapped }}
           LFB_KEY_ATTEMPT: ${{ needs.issue.outputs.attempt }}
-        run: uv run --locked python -m legalforecast.private_artifacts.keys verify
+        run: uv run --no-sync python -m legalforecast.private_artifacts.keys verify

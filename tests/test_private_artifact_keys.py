@@ -125,9 +125,12 @@ def test_key_issuer_has_no_storage_writes_or_provider_secrets(
     assert workflow.count("kms:EncryptionContext:repository") == 2
     assert workflow.count("kms:EncryptionContext:run_id") == 2
     assert workflow.count("kms:EncryptionContext:run_attempt") == 2
+    for job in workflow.split("  verify:", 1):
+        assert job.index("uv sync --locked") < job.index("configure-aws-credentials")
+        assert "uv run --no-sync" in job
 
 
-def test_local_session_cannot_open_the_protected_run_key(
+def test_current_scope_requires_workflow_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
