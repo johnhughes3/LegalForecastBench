@@ -180,7 +180,8 @@ def test_legacy_ember_text_requires_completed_matching_response(tmp_path: Path) 
     )
     transcript = json.loads(path.read_text())
     messages = transcript["messages"]
-    assert messages.pop()["parts"][0]["tool_name"] == "final_result"
+    final_return = messages.pop()
+    assert final_return["parts"][0]["tool_name"] == "final_result"
     messages[-1]["parts"] = [{"part_kind": "text", "content": live.raw_output}]
     path.write_text(json.dumps(transcript))
 
