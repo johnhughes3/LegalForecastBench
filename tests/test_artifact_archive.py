@@ -1,5 +1,6 @@
 """Transport-contract tests for opaque artifact preservation, without live services."""
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -19,9 +20,15 @@ def _artifact(identifier: int, expired: bool = False) -> dict[str, object]:
 
 
 def _transport(
-    monkeypatch: pytest.MonkeyPatch, fail: int | None = None
+    monkeypatch: pytest.MonkeyPatch,
+    fail: int | None = None,
+    *,
+    objects: dict[str, bytes] | None = None,
+    fault: str | None = None,
 ) -> list[tuple[list[str], dict[str, Any]]]:
     calls: list[tuple[list[str], dict[str, Any]]] = []
+
+    stored = objects if objects is not None else {}
 
     def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         calls.append((argv, kwargs))
@@ -43,6 +50,23 @@ def _transport(
                     ]
                 ),
             )
+        if argv[0] == "bash":
+            stored[argv[-1]] = Path(argv[-2]).read_bytes()
+        if argv[:3] == ["aws", "s3api", "get-object"]:
+            key = argv[argv.index("--key") + 1]
+            payload = stored[key]
+            metadata = {}
+            if key.endswith(("/1.zip", "/1.json")):
+                if fault == "unavailable":
+                    raise subprocess.CalledProcessError(1, argv)
+                if fault == "expires":
+                    metadata["Expiration"] = "expiry-date=scheduled"
+                if (fault == "zip" and key.endswith(".zip")) or (
+                    fault == "pointer" and key.endswith(".json")
+                ):
+                    payload = bytes([payload[0] ^ 1]) + payload[1:]
+            Path(argv[-1]).write_bytes(payload)
+            return subprocess.CompletedProcess(argv, 0, json.dumps(metadata))
         if argv[0] == "gh":
             if argv[-1].endswith(f"/{fail}/zip"):
                 raise subprocess.CalledProcessError(
@@ -78,7 +102,13 @@ def test_all_pages_distinct_ids_and_expiration(
     }
     assert uploads[-1][-1].endswith("runs/123-1.json")
     assert all("timeout" in kwargs for _, kwargs in calls)
-    assert all(argv[0] in {"gh", "bash"} for argv, _ in calls)
+    assert all(argv[0] in {"gh", "bash", "aws"} for argv, _ in calls)
+    assert all(
+        item["readback_sha256"] == hashlib.sha256(b"opaque-zip-bytes").hexdigest()
+        for item in index["results"]
+    )
+    reads = [argv[argv.index("--key") + 1] for argv, _ in calls if argv[0] == "aws"]
+    assert sorted(reads) == sorted(argv[-1] for argv in uploads[1:-1])
     assert (tmp_path / "1.zip").read_bytes() == b"opaque-zip-bytes"
     assert not (tmp_path / "2.zip").exists()
 
@@ -152,8 +182,8 @@ def test_incomplete_or_unstable_census_is_rejected(
 def test_upload_failure_is_partial_and_snapshot_has_metadata(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _transport(monkeypatch)
     uploaded: dict[str, bytes] = {}
+    _transport(monkeypatch, objects=uploaded)
 
     def upload(bucket: str, source: Path, key: str) -> None:
         if key.endswith("artifacts/1.zip"):
@@ -190,7 +220,7 @@ def test_split_phases_have_no_cross_service_calls(
         )
         == 0
     )
-    assert all(argv[0] == "bash" for argv, _ in calls)
+    assert {argv[0] for argv, _ in calls} == {"bash", "aws"}
 
 
 def test_upload_rejects_different_phase_identity(
@@ -278,8 +308,8 @@ def test_invalid_reset_preserves_partial_state_for_upload(
 def test_source_run_scope_lists_one_run_and_writes_stable_pointers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    calls = _transport(monkeypatch)
     uploaded: dict[str, bytes] = {}
+    calls = _transport(monkeypatch, objects=uploaded)
 
     def upload(bucket: str, source: Path, key: str) -> None:
         uploaded[key] = source.read_bytes()
@@ -327,10 +357,6 @@ def test_digest_mismatch_fails_the_artifact(
 
     monkeypatch.setattr(archive, "_snapshot", snapshot)
 
-    def upload(bucket: str, source: Path, key: str) -> None:
-        return None
-
-    monkeypatch.setattr(archive, "_upload", upload)
     assert (
         archive.archive_artifacts("owner/repo", "test-bucket", "123-5", tmp_path) == 1
     )
@@ -355,3 +381,38 @@ def test_s3_denial_is_printed_to_the_job_log(
     with pytest.raises(subprocess.CalledProcessError):
         archive._upload("test-bucket", source, "k")  # pyright: ignore[reportPrivateUsage]
     assert "AccessDenied" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("fault", ["zip", "pointer", "unavailable", "expires"])
+def test_durable_copy_requires_private_bytes_and_lookup_pointer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fault: str
+) -> None:
+    stored: dict[str, bytes] = {}
+    _transport(monkeypatch, objects=stored, fault=fault)
+    assert (
+        archive.archive_artifacts(
+            "owner/repo", "test-bucket", "7-1", tmp_path, source_run_id=42
+        )
+        == 1
+    )
+    index = json.loads((tmp_path / "archive-index.json").read_bytes())
+    assert index["status"] == "partial"
+    assert index["copied_count"] == index["failed_count"] == 1
+    failed, saved = index["results"]
+    assert failed["status"] == "failed"
+    assert "readback_sha256" not in failed
+    assert saved["status"] == "copied"
+    if fault != "pointer":
+        assert archive.pointer_key("owner/repo", 42, "same-name", 1) not in stored
+
+
+def test_same_size_change_between_phases_cannot_be_archived(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    stored: dict[str, bytes] = {}
+    _transport(monkeypatch, objects=stored)
+    args = ("owner/repo", "test-bucket", "7-1", tmp_path)
+    assert archive.archive_artifacts(*args, download_only=True) == 0
+    (tmp_path / "1.zip").write_bytes(b"edited-zip-bytes")
+    assert archive.archive_artifacts(*args, upload_only=True) == 1
+    assert not any(key.endswith("artifacts/1.zip") for key in stored)

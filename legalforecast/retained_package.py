@@ -16,6 +16,7 @@ from legalforecast.artifact_archive import (
     extract_artifact,
     json_command,
     metadata_object,
+    readback_archive_object,
     upload_archive_object,
     validate_archive_request,
     write_archive_index,
@@ -280,27 +281,6 @@ def main() -> None:
             retained_pointer_key(args.repository, args.source_run_id, name),
             args.output_dir / "retained-package-pointer.json",
         )
-
-
-def readback_archive_object(bucket: str, key: str, original: Path) -> None:
-    with tempfile.TemporaryDirectory() as scratch:
-        downloaded = Path(scratch) / "readback"
-        subprocess.run(
-            [
-                "aws",
-                "s3api",
-                "get-object",
-                "--bucket",
-                bucket,
-                "--key",
-                key,
-                str(downloaded),
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
-        if downloaded.read_bytes() != original.read_bytes():
-            raise ValueError("retained archive readback differs from uploaded bytes")
 
 
 if __name__ == "__main__":

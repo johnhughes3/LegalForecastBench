@@ -274,9 +274,9 @@ def test_upload_requires_both_storage_readbacks(
         stored[key] = source.read_bytes()
 
     def readback(
-        arguments: list[str], *, check: bool, stdout: int
+        arguments: list[str], *, check: bool, stdout: int, timeout: int
     ) -> subprocess.CompletedProcess[bytes]:
-        assert check and stdout == subprocess.DEVNULL
+        assert check and stdout == subprocess.PIPE and timeout > 0
         assert arguments[:3] == ["aws", "s3api", "get-object"]
         key = arguments[arguments.index("--key") + 1]
         readbacks.append(key)
@@ -286,7 +286,7 @@ def test_upload_requires_both_storage_readbacks(
             mode == "corrupt_pointer" and key.endswith(".json")
         )
         Path(arguments[-1]).write_bytes(b"corrupt" if corrupt else stored[key])
-        return subprocess.CompletedProcess(arguments, 0, b"", b"")
+        return subprocess.CompletedProcess(arguments, 0, b"{}", b"")
 
     monkeypatch.setattr(retained, "upload_archive_object", upload)
     monkeypatch.setattr(retained.subprocess, "run", readback)
