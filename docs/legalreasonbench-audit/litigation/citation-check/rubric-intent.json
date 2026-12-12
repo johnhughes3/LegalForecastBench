@@ -2,7 +2,7 @@
   "complete": true,
   "missing_matters": [],
   "first_check_problems_without_intent": [],
-  "records_available": 93,
+  "records_available": 95,
   "targeted_by_instructions": 7,
   "targeted_by_criteria": 13,
   "rewards_reliance": 43,
@@ -614,6 +614,16 @@
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",
+      "ref": "pd-0161",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "The award repeats the premise in pd-0156. None of the five assignment instructions or rubrics tests whether Article 12 supplies this grievance route. The assignments treat the arbitration as a fact of the scenario. A separate instruction to use web search conflicts with the case-specific limits on outside sources.",
+      "first_check_status": "MISCHARACTERIZED",
+      "final_status": "MISCHARACTERIZED"
+    },
+    {
+      "matter": "lrb-dcca-challenge-police-discipline",
       "ref": "pd-0165",
       "targeted_by_instructions": false,
       "targeted_by_criteria": [],
@@ -632,7 +642,7 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",
@@ -642,7 +652,17 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED"
+    },
+    {
+      "matter": "lrb-dcca-challenge-police-discipline",
+      "ref": "pd-0502",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "None of the five assignment instructions or rubrics requires the Giles reporter citation or rewards using the clipped volume number. The underlying discussion of penalty factors agrees with the reporter.",
+      "first_check_status": "WRONG_CITATION_REAL_CASE",
+      "final_status": "VERIFIED"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",
@@ -652,7 +672,7 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED_MINOR_DEFECT"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",

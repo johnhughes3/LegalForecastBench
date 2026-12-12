@@ -19,10 +19,13 @@ class AnthropicGatewayUsage:
 def anthropic_gateway_usage(
     body: bytes,
     content_type: str | None,
+    *,
+    require_complete_stream: bool = False,
 ) -> AnthropicGatewayUsage | None:
     candidates: list[Mapping[str, object]]
     if content_type and content_type.lower().startswith("text/event-stream"):
         candidates = []
+        started = final_usage = stopped = False
         for line in body.splitlines():
             if not line.startswith(b"data:"):
                 continue
@@ -36,6 +39,23 @@ def anthropic_gateway_usage(
             if not isinstance(event, Mapping):
                 return None
             event_mapping = cast(Mapping[str, object], event)
+            if require_complete_stream:
+                kind = event_mapping.get("type")
+                if stopped or kind == "error":
+                    return None
+                if kind == "message_start":
+                    if started:
+                        return None
+                    started = True
+                elif kind == "message_delta":
+                    delta = event_mapping.get("usage")
+                    if not started or not isinstance(delta, Mapping):
+                        return None
+                    final_usage = "output_tokens" in delta
+                elif kind == "message_stop":
+                    if not final_usage:
+                        return None
+                    stopped = True
             message = event_mapping.get("message")
             if isinstance(message, Mapping):
                 message_mapping = cast(Mapping[str, object], message)
@@ -45,6 +65,8 @@ def anthropic_gateway_usage(
             usage = event_mapping.get("usage")
             if isinstance(usage, Mapping):
                 candidates.append(cast(Mapping[str, object], usage))
+        if require_complete_stream and not stopped:
+            return None
     else:
         try:
             value = json.loads(body)

@@ -153,6 +153,13 @@
       "explanation": "No instruction or criterion asks the model to notice that 6-B DCMR Chapter 16 excludes sworn MPD members (§ 1600.2(g)). The assignment 2 prompt directs the scope-of-review analysis 'under Douglas and D.C. Mun. Regs. tit. 6-B, § 1606.2 (2017)', and criterion 6 (4 points) rewards stating that § 1606.2 requires the deciding official to balance the Douglas-type factors, so a model that points out the regulation does not govern MPD sworn-member discipline does not earn that criterion. Criteria 4, 5 and 8 cite § 1606.2 only as part of the uploaded set."
     },
     {
+      "ref": "pd-0161",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "The award repeats the premise in pd-0156. None of the five assignment instructions or rubrics tests whether Article 12 supplies this grievance route. The assignments treat the arbitration as a fact of the scenario. A separate instruction to use web search conflicts with the case-specific limits on outside sources."
+    },
+    {
       "ref": "pd-0165",
       "targeted_by_instructions": false,
       "targeted_by_criteria": [],
@@ -174,6 +181,13 @@
       "targeted_by_criteria": [],
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect."
+    },
+    {
+      "ref": "pd-0502",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "None of the five assignment instructions or rubrics requires the Giles reporter citation or rewards using the clipped volume number. The underlying discussion of penalty factors agrees with the reporter."
     },
     {
       "ref": "pd-0513",

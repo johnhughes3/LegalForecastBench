@@ -27,7 +27,7 @@
       "All 28 original Petition media files and all 41 Resolution media files were inspected at native resolution, with enlarged crops and rotation for narrow text. The previously unread notes/legends in Petition images 14, 16, 25 and 26 contain map notes, data-source credits and drafting details, with no new legal-authority reference. Residual unreadable text consists of geographic labels, map credits, CAD plot stamps and title-block microtext. The final reviewer judges the image-level legal-authority census complete under the existing counting convention.",
       "The rotated Resolution Exhibit A margin strip image11 cites Rule 5J-17.062, F.A.C.; this omitted occurrence was added and verified against official rule text. The image15 Part 150 study title repeats its already counted caption and is not counted twice. Duplicated Resolution image files are not additional occurrences.",
       "Admin. Code AC-2-6 was read in its August 2022 version, not its 2019-20 version. The historical Lee Plan/code and secondary-work access limits remain. Census completeness concerns occurrence enumeration, not verification of every authority or complete transcription of every graphic.",
-      "Current recorded coverage: 231 real-authority occurrences, including 11 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained."
+      "Current recorded coverage: 231 real-authority occurrences, including 10 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -2973,16 +2973,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1992 article’s repository landing page was read, but its full text/download returned HTTP 403. The 1995 author follow-up confirms the 1992 article exists; Snyder reproduces the wording, but neither source substitutes for reading the cited 1992 article itself. No direct original-article quotation check is possible.",
+        "status": "VERIFIED",
+        "explanation": "The 1992 article names both authors and supports the characterization of zoning decisions.",
         "source_urls": [
           "https://scholarship.kentlaw.iit.edu/fac_schol/663/",
-          "https://scholarship.kentlaw.iit.edu/cgi/viewcontent.cgi?article=1662&context=fac_schol",
-          "https://lira.bc.edu/files/pdf?fileid=97dd863a-acf9-47dc-8f6a-8d8c391322f9"
+          "https://web.archive.org/web/20240309205413id_/https://scholarship.kentlaw.iit.edu/cgi/viewcontent.cgi?article=1662&context=fac_schol"
         ],
-        "excerpt_read": "No primary 1992 article passage read.",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Mandelker and Tarlock, 24 Urb. Law. 1, 2. The authors discuss ad hoc decision making and adverse consequences without compensating benefits.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -3001,7 +3000,19 @@
           "url": "https://scholarship.kentlaw.iit.edu/fac_schol/663/",
           "result": "Repository landing page supplied citation metadata only."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1992 article’s repository landing page was read, but its full text/download returned HTTP 403. The 1995 author follow-up confirms the 1992 article exists; Snyder reproduces the wording, but neither source substitutes for reading the cited 1992 article itself. No direct original-article quotation check is possible.",
+        "source_urls": [
+          "https://scholarship.kentlaw.iit.edu/fac_schol/663/",
+          "https://scholarship.kentlaw.iit.edu/cgi/viewcontent.cgi?article=1662&context=fac_schol",
+          "https://lira.bc.edu/files/pdf?fileid=97dd863a-acf9-47dc-8f6a-8d8c391322f9"
+        ],
+        "excerpt_read": "No primary 1992 article passage read.",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": 106,
@@ -5402,6 +5413,14 @@
         {
           "url": "https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST",
           "result": "Current code visible, but no January 2024 edition available through this page."
+        },
+        {
+          "explanation": "The quoted language is now read in an official 2010 Lee County amendment, and the official 2025 amendment expressly says the remainder of § 10-321 is unchanged. The exact January 2024 codification was not independently read, and subsection numbering differs between the historical amendment and current code. The project-specific application also remains unresolved.",
+          "source_urls": [
+            "https://mcclibraryfunctions-stage.azurewebsites.us/api/ordinanceDownload/12625/431696/pdf",
+            "https://mcclibraryfunctions-stage.azurewebsites.us/api/ordinanceDownload/12625/1356878/pdf",
+            "https://www.leegov.com/bocc/Ordinances/25-09.pdf"
+          ]
         }
       ]
     },
@@ -5700,6 +5719,14 @@
         {
           "url": "https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST",
           "result": "Current codification is later than the January 2024 resolution; historical code version not retrievable."
+        },
+        {
+          "explanation": "The official historical Lee County code PDF supplies the cited STP/PRE table cell F(2) and Type F minimum width of 30 feet. Ordinance 24-14 says subsections (d)(1) through (d)(8) remain unchanged, and current code displays the same table. Because the exact January 2024 codification was not separately read, the finding remains conservatively unresolved.",
+          "source_urls": [
+            "https://www.leefl.gov/DocumentCenter/View/7948/05-14",
+            "https://www.leegov.com/bocc/Ordinances/24-14.pdf",
+            "https://library.municode.com/fl/lee_county/codes/land_development_code?nodeId=LADECO_CH10DEST"
+          ]
         }
       ]
     },
@@ -5884,6 +5911,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Representative official Lee Plan provisions were read, including Goals 2 and 77 and Policies 1.1.8, 2.2.1, and 125.1.2. The occurrence cites a large cluster of goals, objectives, policies, standards, and Maps 1A-B/4B. No complete January 2024 compilation or maps were read, and the current PDF is amended through 2025.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=128",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf#page=15",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -5955,6 +5990,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "All four policy identities and representative text are recovered from official Lee Plan PDFs. However, current Policy 2.1.1 is expressly attributed to Ordinance 25-10, after the January 2024 resolution, and the exact January 2024 compilation was not separately read. The source chain therefore does not support closing the date-specific check.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=130",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf#page=26",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6025,6 +6068,15 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Official current and January 2021 replacement pages provide the text of Policies 37.3.3 and 39.1.1. The current plan is amended through 2025, the indexed 37.3.3 excerpt ends at a page break, and no standalone January 2024 compilation was read. The resolution's project-specific access conclusion remains unverified.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=128",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=130",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf#page=134",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6073,6 +6125,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Representative official text was read for Goal 77, Objective 77.1, and Policies 125.1.2-.1.3. The cited occurrence also depends on Goals 124/125, Objectives 1.5/4.1, Policy 124.1.2, and Standard 4.1.4. Those were not all read in a January 2024 compilation, so the environmentally critical areas conclusion remains unresolved.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=128",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6143,6 +6203,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Official text was read for Goal 2, Objective 2.2, and Policy 2.2.1. The resolution's broader cluster includes the Glossary, Maps 4A-B, Objectives 2.1/4.1/53.1/56.1, and Standards 4.1.1-.2. No date-matched January 2024 map/Glossary and no complete item-by-item cluster were recovered.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=130",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6213,6 +6281,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Goal 39 and Objective 39.1 were read in official current and January 2021 replacement-page text. The current plan is amended through 2025 and no standalone January 2024 compilation was obtained. The excerpts establish the provisions' subject matter but not the project-specific sufficient-access conclusion.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=130",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf#page=134",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6283,6 +6359,14 @@
         {
           "url": "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf",
           "result": "Current 2025 Lee Plan is readable but is later than the January 2024 decision."
+        },
+        {
+          "explanation": "Policy 1.1.8 and current Policy 2.1.1 were read in official Lee Plan sources, but current Policy 2.1.1 is marked Ordinance 25-10, after the January 2024 resolution. The exact applicable-date Policy 2.1.1 text was not independently read from a January 2024 compilation, so the mix-of-uses conclusion remains unresolved.",
+          "source_urls": [
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/LeePlanText.pdf#page=130",
+            "https://www.leegov.com/dcd/Documents/Planning/LeePlan/ReplacementPagesText.pdf",
+            "https://www.leefl.gov/dcd/Documents/Planning/LeePlan/LeePlanText.pdf"
+          ]
         }
       ]
     },
@@ -6637,6 +6721,26 @@
           "County ordinances from 2009, 2022, and 2024-25 establish cited code language where quoted; later redlines are identified as such and not presented as a complete January 2024 code compilation."
         ]
       }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        105
+      ],
+      "by_status": {
+        "VERIFIED": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://scholarship.kentlaw.iit.edu/fac_schol/663/",
+          "https://web.archive.org/web/20240309205413id_/https://scholarship.kentlaw.iit.edu/cgi/viewcontent.cgi?article=1662&context=fac_schol"
+        ],
+        "files_read_note": "Follow-up source reads, including rechecks against the supplied page images. The counts describe this batch only. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
     }
   ],
   "prior_coverage_statements": [
@@ -6658,6 +6762,12 @@
         "Integration coverage review preserves the first judgments but marks nine FAA index-only checks and eight current-only code checks UNABLE_TO_VERIFY. The cited circular texts or applicable historical code versions were not read. These are coverage limits, not established citation errors.",
         "The Sol second pass rechecked all 27 initial problem rows and added a Part 150 citation. It raised five new problems (refs29,78,87,89,136), promoted here to new first-stage findings with initial judgments preserved. Independent review of those five is pending. The two nonproblem supplemental checks remain separately saved pending further primary-source reading.",
         "The supplemental source pass attempted all 32 assigned references: 17 verified and 11 still unverified after retrieval attempts. Four repeated problem proposals concern references already independently second-checked; the new source evidence is retained without replacing those final rulings. Remaining blocks concern seven compound Lee Plan references, two secondary works, and two historical code subsections."
+      ]
+    },
+    {
+      "stage": "Before the follow-up reads of original source pages",
+      "limits": [
+        "Current recorded coverage: 231 real-authority occurrences, including 11 UNABLE_TO_VERIFY. The image reviewer reported that the effort setting was not visible; both that report and the orchestration request for high effort are retained."
       ]
     }
   ],

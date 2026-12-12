@@ -67,7 +67,7 @@ def criterion_lines(task_json: Path) -> dict[str, int]:
 
 
 LOCAL_PATH = re.compile(
-    r"(?:/tmp|/home|/work|/Users|/var|/private|/mnt|/Volumes|/opt|/srv)"
+    r"(?<![\w.-])(?:/tmp|/home|/work|/Users|/var|/private|/mnt|/Volumes|/opt|/srv)"
     r"/[^\s\"'`)\]]+"
 )
 

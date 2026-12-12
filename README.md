@@ -46,7 +46,7 @@ The [working paper](https://www.legalforecastbench.org/paper/) reports micro-Bri
 
 ## Community Multi-Harness Comparisons
 
-A separate, non-official community track for comparing agent harnesses includes accepted historical provider smoke examples. The Claude Code, Codex, Hermes, and OpenClaw baselines remain unfinished. Its contracts, evidence limits, and contributor docs live in [docs/multiharness/](docs/multiharness/README.md).
+A separate, non-official community track for comparing agent harnesses includes accepted historical provider smoke examples. The [preliminary Codex result on one Harvey LAB task](docs/multiharness/codex-cli-harvey-lab-baseline.md#preliminary-result-on-one-task) stands alone. The paired Claude Code and Codex comparison and the Hermes and OpenClaw baselines remain unfinished. Its contracts, evidence limits, and contributor docs live in [docs/multiharness/](docs/multiharness/README.md).
 
 LegalForecastBench is an independent project. Harvey AI, Harvey LAB, and LegalQuants are not sponsors, partners, or endorsers of this work.
 

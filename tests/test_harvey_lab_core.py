@@ -66,6 +66,7 @@ class RecordingRuntime(LabCoreRuntime):
 
     calls: list[tuple[str, tuple[str, ...]]]
     sabotage: str = ""
+    expected: LabCoreRequest = _request()
 
     def verify(self, private_root: Path) -> dict[str, str]:
         return {"commit": UPSTREAM_COMMIT, "package_version": PACKAGE_VERSION}
@@ -86,6 +87,7 @@ class RecordingRuntime(LabCoreRuntime):
         phase: str,
         timeout: float,
         provider_env: tuple[str, ...] = (),
+        route: object | None = None,
     ) -> None:
         self.calls.append((module, arguments))
         assert "--lab-root" not in arguments and "--output-dir" not in arguments
@@ -93,14 +95,16 @@ class RecordingRuntime(LabCoreRuntime):
         task = arguments[arguments.index("--task") + 1]
         root = lab_root / "results" / run_id
         if module == RUN_MODULE:
+            assert arguments[arguments.index("--model") + 1] == self.expected.model
             output = root / "output"
             output.mkdir(parents=True)
             (output / "answer.docx").write_bytes(b"fixture work product")
             record: dict[str, object] = {
                 "task": task,
-                "model": _request().model,
+                "model": self.expected.model,
                 "run_id": run_id,
                 "finished_cleanly": True,
+                "turn_count": 1,
             }
             if self.sabotage == "identity":
                 record["task"] = "wrong/task"
@@ -113,12 +117,17 @@ class RecordingRuntime(LabCoreRuntime):
             write_json_object(root / "metrics.json", record)
         else:
             assert module == EVALUATE_MODULE
-            assert arguments[-4:] == ("--judges", "judge-example", "--parallel", "1")
+            assert arguments[-4:] == (
+                "--judges",
+                self.expected.judge_model,
+                "--parallel",
+                "1",
+            )
             if self.sabotage == "mutation":
                 (root / "output" / "answer.docx").write_bytes(b"changed")
             if self.sabotage == "extra-output":
                 (root / "output" / "unexpected.txt").write_text("extra")
-            scores = _scores(_request())
+            scores = _scores(self.expected)
             if self.sabotage == "malformed":
                 scores["criteria_results"] = []
             write_json_object(root / "scores.json", scores)
