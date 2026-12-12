@@ -221,8 +221,20 @@ def managed_result_from_transcript(
 
     _verify_managed_prompt(messages, entry=entry, cell=cell)
     provider = entry.provider.strip().lower()
+    # Before Ember required the output tool, the SDK also accepted JSON text.
+    # Only recognize it for an already completed forecast with a receipt and
+    # an exact durable response match below. Never settle a new call from it.
+    completed_ember = (
+        provider == "vercel_ai_gateway"
+        and entry.model_id == "meta/muse-ember"
+        and agent_status == "succeeded"
+        and cell.status == "completed"
+        and cell.receipt_payload is not None
+    )
     calls, returns, final_call = _verify_tool_history(
-        messages, require_final_result=provider not in {"anthropic", "paperinstruments"}
+        messages,
+        require_final_result=provider not in {"anthropic", "paperinstruments"}
+        and not completed_ember,
     )
     if final_call is None:
         output, wrong_units = _verify_native_final_envelope(
@@ -374,6 +386,14 @@ def managed_result_from_transcript(
         raise RunValidationError(str(exc)) from exc
     if not math.isfinite(estimated_cost) or estimated_cost < 0:
         raise RunValidationError("managed transcript has invalid estimated cost")
+    if completed_ember and final_call is None:
+        payload = ARTIFACT_CANONICAL_JSON_V1.encode(
+            managed_replay_payload(result, entry=entry)
+        )
+        if cell.response_payload != payload:
+            raise RunValidationError(
+                "existing durable response differs from transcript recovery"
+            )
     if wrong_units:
         raise NonReplayablePredictionUnits(
             "managed transcript has the wrong prediction units"
@@ -712,7 +732,7 @@ def _verify_native_final_envelope(
     *,
     required_unit_ids: tuple[str, ...],
 ) -> tuple[managed_execution.ForecastEnvelope, bool]:
-    """Validate Anthropic native JSON output represented by a ``TextPart``."""
+    """Validate a forecast envelope returned as a single JSON text part."""
 
     responses = [
         (index, message)
