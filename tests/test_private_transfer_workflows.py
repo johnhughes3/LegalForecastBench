@@ -268,7 +268,17 @@ def test_failure_diagnostics_are_private_and_separate_from_replay(
         if s.get("with", {}).get("name", "").startswith(f"{component}-failure-")
     ]
     assert diagnostic["uses"] == _PRIVATE
-    assert diagnostic["if"] == "${{ always() && steps.execute.outcome == 'failure' }}"
+    interrupted = (
+        "(steps.execute.outcome == 'failure' || steps.execute.outcome == 'cancelled')"
+    )
+    assert diagnostic["if"] == "${{ always() && " + interrupted + " }}"
+    if component == "jev":
+        (notice,) = [s for s in steps if "retry_notice(" in s.get("run", "")]
+        assert notice["if"] == (
+            "${{ always() && "
+            + interrupted
+            + " && steps.checkpoint-summary-ledger.outcome == 'success' }}"
+        )
     selected = diagnostic["with"]["path"]
     assert selected == "${{ runner.temp }}/" + component + "-execution.log"
     display = selected.replace("${{ runner.temp }}", "${RUNNER_TEMP}")

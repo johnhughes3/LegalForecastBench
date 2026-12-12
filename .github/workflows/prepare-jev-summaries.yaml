@@ -636,7 +636,7 @@ jobs:
           retention-days: 90
 
       - name: Preserve failed jev diagnostics outside the replay package
-        if: ${{ always() && steps.execute.outcome == 'failure' }}
+        if: ${{ always() && (steps.execute.outcome == 'failure' || steps.execute.outcome == 'cancelled') }}
         uses: ./.github/actions/upload-private-artifact
         with:
           wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
@@ -647,7 +647,7 @@ jobs:
           retention-days: 90
 
       - name: Identify an unresolved first attempt without exposing its contents
-        if: ${{ always() && steps.execute.outcome == 'failure' && steps.checkpoint-summary-ledger.outcome == 'success' }}
+        if: ${{ always() && (steps.execute.outcome == 'failure' || steps.execute.outcome == 'cancelled') && steps.checkpoint-summary-ledger.outcome == 'success' }}
         shell: bash
         run: |
           uv run --no-sync python - <<'PY'

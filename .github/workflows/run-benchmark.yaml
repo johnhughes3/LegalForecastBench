@@ -888,7 +888,7 @@ jobs:
           retention-days: ${{ inputs.artifact_retention_days }}
 
       - name: Preserve failed terminal diagnostics outside the replay package
-        if: ${{ always() && steps.execute.outcome == 'failure' }}
+        if: ${{ always() && (steps.execute.outcome == 'failure' || steps.execute.outcome == 'cancelled') }}
         uses: ./.github/actions/upload-private-artifact
         with:
           wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
