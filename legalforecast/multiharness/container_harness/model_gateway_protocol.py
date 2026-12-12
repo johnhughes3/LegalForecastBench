@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPSConnection
 from pathlib import Path
+from threading import Lock
 from typing import Any, Final, Protocol, cast
 from urllib.parse import SplitResult, urlsplit
 
@@ -254,6 +255,8 @@ class AnthropicModelGateway:
         if native_lab and spend_controller is None:
             raise ModelGatewayError("native LAB requires a spend controller")
         self._native_lab = native_lab
+        self._lab_lock = Lock() if native_lab else None
+        self._lab_stopped = False
         if spend_controller is not None:
             _validate_run_request_id(request_id)
         self.policy = policy
@@ -288,6 +291,31 @@ class AnthropicModelGateway:
         future container adapter can exercise the policy without a network.
         """
 
+        if self._lab_lock is None:
+            return self._handle(body, authorization, api_key, headers, route)
+        # LAB runs one solver, then one judge at a time. An SDK retry must
+        # never start another charge while the prior one is unresolved.
+        with self._lab_lock:
+            if self._lab_stopped:
+                return error_response(HTTPStatus.BAD_REQUEST, "LAB gateway stopped")
+            self._lab_stopped = True
+            result = self._handle(body, authorization, api_key, headers, route)
+            self._lab_stopped = result.status_code >= HTTPStatus.TOO_MANY_REQUESTS
+            return result
+
+    @property
+    def lab_stopped(self) -> bool:
+        """True after a LAB budget, transport or accounting failure."""
+        return self._lab_stopped
+
+    def _handle(
+        self,
+        body: bytes,
+        authorization: str | None,
+        api_key: str | None,
+        headers: Mapping[str, str] | None,
+        route: str,
+    ) -> GatewayResponse:
         try:
             if not message_route_allowed(route):
                 raise ModelGatewayError("route not allowlisted")
@@ -373,6 +401,11 @@ class AnthropicModelGateway:
                 return error_response(
                     HTTPStatus.SERVICE_UNAVAILABLE, "usage accounting failed"
                 )
+            if self._native_lab and not 200 <= response_status < 300:
+                self._record_spend_failure(
+                    spend_lease, failure_type="gateway_upstream_error"
+                )
+                return error_response(HTTPStatus.BAD_GATEWAY, "upstream request failed")
             if self._native_lab and observed is None:
                 self._record_spend_failure(
                     spend_lease, failure_type="gateway_usage_missing"
@@ -761,7 +794,7 @@ def _usage_from_body(
     # Use the same cache-normalized input dimension as dollar settlement.
     # Partial responses still retain their known dimensions below; missing
     # cache buckets do not establish cache-adjusted paid settlement.
-    usage = anthropic_gateway_usage(body, content_type)
+    usage = anthropic_gateway_usage(body, content_type, require_complete_stream=strict)
     if usage is not None:
         return ObservedUsage(usage.input_tokens, usage.output_tokens)
     if strict:

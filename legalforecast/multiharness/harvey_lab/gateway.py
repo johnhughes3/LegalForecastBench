@@ -27,9 +27,8 @@ if TYPE_CHECKING:
 class LabJournal(GatewaySpendController, Protocol):
     """One reservation authority for all solver and evaluator requests."""
 
-    def settlement_totals(self) -> tuple[int, int]:
-        """Return the count and microdollars durably settled for this run."""
-        ...
+    # Number of settled requests and their total in microdollars.
+    def settlement_totals(self) -> tuple[int, int]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +38,20 @@ class LabCoreGateway:
     policy: ModelGatewayPolicy = field(repr=False)
     journal: LabJournal = field(repr=False)
 
+    def check_capacity(self, criteria: int) -> None:
+        """Refuse limits that cannot fit even a single-turn LAB 1.1.0 solve."""
+        # Its Sonnet 4.6 adapter asks for 64k per solver request. The journal
+        # replaces that reservation with actual usage after each response.
+        if (
+            self.policy.max_requests < 1 + criteria
+            or self.policy.max_output_tokens < 64_000
+            or self.policy.max_total_output_tokens < 64_000
+        ):
+            raise LabCoreError("LAB budget cannot fit the solver and all criteria")
+
     def start(self, request: LabCoreRequest, private: Path) -> LabGatewayRun:
+        if request.reasoning_effort is not None:
+            raise LabCoreError("metered LAB does not support adaptive reasoning")
         if request.provider_env:
             raise LabCoreError("metered LAB cannot pass direct provider credentials")
         if (
@@ -99,7 +111,8 @@ class LabGatewayRun:
         if usage.request_count <= prior.get("requests", 0):
             raise LabCoreError(f"LAB {name} made no settled request")
         if (
-            usage.rejected_count
+            self.gateway.lab_stopped
+            or usage.rejected_count
             or usage.reserved_input_tokens
             or usage.reserved_output_tokens
             or usage.observed_input_tokens is None

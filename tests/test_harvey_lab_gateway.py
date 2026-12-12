@@ -49,7 +49,15 @@ def upstream() -> Iterator[_FakeUpstream]:
 
 
 def _gateway(upstream: _FakeUpstream, journal: _Journal) -> LabCoreGateway:
-    return LabCoreGateway(_policy(upstream, allowed_models=frozenset({MODEL})), journal)
+    return LabCoreGateway(
+        _policy(
+            upstream,
+            allowed_models=frozenset({MODEL}),
+            max_output_tokens=64_000,
+            max_total_output_tokens=128_000,
+        ),
+        journal,
+    )
 
 
 def _message(
@@ -194,6 +202,7 @@ def test_gateway_refuses_direct_keys_and_mismatched_judge(
     for bad in [
         replace(REQUEST, provider_env=("ANTHROPIC_API_KEY",)),
         replace(REQUEST, judge_model="other"),
+        replace(REQUEST, reasoning_effort="high"),
     ]:
         with pytest.raises(LabCoreError):
             gateway.start(bad, tmp_path)
@@ -264,3 +273,92 @@ def test_criterion_without_gateway_usage_blocks_publication(
             gateway=_gateway(upstream, _Journal()),
         )
     assert not (tmp_path / "run/public").exists()
+
+
+@pytest.mark.parametrize("failure", ["authorization", "upstream", "settlement"])
+def test_failed_request_prevents_later_charges(
+    tmp_path: Path, upstream: _FakeUpstream, failure: str
+) -> None:
+    journal = _Journal()
+    run = _gateway(upstream, journal).start(REQUEST, tmp_path)
+    if failure == "authorization":
+        journal.authorize_error = ValueError("reservation already used")
+    elif failure == "settlement":
+        journal.settle_result = False
+    else:
+        upstream.status = 529
+        upstream._body = b'{"type":"error"}'
+    with pytest.raises(LabCoreError, match="unsettled"):
+        with run.phase("solve") as route:
+            assert _message(route) in {502, 503}
+            journal.authorize_error = None
+            journal.settle_result = True
+            upstream.status = 200
+            upstream._body = json.dumps({"usage": USAGE}).encode()
+            assert _message(route) == 400
+    assert len(journal.authorize_calls) == 1
+    assert len(upstream.requests) == (0 if failure == "authorization" else 1)
+    if failure == "upstream":
+        assert journal.failure_calls[0][1:] == ("gateway_upstream_error", True)
+
+
+@pytest.mark.parametrize("end", ["complete", "early", "error", "no-delta"])
+def test_lab_stream_requires_final_usage_and_stop(
+    tmp_path: Path, upstream: _FakeUpstream, end: str
+) -> None:
+    events: list[dict[str, object]] = [
+        {"type": "message_start", "message": {"usage": {**USAGE, "output_tokens": 1}}}
+    ]
+    if end != "no-delta":
+        events.append({"type": "message_delta", "usage": {"output_tokens": 42}})
+    if end == "error":
+        events.append({"type": "error", "error": {"type": "overloaded_error"}})
+    if end != "early":
+        events.append({"type": "message_stop"})
+    upstream.content_type = "text/event-stream"
+    upstream._body = "".join(
+        f"data: {json.dumps(event)}\n\n" for event in events
+    ).encode()
+    journal = _Journal()
+    run = _gateway(upstream, journal).start(REQUEST, tmp_path)
+    if end == "complete":
+        with run.phase("solve") as route:
+            assert _message(route, stream=True) == 200
+        assert journal.settle_calls[0][-2:] == (13, 42)
+        assert run.evidence["solve"]["output_tokens"] == 42
+    else:
+        with pytest.raises(LabCoreError, match="unsettled"):
+            with run.phase("solve") as route:
+                assert _message(route, stream=True) == 502
+                assert _message(route, stream=True) == 400
+        assert not journal.settle_calls
+        assert journal.failure_calls[0][1:] == ("gateway_usage_missing", True)
+        assert len(upstream.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        {"max_requests": 2},
+        {"max_output_tokens": 63_999},
+        {"max_total_output_tokens": 63_999},
+    ],
+)
+def test_impossible_policy_fails_before_first_solver_call(
+    tmp_path: Path,
+    upstream: _FakeUpstream,
+    monkeypatch: pytest.MonkeyPatch,
+    limits: dict[str, int],
+) -> None:
+    _install_sdk(monkeypatch)
+    journal = _Journal()
+    gateway = _gateway(upstream, journal)
+    with pytest.raises(LabCoreError, match="budget"):
+        run_lab_core(
+            _runtime(tmp_path),
+            REQUEST,
+            tmp_path / "run",
+            gateway=replace(gateway, policy=replace(gateway.policy, **limits)),
+        )
+    assert not journal.authorize_calls
+    assert not upstream.requests

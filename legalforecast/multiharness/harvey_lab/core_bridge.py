@@ -55,6 +55,8 @@ def run_lab_core(
     lab_root = private / "lab"
     task_record, input_hashes = _materialize_task(source, lab_root, request)
     criteria_ids = _criterion_ids(task_record)
+    if gateway is not None:
+        gateway.check_capacity(len(criteria_ids))
     runtime.prepare_sandbox(private, request.sandbox_image)
     native_id = request.upstream_run_id
     run_root = lab_root / "results" / native_id
