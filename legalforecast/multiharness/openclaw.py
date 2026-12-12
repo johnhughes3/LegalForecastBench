@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+import legalforecast.multiharness.openclaw_claude as openclaw_claude
 from legalforecast._canonical import canonical_json
 from legalforecast._json_io import write_json_object
 from legalforecast.evals.output_parser import parse_model_output
@@ -128,18 +129,29 @@ def normalize_result(
     document_reads: int = 0,
     documents_complete: bool = False,
     gateway_auth: bool = False,
+    subscription_auth: bool = False,
 ) -> RunResult:
     """Reject failed/drifted runs and retain predictions only as private data."""
     provider, separator, model = request.model_key.partition(":")
-    if not separator or provider != ("anthropic" if gateway_auth else "openai"):
+    release_tools = gateway_auth or subscription_auth
+    if not separator or provider != ("anthropic" if release_tools else "openai"):
         raise OpenClawError("OpenClaw provider route mismatch")
-    if envelope.get("ok") is not True or envelope.get("status") != "ok":
-        raise OpenClawError("OpenClaw run did not succeed")
-    if envelope.get("provider") != provider or envelope.get("model") != model:
-        raise OpenClawError("OpenClaw served model or provider mismatch")
+    if subscription_auth:
+        if (
+            gateway_auth
+            or model != openclaw_claude.MODEL
+            or envelope.get("backend") != openclaw_claude.BACKEND
+            or envelope.get("model") != model
+        ):
+            raise OpenClawError("OpenClaw subscription backend or model mismatch")
+    else:
+        if envelope.get("ok") is not True or envelope.get("status") != "ok":
+            raise OpenClawError("OpenClaw run did not succeed")
+        if envelope.get("provider") != provider or envelope.get("model") != model:
+            raise OpenClawError("OpenClaw served model or provider mismatch")
     if not prompt_complete or tool_reads < 2:
         raise OpenClawError("OpenClaw must acknowledge every solver prompt page")
-    if gateway_auth and (document_reads < 2 or not documents_complete):
+    if release_tools and (document_reads < 2 or not documents_complete):
         raise OpenClawError(
             "OpenClaw must read the complete authenticated release documents"
         )
@@ -169,7 +181,7 @@ def normalize_result(
         "adapter_version": ADAPTER_VERSION,
         "openclaw_version": OPENCLAW_VERSION,
         "openclaw_commit": OPENCLAW_COMMIT,
-        "selected_native_runtime": "openclaw",
+        "selected_native_runtime": "claude-code" if subscription_auth else "openclaw",
         "invocation": "agent exec",
         "auth_mode": "protected-gateway-capability"
         if gateway_auth
@@ -178,11 +190,11 @@ def normalize_result(
         "requested_model": model,
         "served_model": model,
         "allowed_tools": (
-            [TOOL_NAME, DOCUMENT_TOOL_NAME] if gateway_auth else [TOOL_NAME]
+            [TOOL_NAME, DOCUMENT_TOOL_NAME] if release_tools else [TOOL_NAME]
         ),
         "tool_policy": (
             "host-container-solver-prompt-and-release-document-pages"
-            if gateway_auth
+            if release_tools
             else "host-container-solver-prompt-only"
         ),
         "tool_call_count": tool_reads + document_reads,
@@ -194,6 +206,24 @@ def normalize_result(
         "sandbox_policy_id": request.sandbox_policy.policy_id,
         "forecast_sha256": digest,
     }
+    if subscription_auth:
+        from legalforecast.multiharness.artifacts import subscription_cost_fields
+
+        # The embedded backend reports the requested CLI alias and one
+        # managed invocation. It does not expose server identity or call count.
+        summary.update(
+            **subscription_cost_fields(),
+            **openclaw_claude.usage(envelope.get("usage")),
+            auth_mode="contributor-subscription",
+            invocation="runEmbeddedAgent",
+            cli_backend=openclaw_claude.BACKEND,
+            cli_version=openclaw_claude.CLAUDE.version,
+            cli_sha256=openclaw_claude.CLAUDE.sha256,
+            reasoning_effort="high",
+            served_model=None,
+            request_count=1,
+            request_count_basis="managed_cli_invocation",
+        )
     validate_public_record(summary, "openclaw.public_summary")
     return RunResult(
         result_id=f"{request.request_id}:openclaw",

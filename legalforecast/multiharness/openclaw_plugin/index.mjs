@@ -1,4 +1,5 @@
 import { readSync, writeSync } from "node:fs";
+import { registerSubscription } from "./subscription.mjs";
 
 // The descriptor is a private inherited socket, not a network endpoint or a path
 // supplied by the model. OpenClaw owns all model turns; this tool only does RPC.
@@ -14,6 +15,13 @@ export default {
     if (documentDescriptor !== undefined
       && (!Number.isInteger(documentDescriptor) || documentDescriptor < 3)) {
       throw new Error("Invalid release document tool descriptor");
+    }
+
+    if (api.pluginConfig.subscription) {
+      if (documentDescriptor === undefined || documentDescriptor === descriptor) {
+        throw new Error("Subscription runs require separate task and document channels");
+      }
+      registerSubscription(api, api.pluginConfig.subscription);
     }
 
     function readDescriptor(fd, request) {

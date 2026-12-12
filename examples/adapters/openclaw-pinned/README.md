@@ -1,6 +1,6 @@
 # Pinned OpenClaw community bridge
 
-This source-checkout adapter runs one LegalForecastBench forecast through OpenClaw's managed `agent exec` entrypoint. The upstream runtime owns model calls and the agent loop. The adapter supplies `lfb_read_task` for acknowledged prompt paging; the contained protected route additionally supplies `lfb_read_release_document` for the authenticated release-document catalog and bounded pages. It supports `legalforecast_mtd` with `lfb_brier` scoring: the contained protected route uses an exact frozen `anthropic:<model>` entry, while the original host tool route uses `openai:<model>`.
+This source-checkout adapter runs a LegalForecastBench forecast through OpenClaw. OpenClaw manages the agent session. The original host and protected API routes use `agent exec`. The contributor subscription route uses OpenClaw’s embedded agent with Claude Code as its CLI backend. All three routes expose `lfb_read_task` for acknowledged prompt pages. Both forecast-release routes also expose `lfb_read_release_document` for the catalog and document pages. Use `legalforecast_mtd` and `lfb_brier` for forecasting and scoring.
 
 The runtime is pinned to [OpenClaw v2026.9.6](https://github.com/openclaw/openclaw/releases/tag/v2026.9.6), commit `eb377ac59e6c9fd6c7705028034812becf00271b`. Its separate pnpm lockfile pins the distribution and dependency graph. Before each run, the adapter checks the installed package version and distribution build revision and refuses a mismatch or missing installation. These checks identify an installed distribution; they do not attest a hostile machine.
 
@@ -18,6 +18,46 @@ LEGALFORECAST_OPENCLAW_E2E=1 uv run pytest tests/test_multiharness_openclaw*.py 
 The isolated pnpm package disables dependency lifecycle scripts. OpenClaw's launcher completes its own deferred distribution lifecycle on first invocation; the container build performs that step without networking before making the runtime read-only. Installation does not register interactive logins or modify an existing OpenClaw profile. Runtime tests are opt-in because installing OpenClaw is a substantial optional dependency.
 
 The ordinary `run` phase is a credential-free conformance fixture. It accepts only the conformance task marker and reports `offline_protocol_fixture: true` and zero provider requests. The historical `../openclaw/adapter-manifest.json` remains explicitly a fixture; use this directory's manifest for the pinned bridge.
+
+## One forecast case with a Claude subscription
+
+This route uses the pinned OpenClaw package above and a local Linux Claude Code executable. Put the standalone `claude` version `2.1.322 (Claude Code)` with SHA-256 `bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478` on `PATH`. The adapter checks the executable and requires a dedicated Claude subscription login. Check [plan coverage](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan), available quota and access to Opus 5.5 before running. Disable extra usage if the case must stay within included usage. The CLI status check cannot establish remaining quota or prevent overages on an account that allows them.
+
+Use a fresh private login directory outside the checkout. Sign in with the subscription in the native CLI. Keep this directory separate from any evaluator login. Do not copy an existing Claude profile into it.
+
+```bash
+role=/path/to/new-private-solver-role
+mkdir -m 700 "$role" && CLAUDE_CONFIG_DIR="$role" claude auth login
+```
+
+Build the task worker with a rootless container engine. Use a new run directory and one case ID from the blinded release. The solver receives the task through the two read tools. Supply the matching labels only to the separate scorer.
+
+```bash
+docker build --pull=false -f infra/task-worker-runtime/Containerfile -t lfb-task-worker:release .
+image=$(docker image inspect lfb-task-worker:release --format '{{.Id}}')
+uv run --locked legalforecast multiharness release-execute \
+  --forecast-release /path/to/forecast-release.json \
+  --artifact-root /path/to/release-artifacts \
+  --output-dir /path/to/new-openclaw-run \
+  --run-id openclaw-subscription-one-case \
+  --image "sha256:${image#sha256:}" \
+  --harness openclaw \
+  --auth-profile contributor-subscription \
+  --claude-config-dir "$role" \
+  --model-key anthropic:claude-opus-5-5 \
+  --case-id CASE_ID
+uv run --locked legalforecast multiharness release-score \
+  --run-dir /path/to/new-openclaw-run \
+  --forecast-release /path/to/forecast-release.json \
+  --labels-release /path/to/labels-release.json \
+  --artifact-root /path/to/release-artifacts
+```
+
+OpenClaw and Claude Code run on the host. The task worker runs in a separate container without the login. OpenClaw starts with fresh state, no bundled skills and only the release plugin. The plugin pins high effort and exposes the two read tools through OpenClaw’s MCP server. Claude Code runs the agent loop with the OpenClaw system prompt appended. Report this combination separately from the paid OpenClaw runtime. The plugin disables Claude’s native tools, Git context, hooks, ordinary settings sources and session persistence. The pinned CLI’s safe mode would also suppress the required MCP tools. The subscription route accepts no API credentials, paid options, custom endpoint or fallback model. An unread prompt page, missing catalog or incomplete document stops the forecast. The default timeout is 900 seconds.
+
+Check the completed and failed unit counts in `scores.json` before reporting a result. A score file can include failed units. The request count of one means a managed CLI invocation. The number of provider calls and the served model are unknown. OpenClaw can omit zero-valued usage fields. The adapter leaves missing counts unknown and adds both cache categories to uncached input only when all three are available. Subscription cost stays `null` with `cost_basis=subscription_unallocable`. Keep the run directory private. Share only reviewed public results.
+
+The optional test `tests/test_openclaw_subscription_e2e.py` requires Git, the pinned package and the CLI in a container with only loopback networking and `LFB_OPENCLAW_CLAUDE_E2E=1`. It uses a synthetic grant and a local Messages fixture. It checks the CLI flags, the two tools on the wire, prompt acknowledgment and document delivery. It also checks that messages omit repository history, untracked names, the run directory name, the checkout path and unrelated skills. It cannot verify account access or a live forecast.
 
 ## Contained forecast-release execution
 

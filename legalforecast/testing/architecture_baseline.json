@@ -1333,33 +1333,33 @@
         "disposition_kind": "below-watch",
         "disposition_owner": "multiharness",
         "fan_in": 2,
-        "fan_out": 15,
+        "fan_out": 16,
         "flags": [
           "relative-path"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "OpenClawContainerAdapter",
-        "largest_symbol_lines": 272,
+        "largest_symbol_lines": 221,
         "layer": "application",
-        "line_count": 345,
-        "nonblank_line_count": 332,
+        "line_count": 289,
+        "nonblank_line_count": 276,
         "top_level_definition_count": 1
       },
       "legalforecast/multiharness/openclaw_runtime.py": {
         "cycle_id": "",
         "disposition_kind": "below-watch",
         "disposition_owner": "multiharness",
-        "fan_in": 2,
-        "fan_out": 6,
+        "fan_in": 3,
+        "fan_out": 7,
         "flags": [
           "relative-path"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "run_openclaw",
-        "largest_symbol_lines": 221,
+        "largest_symbol_lines": 269,
         "layer": "application",
-        "line_count": 379,
-        "nonblank_line_count": 363,
+        "line_count": 452,
+        "nonblank_line_count": 436,
         "top_level_definition_count": 5
       },
       "legalforecast/multiharness/process_containment.py": {
@@ -1401,7 +1401,7 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 15,
+        "fan_in": 16,
         "fan_out": 12,
         "flags": [
           "watch"
@@ -1410,8 +1410,8 @@
         "largest_symbol": "_release_receipt_evidence",
         "largest_symbol_lines": 102,
         "layer": "application",
-        "line_count": 986,
-        "nonblank_line_count": 883,
+        "line_count": 988,
+        "nonblank_line_count": 885,
         "top_level_definition_count": 38
       },
       "legalforecast/multiharness/release_scoring.py": {
@@ -1427,8 +1427,8 @@
         "largest_symbol": "score_release",
         "largest_symbol_lines": 383,
         "layer": "application",
-        "line_count": 602,
-        "nonblank_line_count": 560,
+        "line_count": 609,
+        "nonblank_line_count": 567,
         "top_level_definition_count": 12
       },
       "legalforecast/multiharness/rootless_podman_boundary.py": {
@@ -1453,7 +1453,7 @@
         "disposition_kind": "planned-seam",
         "disposition_owner": "legalforecastbench-m1pv.6",
         "fan_in": 4,
-        "fan_out": 23,
+        "fan_out": 24,
         "flags": [
           "oversized"
         ],
@@ -1461,8 +1461,8 @@
         "largest_symbol": "_MultiHarnessRunner",
         "largest_symbol_lines": 726,
         "layer": "application",
-        "line_count": 1640,
-        "nonblank_line_count": 1521,
+        "line_count": 1646,
+        "nonblank_line_count": 1526,
         "top_level_definition_count": 40
       },
       "legalforecast/multiharness/scoring.py": {
@@ -2408,8 +2408,8 @@
         "largest_symbol": "test_run_community_subscription_cli_seals_then_judges_with_null_cost",
         "largest_symbol_lines": 65,
         "layer": "test",
-        "line_count": 573,
-        "nonblank_line_count": 523,
+        "line_count": 586,
+        "nonblank_line_count": 534,
         "top_level_definition_count": 14
       },
       "tests/test_hermes_paid.py": {
@@ -2877,10 +2877,10 @@
         ],
         "lane_owner": "tests",
         "largest_symbol": "test_real_openclaw_turn_with_local_provider_double",
-        "largest_symbol_lines": 163,
+        "largest_symbol_lines": 166,
         "layer": "test",
-        "line_count": 677,
-        "nonblank_line_count": 628,
+        "line_count": 682,
+        "nonblank_line_count": 633,
         "top_level_definition_count": 17
       },
       "tests/test_multiharness_openclaw_paid.py": {
@@ -2930,8 +2930,8 @@
         "largest_symbol": "_issue_unequal_case_release",
         "largest_symbol_lines": 94,
         "layer": "test",
-        "line_count": 717,
-        "nonblank_line_count": 683,
+        "line_count": 721,
+        "nonblank_line_count": 687,
         "top_level_definition_count": 10
       },
       "tests/test_multiharness_runner.py": {

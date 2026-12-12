@@ -56,25 +56,53 @@ class NativeCliSubscriptionPresence:
         self._config_root = config_root.expanduser()
         self._role = role
         self._timeout_seconds = timeout_seconds
-        self._executable_pin = executable_pin if executable == "codex" else None
+        self._executable_pin = executable_pin
 
     def prove(self, parent_env: Mapping[str, str]) -> SubscriptionRuntimeAccess:
         """Return role-local runtime access after contained vendor status."""
 
-        config_root = validate_auth_only_config_root(
-            self._executable,
-            self._config_root,
-            role=self._role,
-            codex_pin=self._executable_pin,
-            codex_search_path=parent_env.get("PATH", "/usr/bin"),
-        )
-        executable = shutil.which(
-            self._executable, path=parent_env.get("PATH", "/usr/bin")
-        )
+        try:
+            _, access = self.prove_command(
+                search_path=parent_env.get("PATH", "/usr/bin")
+            )
+        except LocalCliIdentityError as exc:
+            raise AuthProfileError(
+                f"{self._executable} {self._role} executable identity check failed"
+            ) from exc
+        return access
+
+    def prove_command(
+        self, *, search_path: str
+    ) -> tuple[str, SubscriptionRuntimeAccess]:
+        """Keep status and launch on the same checked path for pinned roles."""
+
+        pin = self._executable_pin
+        if pin is not None:
+            cli = verify_executable_digest(
+                pin, (self._executable,), search_path=search_path
+            )
+            command = cli.resolved_argv[0]
+            access = self._run_status(command, search_path)
+            verify_executable_digest(pin, (command,), search_path=search_path)
+            return command, access
+        executable = shutil.which(self._executable, path=search_path)
         if executable is None:
             raise AuthProfileError(
                 f"{self._executable} subscription CLI is not available on PATH"
             )
+        return executable, self._run_status(executable, search_path)
+
+    def _run_status(
+        self, executable: str, search_path: str
+    ) -> SubscriptionRuntimeAccess:
+        codex_pin = self._executable_pin if self._executable == "codex" else None
+        config_root = validate_auth_only_config_root(
+            self._executable,
+            self._config_root,
+            role=self._role,
+            codex_pin=codex_pin,
+            codex_search_path=search_path,
+        )
         config_name = (
             "CLAUDE_CONFIG_DIR" if self._executable == "claude" else "CODEX_HOME"
         )
@@ -101,7 +129,7 @@ class NativeCliSubscriptionPresence:
                     cwd=scratch,
                     env={
                         "HOME": str(home),
-                        "PATH": parent_env.get("PATH", "/usr/bin"),
+                        "PATH": search_path,
                         config_name: str(config_root),
                     },
                     stdin=subprocess.DEVNULL,
@@ -131,8 +159,8 @@ class NativeCliSubscriptionPresence:
             self._executable,
             config_root,
             role=self._role,
-            codex_pin=self._executable_pin,
-            codex_search_path=parent_env.get("PATH", "/usr/bin"),
+            codex_pin=codex_pin,
+            codex_search_path=search_path,
         )
         return SubscriptionRuntimeAccess(
             environment=((config_name, str(config_root)),),

@@ -38,10 +38,7 @@ class _ClaudeFixture:
                 )
                 owner.requests.append(payload)
                 owner.paths.append(self.path)
-                if len(owner.requests) == 1:
-                    events = owner._tool_use_events(payload)
-                else:
-                    events = owner._forecast_events(payload)
+                events = owner.events(payload)
                 body = b"".join(
                     f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode()
                     for event in events
@@ -70,6 +67,11 @@ class _ClaudeFixture:
         self.server.server_close()
         self.thread.join(timeout=5)
 
+    def events(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
+        if len(self.requests) == 1:
+            return self._tool_use_events(payload)
+        return self._forecast_events(payload)
+
     def _message_start(
         self, payload: dict[str, Any], message_id: str
     ) -> dict[str, Any]:
@@ -92,17 +94,22 @@ class _ClaudeFixture:
             },
         }
 
-    def _tool_use_events(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
+    def _tool_use_events(
+        self,
+        payload: dict[str, Any],
+        name: str = "Bash",
+        arguments: dict[str, object] | None = None,
+    ) -> list[dict[str, Any]]:
         return [
-            self._message_start(payload, "msg_fixture_tool"),
+            self._message_start(payload, f"msg_fixture_tool_{len(self.requests)}"),
             {"type": "ping"},
             {
                 "type": "content_block_start",
                 "index": 0,
                 "content_block": {
                     "type": "tool_use",
-                    "id": "toolu_fixture",
-                    "name": "Bash",
+                    "id": f"toolu_fixture_{len(self.requests)}",
+                    "name": name,
                     "input": {},
                 },
             },
@@ -112,7 +119,7 @@ class _ClaudeFixture:
                 "delta": {
                     "type": "input_json_delta",
                     "partial_json": json.dumps(
-                        {"command": "cat case.txt"}, separators=(",", ":")
+                        arguments or {"command": "cat case.txt"}, separators=(",", ":")
                     ),
                 },
             },
@@ -125,7 +132,9 @@ class _ClaudeFixture:
             {"type": "message_stop"},
         ]
 
-    def _forecast_events(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
+    def _forecast_events(
+        self, payload: dict[str, Any], text: str = '{"prediction":0.73}'
+    ) -> list[dict[str, Any]]:
         return [
             self._message_start(payload, "msg_fixture_forecast"),
             {"type": "ping"},
@@ -137,7 +146,7 @@ class _ClaudeFixture:
             {
                 "type": "content_block_delta",
                 "index": 0,
-                "delta": {"type": "text_delta", "text": '{"prediction":0.73}'},
+                "delta": {"type": "text_delta", "text": text},
             },
             {"type": "content_block_stop", "index": 0},
             {

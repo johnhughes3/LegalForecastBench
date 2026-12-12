@@ -355,21 +355,27 @@ def _validate_live_release_adapter_routes(
         for task in tasks
     ):
         return
-    routed_adapter_ids = {
+    from legalforecast.multiharness.openclaw_subscription import (
+        OpenClawSubscriptionAdapter,
+    )
+
+    # The OpenClaw fixture, paid container and subscription share an ID.
+    # Only the native subscription adapter may use this release tool channel.
+    unsupported = sorted(
         adapter.manifest.adapter_id
         for adapter in adapters
-        if any(
+        if adapter.manifest.adapter_id
+        not in {_OPENAI_RELEASE_ADAPTER_ID, "hermes-agent"}
+        and not isinstance(adapter, OpenClawSubscriptionAdapter)
+        and any(
             model.adapter_id in {None, adapter.manifest.adapter_id}
             for model in model_configs
         )
-    }
-    unsupported = sorted(
-        routed_adapter_ids.difference({_OPENAI_RELEASE_ADAPTER_ID, "hermes-agent"})
     )
     if unsupported:
         raise ValueError(
             "live forecast-release.v1 execution supports only "
-            f"{_OPENAI_RELEASE_ADAPTER_ID} or hermes-agent; "
+            f"{_OPENAI_RELEASE_ADAPTER_ID}, hermes-agent or subscription OpenClaw; "
             "unsupported adapter route(s): " + ", ".join(unsupported)
         )
 

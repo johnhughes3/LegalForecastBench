@@ -81,6 +81,24 @@ def build_terminal_release_adapter(
             timeout_seconds=options.timeout_seconds,
         )
     if options.harness == "openclaw":
+        if options.auth_profile == CONTRIBUTOR_SUBSCRIPTION:
+            from legalforecast.multiharness.openclaw_subscription import (
+                build_openclaw_subscription_adapter,
+            )
+
+            if (
+                case_count != 1
+                or not options.case_id
+                or options.claude_config_dir is None
+            ):
+                raise ValueError(
+                    "OpenClaw subscription requires one case and a solver login"
+                )
+            return build_openclaw_subscription_adapter(
+                config_dir=options.claude_config_dir,
+                model_key=options.model_key,
+                timeout_seconds=options.timeout_seconds,
+            )
         from legalforecast.multiharness.openclaw_container import (
             OpenClawContainerAdapter,
         )
@@ -118,12 +136,8 @@ def terminal_case_count(
 ) -> int:
     """Validate the case scope before building an adapter or spending."""
 
-    if (
-        options.harness == "hermes-agent"
-        and options.auth_profile == CONTRIBUTOR_SUBSCRIPTION
-        and options.case_id is None
-    ):
-        raise ValueError("Hermes subscription release requires exactly one case")
+    if options.auth_profile == CONTRIBUTOR_SUBSCRIPTION and options.case_id is None:
+        raise ValueError("Subscription release requires exactly one case")
     if options.case_id is None:
         return len(forecast.cases)
     if options.case_id not in {case.case_id for case in forecast.cases}:
@@ -189,6 +203,7 @@ def _execute_blinded_release(
             incomplete_run_policy="record_failure",
             container_execution="live_tools"
             if options.harness == "hermes-agent"
+            or options.auth_profile == CONTRIBUTOR_SUBSCRIPTION
             else "headless_cli",
             solver_inputs=inputs,
         )

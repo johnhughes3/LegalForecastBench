@@ -495,10 +495,17 @@ def _release_usage_record(summary: Mapping[str, Any]) -> dict[str, Any]:
     keys = (
         "provider_request_count",
         "request_count",
+        "request_count_basis",
+        "requests_with_usage",
+        "uncached_input_tokens",
+        "cache_read_tokens",
+        "cache_write_tokens",
         "input_tokens",
         "output_tokens",
         "total_tokens",
         "estimated_cost",
+        "cost_basis",
+        "cost_unknown_reason",
     )
     return {key: summary[key] for key in keys if key in summary}
 

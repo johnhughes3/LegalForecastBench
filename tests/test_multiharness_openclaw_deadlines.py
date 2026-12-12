@@ -65,7 +65,10 @@ def _assert_timeout_cleanup(
     reader_ready = threading.Event()
     readers: list[threading.Thread] = []
 
-    def slow_reader_cleanup(channel: socket.socket, *args: object) -> None:
+    def slow_reader_cleanup(
+        channel: socket.socket, *args: object, release_worker: bool
+    ) -> None:
+        assert not release_worker
         # A makefile retains the socket fd after socket.close(). Model a reader
         # that is scheduled later than the main thread's exception cleanup.
         readers.append(threading.current_thread())

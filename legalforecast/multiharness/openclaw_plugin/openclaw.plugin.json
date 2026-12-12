@@ -2,12 +2,24 @@
   "id": "lfb-container-tool",
   "name": "LegalForecastBench container tool",
   "contracts": {"tools": ["lfb_read_task", "lfb_read_release_document"]},
+  "cliBackends": ["lfb-claude-cli"],
   "activation": {"onStartup": true},
   "configSchema": {
     "type": "object",
     "properties": {
       "descriptor": {"type": "integer", "minimum": 3},
-      "documentDescriptor": {"type": "integer", "minimum": 3}
+      "documentDescriptor": {"type": "integer", "minimum": 3},
+      "subscription": {
+        "type": "object",
+        "properties": {
+          "command": {"type": "string", "pattern": "^/"},
+          "configDir": {"type": "string", "pattern": "^/"},
+          "model": {"const": "claude-opus-5-5"},
+          "timeoutMs": {"type": "integer", "minimum": 1}
+        },
+        "required": ["command", "configDir", "model", "timeoutMs"],
+        "additionalProperties": false
+      }
     },
     "required": ["descriptor"],
     "additionalProperties": false

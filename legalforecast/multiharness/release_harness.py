@@ -505,13 +505,15 @@ def _projection_from_evidence(
             "cache_read_tokens",
             "cache_write_tokens",
             "requests_with_usage",
+            "uncached_input_tokens",
             "reasoning_tokens",
             "total_tokens",
         ):
             if name in summary:
                 inspect[name] = _non_negative_summary_int(summary, name)
-        if "reasoning_effort" in summary:
-            inspect["reasoning_effort"] = require_str(summary, "reasoning_effort")
+        for field_name in ("reasoning_effort", "request_count_basis"):
+            if field_name in summary:
+                inspect[field_name] = require_str(summary, field_name)
     projected = project_lfb_adapter_record(
         inspect,
         request,
