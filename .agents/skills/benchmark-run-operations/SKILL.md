@@ -17,6 +17,12 @@ GitHub's native watcher refreshes once a minute to limit shared API usage and ke
 
 `uv run legalforecast run resume --github-run RUN_ID --ref main --max-parallel 8 --execute` reports the dispatched protected recovery workflow in its JSON `dispatch` field. When the brokered CLI supplies a same-repository workflow URL, retain its `run_id` and `run_url` for monitoring. `dispatched_unresolved` still means dispatch succeeded: do not repeat it or select the newest workflow run to guess its identity. Protected recovery saves its subsequent benchmark child handoff in `recovery-child-dispatch-RUN_ID-ATTEMPT`, including the original source run and recovery attempt. This artifact records the exact CLI handoff for completion tooling; it does not approve a protected stage or prove the benchmark finished.
 
+## Transfer unused budget during recovery
+
+Only after the owner approves moving a specific amount from a completed benchmark to an unfinished one, dispatch `gh workflow run recover-benchmark.yaml --ref main -f source_run_id=UNFINISHED_ID -f source_run_attempt=ATTEMPT -f ref=main -f max_parallel=2 -f transfer_from_run_id=COMPLETED_ID -f transfer_microusd=AMOUNT -f execute=true`. Amounts are positive millionths of a US dollar. Both runs must use the same locked release and account. Use `execute=false` for a read-only projection. Leave both transfer inputs empty for ordinary recovery.
+
+The protected workflow checks the completed run and requires enough unused capacity with no outstanding reservations or ambiguous attempts. It updates both limits in one transaction, retaining the original identities, costs and holds. Check the protected result and exact child handoff. If the transfer committed but recovery stopped, omit both transfer inputs on the next recovery because the journals already reflect the new limits. Follow the child with `run complete --max-recoveries 0` and inspect any further recovery separately.
+
 ## Native release smoke
 
 The protected `run-benchmark.yaml` also accepts `execution_mode=native` with `terminal_case_id=CASE_ID` for a single-case smoke. It validates and restores against the full locked release before selecting pending workers; an incomplete smoke is not a completed benchmark. Continue with the selector empty and the smoke run in `resume_sources`, retaining identical registry bytes, account and ceiling so completed predictions are carried and the same provider spend ledger covers both dispatches. Inspect the saved case transcript and usage before expanding.

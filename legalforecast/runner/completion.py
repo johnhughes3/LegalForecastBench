@@ -14,6 +14,7 @@ from legalforecast.runner.completion_artifacts import (
 )
 from legalforecast.runner.completion_scoring import save_scored_artifact, scoring_inputs
 from legalforecast.runner.recovery import (
+    NO_INCOMPLETE_CELLS,
     RECOVERY_WORKFLOW,
     SOURCE_WORKFLOW,
     RecoveryClient,
@@ -175,7 +176,7 @@ def complete_native_run(
             blocks = [
                 reason
                 for reason in plan.blocked_reasons
-                if reason != "source run has no incomplete cells"
+                if reason != NO_INCOMPLETE_CELLS
             ]
             if blocks:
                 raise RecoveryError("; ".join(blocks))

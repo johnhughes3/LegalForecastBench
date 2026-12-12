@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol, cast
 
+from legalforecast.evals.provider_spend_caps import cap_update
 from legalforecast.evals.provider_spend_control import (
     RETRYABLE_HTTP_429_FAILURE_TYPE,
     AttemptLease,
@@ -690,70 +691,51 @@ class DynamoDbProviderSpendAuthority:
         new_cap_microusd: int,
         owner_reference: str,
         amendment_reference: str,
+        funded_by: DynamoDbProviderSpendAuthority | None = None,
     ) -> None:
         """Raise this authority's cap once while preserving its ledger.
 
         The caller must construct this object with the currently persisted cap.
-        The update is deliberately allowed while the authority is poisoned so
-        an owner can fund an exact saved-response recovery; it never clears the
-        poison bit or changes spend and attempt counters.  Subsequent authority
-        objects may be constructed with the original run ceiling: they adopt
-        this referenced durable amendment and expose the amended effective cap.
+        Standalone amendments allow poisoned authorities for saved-response
+        recovery. A funded transfer requires two healthy ledgers and credits
+        only the amount debited from the donor in the same transaction.
+        Reopening either original identity adopts its amended cap.
         """
 
         new_cap = _positive_int(new_cap_microusd, "new_cap_microusd")
         if new_cap <= self.cap_microusd:
             raise ValueError("new_cap_microusd must exceed the persisted cap")
-        normalized_owner_reference = _identity(owner_reference, "owner_reference")
-        normalized_amendment_reference = _identity(
-            amendment_reference,
-            "amendment_reference",
-        )
-        ledger = self._get_required(_LEDGER_RECORD_KEY)
-        self._verify_ledger(ledger)
-        transaction: JsonObject = {
-            "TransactItems": [
-                {
-                    "Update": {
-                        "TableName": self.table_name,
-                        "Key": self._key(_LEDGER_RECORD_KEY),
-                        "UpdateExpression": (
-                            "SET cap_microusd = :new_cap, "
-                            "cap_amendment_reference = :amendment, "
-                            "cap_amendment_owner_reference = :owner"
-                        ),
-                        "ConditionExpression": (
-                            "schema_version = :schema AND "
-                            "authority_identity_sha256 = :identity AND "
-                            "cycle_id = :cycle AND provider = :provider AND "
-                            "account_sha256 = :account AND "
-                            "reservation_ledger_sha256 = :ledger AND "
-                            "cap_microusd = :old_cap AND "
-                            "max_billable_attempts = :attempts AND "
-                            "failure_threshold = :threshold AND "
-                            "failure_window_seconds = :window AND "
-                            "attribute_not_exists(cap_amendment_reference) AND "
-                            "attribute_not_exists(cap_amendment_owner_reference)"
-                        ),
-                        "ExpressionAttributeValues": {
-                            ":new_cap": _n(new_cap),
-                            ":amendment": _s(normalized_amendment_reference),
-                            ":owner": _s(normalized_owner_reference),
-                            ":schema": _s(DYNAMODB_AUTHORITY_SCHEMA_VERSION),
-                            ":identity": _s(self.authority_identity_sha256),
-                            ":cycle": _s(self.cycle_id),
-                            ":provider": _s(self.provider),
-                            ":account": _s(self.account_sha256),
-                            ":ledger": _s(self.policy.reservation_ledger_sha256),
-                            ":old_cap": _n(self.cap_microusd),
-                            ":attempts": _n(self.policy.max_billable_attempts),
-                            ":threshold": _n(self.policy.failure_threshold),
-                            ":window": _n(self.policy.failure_window_seconds),
-                        },
-                    }
-                }
-            ]
-        }
+        owner = _identity(owner_reference, "owner_reference")
+        reference = _identity(amendment_reference, "amendment_reference")
+        changes: list[tuple[DynamoDbProviderSpendAuthority, int]] = [(self, new_cap)]
+        if funded_by is not None:
+            if not reference.startswith("transfer:"):
+                raise ValueError("funded amendment requires a transfer reference")
+            if (
+                funded_by.table_name != self.table_name
+                or funded_by.resource_identity_sha256 != self.resource_identity_sha256
+                or funded_by.cycle_id != self.cycle_id
+                or funded_by.account != self.account
+                or funded_by.authority_key == self.authority_key
+            ):
+                raise ValueError("transfer requires distinct ledgers in the same scope")
+            reduced = funded_by.cap_microusd - (new_cap - self.cap_microusd)
+            changes.append((funded_by, _positive_int(reduced, "remaining donor cap")))
+        updates: list[JsonObject] = []
+        for authority, cap in changes:
+            ledger = authority._get_required(_LEDGER_RECORD_KEY)
+            authority._verify_ledger(ledger)
+            updates.append(
+                cap_update(
+                    table=self.table_name,
+                    ledger=ledger,
+                    new_cap=cap,
+                    owner=owner,
+                    reference=reference,
+                    transfer=funded_by is not None,
+                )
+            )
+        transaction: JsonObject = {"TransactItems": updates}
         try:
             self._runner("transact-write-items", _with_client_token(transaction))
         except DynamoDbConditionalError:
@@ -761,16 +743,14 @@ class DynamoDbProviderSpendAuthority:
                 "DynamoDB authority cap amendment is stale or already consumed"
             ) from None
         except DynamoDbIndeterminateError:
-            observed = self._get_required(_LEDGER_RECORD_KEY)
-            if (
-                _number(observed, "cap_microusd") == new_cap
-                and observed.get("cap_amendment_reference")
-                == _s(normalized_amendment_reference)
-                and observed.get("cap_amendment_owner_reference")
-                == _s(normalized_owner_reference)
-            ):
-                return
-            raise
+            for authority, cap in changes:
+                observed = authority._get_required(_LEDGER_RECORD_KEY)
+                if (
+                    _number(observed, "cap_microusd") != cap
+                    or observed.get("cap_amendment_reference") != _s(reference)
+                    or observed.get("cap_amendment_owner_reference") != _s(owner)
+                ):
+                    raise
 
     def record_response(
         self,
@@ -1558,27 +1538,30 @@ class DynamoDbProviderSpendAuthority:
 
         The run identity intentionally contains the original approved ceiling.
         A later owner amendment is a ledger property, so a retry constructed
-        with that original ceiling must adopt the amended effective cap.  A
-        larger persisted cap without both amendment references is not a valid
-        authority and is rejected instead of silently widening spend.
+        with that original ceiling must adopt the amended effective cap.  A transfer
+        also reduces the budget available to the completed donor.
         """
 
         persisted_cap = _number(item, "cap_microusd")
-        if persisted_cap <= self.cap_microusd:
+        if persisted_cap == self.cap_microusd:
             return
         try:
             owner_reference = _text(item, "cap_amendment_owner_reference")
             amendment_reference = _text(item, "cap_amendment_reference")
         except DynamoDbAuthorityError as exc:
             raise AuthorityIdentityMismatchError(
-                "DynamoDB authority cap exceeds the requested ceiling without an "
+                "DynamoDB authority cap differs from the requested ceiling without an "
                 "owner amendment"
             ) from exc
         if not owner_reference or not amendment_reference:
             raise AuthorityIdentityMismatchError(
                 "DynamoDB authority cap amendment references are empty"
             )
-        self.cap_microusd = persisted_cap
+        if persisted_cap < self.cap_microusd and not amendment_reference.startswith(
+            "transfer:"
+        ):
+            raise AuthorityIdentityMismatchError("cap decrease requires a transfer")
+        self.cap_microusd = _positive_int(persisted_cap, "persisted cap")
 
     def _raise_stored_failure_threshold_if_needed(
         self,
@@ -1743,6 +1726,7 @@ class DynamoDbProviderSpendAuthority:
                         "ConditionExpression": (
                             "authority_identity_sha256 = :identity AND "
                             "authority_poisoned = :zero AND "
+                            "cap_microusd = :cap AND "
                             "committed_microusd <= :remaining AND "
                             "failure_events_sha256 = :failure_events_sha"
                         ),
@@ -1751,6 +1735,7 @@ class DynamoDbProviderSpendAuthority:
                             ":one": _n(1),
                             ":identity": _s(self.authority_identity_sha256),
                             ":zero": _n(0),
+                            ":cap": _n(self.cap_microusd),
                             ":remaining": _n(remaining),
                             ":failure_events_sha": _s(expected_failure_events_sha256),
                         },

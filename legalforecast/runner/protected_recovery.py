@@ -146,6 +146,50 @@ class RecoveryRun:
 
 
 @dataclass(frozen=True, slots=True)
+class BudgetTransfer:
+    """Unused budget approved for reallocation from a completed benchmark."""
+
+    donor: RecoveryRun
+    amount_microusd: int
+
+    def check(
+        self, run: RecoveryRun, ledger: AttributeMap, runner: DynamoCommandRunner
+    ) -> tuple[int, int]:
+        donor = self.donor
+        amount = self.amount_microusd
+        if (
+            type(amount) is not int
+            or not 0 < amount < donor.ceiling_microusd
+            or donor.authority_key == run.authority_key
+            or donor.table_name != run.table_name
+            or donor.account != run.account
+            or donor.cycle_id != run.cycle_id
+            or donor.resource_identity_sha256 != run.resource_identity_sha256
+        ):
+            raise ProtectedRecoveryError("invalid budget transfer scope or amount")
+        source = _required_item(donor, "LEDGER", runner)
+        policy = _verify_ledger(donor, source)
+        for binding, row in ((donor, source), (run, ledger)):
+            if (
+                _number(row, "cap_microusd") != binding.ceiling_microusd
+                or "cap_amendment_reference" in row
+                or "cap_amendment_owner_reference" in row
+            ):
+                raise ProtectedRecoveryError(
+                    "budget transfer requires unamended ledgers"
+                )
+        if (
+            _number(source, "reserved_attempt_count")
+            or _number(source, "ambiguous_attempt_count")
+            or _number(source, "committed_microusd") + amount > donor.ceiling_microusd
+        ):
+            raise ProtectedRecoveryError(
+                "donor budget has outstanding holds or insufficient funds"
+            )
+        return policy
+
+
+@dataclass(frozen=True, slots=True)
 class RecoveryOperation:
     """One cell's currently safe next transition."""
 
@@ -197,6 +241,7 @@ def build_protected_recovery_plan(
     *,
     reservation_microusd: int,
     runner: DynamoCommandRunner,
+    transfer: BudgetTransfer | None = None,
 ) -> ProtectedRecoveryPlan:
     """Read exact authority state and classify every cell without mutation."""
 
@@ -462,16 +507,20 @@ def build_protected_recovery_plan(
                 )
             )
 
-    if projected > cap:
+    available_cap = cap
+    if transfer is not None:
+        transfer.check(run, ledger, runner)
+        available_cap += transfer.amount_microusd
+    if projected > available_cap:
         blocked.append(
             "recovery requires "
             f"{projected - committed} additional microusd but only "
-            f"{cap - committed} remain under the frozen cap"
+            f"{available_cap - committed} remain under the approved cap"
         )
-    elif fresh_cells and projected + reservation_microusd > cap:
+    elif fresh_cells and projected + reservation_microusd > available_cap:
         blocked.append(
             "recovery leaves no room for one fresh provider reservation under "
-            "the frozen cap"
+            "the approved cap"
         )
     return ProtectedRecoveryPlan(
         source_run_id=run.source_run_id,
@@ -488,27 +537,19 @@ def build_protected_recovery_plan(
     )
 
 
-def apply_protected_recovery(
+def _spend_authority(
     run: RecoveryRun,
-    cells: Sequence[RecoveryCell],
-    *,
-    reservation_microusd: int,
     runner: DynamoCommandRunner,
-) -> ProtectedRecoveryPlan:
-    """Apply a safe current plan and return the idempotent post-apply plan."""
-
-    plan = build_protected_recovery_plan(
-        run, cells, reservation_microusd=reservation_microusd, runner=runner
-    )
-    if not plan.dispatch_safe:
-        raise ProtectedRecoveryError("; ".join(plan.blocked_reasons))
+    failure_threshold: int,
+    failure_window_seconds: int,
+) -> DynamoDbProviderSpendAuthority:
     policy = FrozenAttemptPolicy(
         reservation_ledger_sha256=run.run_identity_sha256,
         max_billable_attempts=1,
-        failure_threshold=plan.failure_threshold,
-        failure_window_seconds=plan.failure_window_seconds,
+        failure_threshold=failure_threshold,
+        failure_window_seconds=failure_window_seconds,
     )
-    authority = DynamoDbProviderSpendAuthority(
+    return DynamoDbProviderSpendAuthority(
         table_name=run.table_name,
         authority_identity_sha256=run.authority_identity_sha256,
         resource_identity_sha256=run.resource_identity_sha256,
@@ -520,6 +561,46 @@ def apply_protected_recovery(
         region=run.region,
         runner=runner,
     )
+
+
+def apply_protected_recovery(
+    run: RecoveryRun,
+    cells: Sequence[RecoveryCell],
+    *,
+    reservation_microusd: int,
+    runner: DynamoCommandRunner,
+    transfer: BudgetTransfer | None = None,
+) -> ProtectedRecoveryPlan:
+    """Apply a safe current plan and return the idempotent post-apply plan."""
+
+    plan = build_protected_recovery_plan(
+        run,
+        cells,
+        reservation_microusd=reservation_microusd,
+        runner=runner,
+        transfer=transfer,
+    )
+    if not plan.dispatch_safe:
+        raise ProtectedRecoveryError("; ".join(plan.blocked_reasons))
+    authority = _spend_authority(
+        run, runner, plan.failure_threshold, plan.failure_window_seconds
+    )
+    if transfer is not None:
+        policy = transfer.check(run, _required_item(run, "LEDGER", runner), runner)
+        donor = transfer.donor
+        authority.amend_cap(
+            new_cap_microusd=run.ceiling_microusd + transfer.amount_microusd,
+            owner_reference=run.owner_reference,
+            amendment_reference=(
+                f"transfer:{donor.source_run_id}:{donor.source_run_attempt}:"
+                f"{run.source_run_id}:{run.source_run_attempt}:{transfer.amount_microusd}"
+            ),
+            funded_by=_spend_authority(donor, runner, *policy),
+        )
+        # Re-read the effective cap before reserving retries on the original identity.
+        return apply_protected_recovery(
+            run, cells, reservation_microusd=reservation_microusd, runner=runner
+        )
     by_id = {cell.cell_id: cell for cell in cells}
     # Terminal evidence returns unused held budget before new reservations.
     for operation in plan.operations:
@@ -704,13 +785,15 @@ def _verify_ledger(run: RecoveryRun, item: AttributeMap) -> tuple[int, int]:
     if _number(item, "max_billable_attempts") != 1:
         raise ProtectedRecoveryError("DynamoDB attempt policy differs from recovery")
     cap = _number(item, "cap_microusd")
-    if cap < run.ceiling_microusd:
+    if cap < run.ceiling_microusd and not (
+        _optional_text(item, "cap_amendment_reference") or ""
+    ).startswith("transfer:"):
         raise ProtectedRecoveryError("DynamoDB cap is below the frozen run ceiling")
-    if cap > run.ceiling_microusd and not all(
+    if cap != run.ceiling_microusd and not all(
         _optional_text(item, name)
         for name in ("cap_amendment_owner_reference", "cap_amendment_reference")
     ):
-        raise ProtectedRecoveryError("DynamoDB cap increased without an amendment")
+        raise ProtectedRecoveryError("DynamoDB cap changed without an amendment")
     return (
         _number(item, "failure_threshold"),
         _number(item, "failure_window_seconds"),
