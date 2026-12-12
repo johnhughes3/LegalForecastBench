@@ -27,7 +27,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
-from http.client import HTTPConnection, HTTPSConnection
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
 from threading import Lock
 from typing import Any, Final, Protocol, cast
@@ -320,6 +320,16 @@ class AnthropicModelGateway:
             if not message_route_allowed(route):
                 raise ModelGatewayError("route not allowlisted")
             self._authorize(authorization=authorization, api_key=api_key)
+            # The pinned Anthropic SDK marks transport retries, even when
+            # our upstream completed just after the SDK timed out. A second
+            # forward would bill the same logical request twice.
+            if (
+                self._native_lab
+                and (headers or {}).get("x-stainless-retry-count", "0") != "0"
+            ):
+                return error_response(
+                    HTTPStatus.SERVICE_UNAVAILABLE, "LAB SDK retry refused"
+                )
             payload = _decode_json_object(body, self.policy.max_request_bytes)
             _validate_request_fields(
                 payload,
@@ -446,7 +456,7 @@ class AnthropicModelGateway:
                 "cache-control": "no-store",
             }
             return GatewayResponse(response_status, response_headers, response_body)
-        except (GatewayUpstreamError, OSError, TimeoutError, ValueError):
+        except (GatewayUpstreamError, HTTPException, OSError, ValueError):
             if self._settle_usage_after_failure(reservation, None, spend_lease):
                 self._record_spend_failure(
                     spend_lease,
@@ -558,6 +568,10 @@ class AnthropicModelGateway:
             connection.request("POST", route, body=body, headers=forwarded)
             response = connection.getresponse()
             response_body = response.read(self.policy.max_response_bytes + 1)
+            # Bounded HTTPResponse.read can return a short, valid JSON prefix
+            # without raising IncompleteRead for a Content-Length response.
+            if response.length and len(response_body) <= self.policy.max_response_bytes:
+                raise GatewayUpstreamError("incomplete upstream response")
             return (
                 response_body,
                 response.status,

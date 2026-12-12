@@ -27,6 +27,10 @@ if TYPE_CHECKING:
 class LabJournal(GatewaySpendController, Protocol):
     """One reservation authority for all solver and evaluator requests."""
 
+    def claim_fresh_journal(self) -> bool:
+        """Atomically reject a journal used by a previous or concurrent run."""
+        raise NotImplementedError
+
     # Number of settled requests and their total in microdollars.
     def settlement_totals(self) -> tuple[int, int]: ...
 
@@ -62,7 +66,10 @@ class LabCoreGateway:
             or self.policy.capability_token == self.policy.upstream_api_key
         ):
             raise LabCoreError("LAB requires a dedicated Sonnet 4.6 loopback route")
-        if self.journal.settlement_totals() != (0, 0):
+        if (
+            self.journal.settlement_totals() != (0, 0)
+            or not self.journal.claim_fresh_journal()
+        ):
             raise LabCoreError("LAB requires a fresh settlement journal")
         gateway = AnthropicModelGateway(
             self.policy,

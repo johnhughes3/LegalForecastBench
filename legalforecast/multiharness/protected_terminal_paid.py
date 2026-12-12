@@ -507,6 +507,16 @@ class ProviderGatewaySpendController(GatewaySpendController):
     _settled_requests: int = field(default=0, init=False, repr=False)
     _settled_microusd: int = field(default=0, init=False, repr=False)
 
+    _journal_claimed: bool = field(default=False, init=False, repr=False)
+
+    def claim_fresh_journal(self) -> bool:
+        """Claim this controller once, before any attempt, successful or not."""
+        with self._request_lock:
+            if self._journal_claimed or self._request_ordinal:
+                return False
+            self._journal_claimed = True
+            return True
+
     def settlement_totals(self) -> tuple[int, int]:
         """Return requests and charges durably accepted by the authority."""
 

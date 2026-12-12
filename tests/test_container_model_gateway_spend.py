@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from typing import Any, cast
 
+import pytest
 from legalforecast.multiharness.container_harness.model_gateway import (
     GatewaySpendController,
     ModelGatewayHTTPServer,
@@ -21,6 +22,7 @@ class _FakeUpstream:
         self.requests: list[bytes] = []
         self._body = body
         self.status = 200
+        self.incomplete: str | None = None
         self.content_type = "application/json"
         owner = self
 
@@ -30,7 +32,13 @@ class _FakeUpstream:
                 owner.requests.append(self.rfile.read(length))
                 self.send_response(owner.status)
                 self.send_header("content-type", owner.content_type)
-                self.send_header("content-length", str(len(owner._body)))
+                if owner.incomplete == "chunked":
+                    self.send_header("Transfer-Encoding", "chunked")
+                    self.end_headers()
+                    self.wfile.write(b"40\r\npartial")
+                    return
+                length = len(owner._body) + (10 if owner.incomplete else 0)
+                self.send_header("content-length", str(length))
                 self.end_headers()
                 self.wfile.write(owner._body)
 
@@ -321,3 +329,22 @@ def test_paid_transport_failure_is_recorded_as_ambiguous() -> None:
     assert [(failure[1], failure[2]) for failure in controller.failure_calls] == [
         ("gateway_transport_error", True)
     ]
+
+
+@pytest.mark.parametrize("framing", ["chunked", "content-length"])
+def test_interrupted_http_transfer_retains_ambiguous_charge(framing: str) -> None:
+    with _upstream() as upstream:
+        upstream.incomplete = framing
+        controller = _FakeSpendController()
+        with _gateway(_policy(upstream), controller) as gateway:
+            status, body = _request(gateway, _message_body())
+            usage = gateway.gateway.usage.snapshot()
+
+    assert status == 502
+    assert b"upstream request failed" in body
+    assert not controller.settle_calls
+    assert [call[1:] for call in controller.failure_calls] == [
+        ("gateway_transport_error", True)
+    ]
+    assert usage.reserved_input_tokens == usage.reserved_output_tokens == 0
+    assert usage.observed_input_tokens is None
