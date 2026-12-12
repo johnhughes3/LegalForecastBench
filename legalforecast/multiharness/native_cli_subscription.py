@@ -199,17 +199,13 @@ def validate_auth_only_config_root(
     if allowed is None:
         raise AuthProfileError("subscription presence supports claude or codex")
     names = {entry.name for entry in entries}
-    state_names: set[str] = (
+    state_names = (
         {
             ".claude.json",
             ".claude.json.lock",
             "backups",
             ".last-cleanup",
-            "sessions",
-            "shell-snapshots",
-            "session-env",
-            "telemetry",
-            "cache",
+            *_CLAUDE_RUNTIME_DIRS,
         }
         if executable == "claude"
         else {"log", "tmp"}
@@ -228,13 +224,7 @@ def validate_auth_only_config_root(
         if executable == "codex" and entry.name in {"log", "tmp"}:
             _validate_codex_login_state(entry, codex_pin, codex_search_path)
             continue
-        if executable == "claude" and entry.name in {
-            "sessions",
-            "shell-snapshots",
-            "session-env",
-            "telemetry",
-            "cache",
-        }:
+        if executable == "claude" and entry.name in _CLAUDE_RUNTIME_DIRS:
             _validate_claude_runtime_state(entry)
             continue
         if entry.name == ".claude.json.lock" and executable == "claude":
@@ -260,6 +250,16 @@ def validate_auth_only_config_root(
 
 
 _UUID_NAME = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+_CLAUDE_RUNTIME_DIRS = frozenset(
+    {"sessions", "shell-snapshots", "session-env", "telemetry", "cache", "plugins"}
+)
+# Claude Code 2.1.322 records usage for its built-in AGENTS.md support even in
+# safe mode. No plugin installs, manifests, settings or other stores belong here.
+_CLAUDE_BOOKKEEPING_FILES = {
+    "telemetry": rf"1p_failed_events\.{_UUID_NAME}\.{_UUID_NAME}\.json",
+    "model-catalog": rf"{_UUID_NAME}-[0-9a-f]{{12}}-cc\.json",
+    "store": r"cc-plugin-agents-md_builtin-b049b47b3618\.json",
+}
 
 
 def _validate_claude_runtime_state(directory: Path) -> None:
@@ -272,20 +272,22 @@ def _validate_claude_runtime_state(directory: Path) -> None:
 
     if directory.is_symlink() or not directory.is_dir():
         raise AuthProfileError("Claude runtime state must be a non-symlink directory")
-    for entry in directory.iterdir():
-        if directory.name == "cache" and entry.name == "model-catalog":
+    entries = tuple(directory.iterdir())
+    if directory.name in {"plugins", "store"} and not entries:
+        raise AuthProfileError(
+            "Claude config must contain only its vendor auth file and known bookkeeping"
+        )
+    for entry in entries:
+        if (directory.name, entry.name) in {
+            ("cache", "model-catalog"),
+            ("plugins", "store"),
+        }:
             _validate_claude_runtime_state(entry)
             continue
         if directory.name == "session-env" and re.fullmatch(_UUID_NAME, entry.name):
             _validate_claude_runtime_state(entry)
             continue
-        pattern = (
-            rf"1p_failed_events\.{_UUID_NAME}\.{_UUID_NAME}\.json"
-            if directory.name == "telemetry"
-            else rf"{_UUID_NAME}-[0-9a-f]{{12}}-cc\.json"
-            if directory.name == "model-catalog"
-            else None
-        )
+        pattern = _CLAUDE_BOOKKEEPING_FILES.get(directory.name)
         if pattern is None or re.fullmatch(pattern, entry.name) is None:
             raise AuthProfileError(
                 "Claude runtime state must contain only vendor bookkeeping"
