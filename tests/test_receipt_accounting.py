@@ -2,16 +2,22 @@
 
 import copy
 from dataclasses import replace
+from pathlib import Path
+from typing import Any
 
 import pytest
-from legalforecast.evals.model_registry import ModelRegistry, ToolPolicy
+from legalforecast.evals.model_registry import (
+    ModelRegistry,
+    ToolPolicy,
+    load_model_registry,
+)
 from legalforecast.publication.receipt_accounting import build_public_accounting
 from legalforecast.publication.site_export import build_site_export
 
 from test_site_export import _registry, synthetic_scores
 
 
-def receipt() -> dict:
+def receipt() -> dict[str, Any]:
     return {
         "model_key": "synthetic-provider:synthetic-model",
         "case_id": "synthetic-case-a",
@@ -100,6 +106,40 @@ def test_join_refuses_duplicates_wrong_models_and_inconsistent_amounts() -> None
     record["cost_evidence"]["charged_cost_microusd"] = 1
     with pytest.raises(ValueError, match="amounts differ"):
         build_public_accounting([record], registry())
+
+
+@pytest.mark.parametrize("tier", ["flex", "default", None])
+def test_terra_flex_estimate_uses_observed_tier_and_standard_cache_rates(
+    tier: str | None,
+) -> None:
+    models = load_model_registry(
+        Path("model_registries/cycle-1-agentic-gpt-6.1-terra-high-2026-11-12.json")
+    )
+    record = receipt()
+    record["model_key"] = models.entries[0].registry_key
+    evidence = record["cost_evidence"]
+    evidence["service_tier"] = tier
+    # A provider charge takes precedence even if Flex was observed.
+    reported = build_public_accounting([record], models)[0]
+    assert reported["estimated_cost"] == 0.25
+    evidence["basis"] = "estimated_from_pricing_snapshot"
+    evidence["method"] = "uncached_usage_estimate_missing_cache_usage"
+    evidence["estimated_cost_microusd"] = evidence.pop("charged_cost_microusd")
+    before = copy.deepcopy(record)
+    row = build_public_accounting([record], models)[0]
+    # 60 ordinary input, 40 cached input and 20 output tokens.
+    assert row["standard_rate_cost"] == pytest.approx(0.000162)
+    assert row["estimated_cost"] == pytest.approx(0.000081 if tier == "flex" else 0.25)
+    assert row["cost_basis"] == "estimated_from_pricing_snapshot"
+    assert record == before
+
+    # Historical registry rates already include the Flex discount.
+    older = load_model_registry(
+        Path("model_registries/cycle-1-agentic-gpt-6-luna-high-2026-09-22.json")
+    )
+    record["model_key"] = older.entries[0].registry_key
+    historical = build_public_accounting([record], older)[0]
+    assert historical["estimated_cost"] == 0.25
 
 
 def test_flex_reprices_only_from_explicit_frozen_basis() -> None:
