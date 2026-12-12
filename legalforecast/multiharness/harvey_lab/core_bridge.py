@@ -6,9 +6,10 @@ import hashlib
 import math
 import re
 import shutil
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from legalforecast._canonical import canonical_json, sha256_file
 from legalforecast._json_io import read_json_object, write_json_object
@@ -24,6 +25,9 @@ from legalforecast.multiharness.validation import (
     validate_public_record,
     validate_safe_relative_path,
 )
+
+if TYPE_CHECKING:
+    from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
 
 _PROVIDER_NAMES = frozenset(
     {
@@ -85,7 +89,11 @@ class LabCoreRequest:
 
 
 def run_lab_core(
-    runtime: LabCoreRuntime, request: LabCoreRequest, output_dir: Path
+    runtime: LabCoreRuntime,
+    request: LabCoreRequest,
+    output_dir: Path,
+    *,
+    gateway: LabCoreGateway | None = None,
 ) -> dict[str, object]:
     """Run the pinned native harness and judge, publishing only normalized scores.
 
@@ -101,6 +109,7 @@ def run_lab_core(
     output.mkdir(parents=True, mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
+    meter = gateway.start(request, private) if gateway is not None else None
     identity = runtime.probe(private)
     lab_root = private / "lab"
     task_record, input_hashes = _materialize_task(source, lab_root, request)
@@ -123,15 +132,17 @@ def run_lab_core(
     if request.reasoning_effort is not None:
         argv += ("--reasoning-effort", request.reasoning_effort)
     _verify_unchanged(runtime, private, identity, input_hashes)
-    runtime.invoke(
-        RUN_MODULE,
-        argv,
-        private_root=private,
-        lab_root=lab_root,
-        phase="solve",
-        timeout=request.timeout_seconds,
-        provider_env=request.provider_env,
-    )
+    with meter.phase("solve") if meter else nullcontext() as route:
+        runtime.invoke(
+            RUN_MODULE,
+            argv,
+            private_root=private,
+            lab_root=lab_root,
+            phase="solve",
+            timeout=request.timeout_seconds,
+            provider_env=request.provider_env,
+            route=route,
+        )
     _verify_unchanged(runtime, private, identity, input_hashes)
     if run_root.resolve(strict=True) != run_root:
         raise LabCoreError("LAB run root must not traverse symlinks")
@@ -153,25 +164,36 @@ def run_lab_core(
         raise LabCoreError(
             "LAB solver did not finish cleanly; no evaluation was launched"
         )
+    if meter is not None:
+        turns = metrics.get("turn_count")
+        if (
+            type(turns) is not int
+            or not 1 <= turns <= meter.evidence["solve"]["requests"]
+        ):
+            raise LabCoreError(
+                "LAB solver turn count is missing or exceeds metered requests"
+            )
     deliverables = _discover_outputs(run_root, task_record)
-    runtime.invoke(
-        EVALUATE_MODULE,
-        (
-            "--task",
-            request.upstream_task_id,
-            "--run-id",
-            native_id,
-            "--judges",
-            request.judge_model,
-            "--parallel",
-            "1",
-        ),
-        private_root=private,
-        lab_root=lab_root,
-        phase="evaluate",
-        timeout=request.timeout_seconds,
-        provider_env=request.provider_env,
-    )
+    with meter.phase("evaluate") if meter else nullcontext() as route:
+        runtime.invoke(
+            EVALUATE_MODULE,
+            (
+                "--task",
+                request.upstream_task_id,
+                "--run-id",
+                native_id,
+                "--judges",
+                request.judge_model,
+                "--parallel",
+                "1",
+            ),
+            private_root=private,
+            lab_root=lab_root,
+            phase="evaluate",
+            timeout=request.timeout_seconds,
+            provider_env=request.provider_env,
+            route=route,
+        )
     _verify_unchanged(runtime, private, identity, {**input_hashes, **deliverables})
     if _discover_outputs(run_root, task_record) != deliverables:
         raise LabCoreError("LAB output membership changed during evaluation")
@@ -188,9 +210,18 @@ def run_lab_core(
         for path, digest in sorted(deliverables.items())
     }
     values = runtime.environment(private, request.provider_env)
+    secrets = tuple(values[name] for name in request.provider_env)
+    if meter is not None:
+        # Pinned run_eval calls the judge at least once per criterion. Retries
+        # may add requests and remain part of the charge.
+        if meter.evidence["evaluate"]["requests"] < len(criteria_ids):
+            raise LabCoreError("LAB made fewer judge requests than graded criteria")
+        normalized["gateway"] = meter.evidence
+        policy = meter.gateway.policy
+        secrets += (policy.upstream_api_key, policy.capability_token)
     validate_no_secret_values(
         normalized,
-        tuple(values[name] for name in request.provider_env),
+        secrets,
         "LAB public results",
     )
     validate_public_record(normalized, "LAB public results")

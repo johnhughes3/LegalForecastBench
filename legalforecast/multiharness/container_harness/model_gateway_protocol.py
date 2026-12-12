@@ -249,7 +249,11 @@ class AnthropicModelGateway:
         usage_evidence_path: Path | None = None,
         spend_controller: GatewaySpendController | None = None,
         request_id: str | None = None,
+        native_lab: bool = False,
     ) -> None:
+        if native_lab and spend_controller is None:
+            raise ModelGatewayError("native LAB requires a spend controller")
+        self._native_lab = native_lab
         if spend_controller is not None:
             _validate_run_request_id(request_id)
         self.policy = policy
@@ -289,7 +293,14 @@ class AnthropicModelGateway:
                 raise ModelGatewayError("route not allowlisted")
             self._authorize(authorization=authorization, api_key=api_key)
             payload = _decode_json_object(body, self.policy.max_request_bytes)
-            _validate_request_fields(payload)
+            _validate_request_fields(
+                payload,
+                lab_temperature=(
+                    self._native_lab
+                    and payload.get("model") == "claude-sonnet-4-6"
+                    and (headers or {}).get("anthropic-version") == "2023-06-01"
+                ),
+            )
             model = payload.get("model")
             if not isinstance(model, str) or model not in self.policy.allowed_models:
                 raise ModelGatewayError("model is not allowlisted")
@@ -355,11 +366,18 @@ class AnthropicModelGateway:
             )
             if len(response_body) > self.policy.max_response_bytes:
                 raise GatewayUpstreamError("upstream response exceeds response limit")
-            observed = _usage_from_body(response_body, content_type)
+            observed = _usage_from_body(
+                response_body, content_type, strict=self._native_lab
+            )
             if not self._settle_usage_after_failure(reservation, observed, spend_lease):
                 return error_response(
                     HTTPStatus.SERVICE_UNAVAILABLE, "usage accounting failed"
                 )
+            if self._native_lab and observed is None:
+                self._record_spend_failure(
+                    spend_lease, failure_type="gateway_usage_missing"
+                )
+                return error_response(HTTPStatus.BAD_GATEWAY, "incomplete LAB usage")
             if self._spend_controller is not None:
                 try:
                     settled = self._spend_controller.settle_response(
@@ -580,7 +598,9 @@ def _decode_json_object(body: bytes, max_bytes: int) -> dict[str, Any]:
     return cast(dict[str, Any], payload)
 
 
-def _validate_request_fields(payload: Mapping[str, object]) -> None:
+def _validate_request_fields(
+    payload: Mapping[str, object], *, lab_temperature: bool = False
+) -> None:
     """Reject fields that change paid routing or enable remote providers."""
 
     for raw_name in payload:
@@ -599,7 +619,14 @@ def _validate_request_fields(payload: Mapping[str, object]) -> None:
         raise ModelGatewayError("only automatic local tool selection is supported")
     if "temperature" in payload:
         thinking = payload.get("thinking")
-        if (
+        # Pinned LAB 1.1.0 sends 0.0 without thinking on the legacy Messages API.
+        lab_zero = (
+            lab_temperature
+            and "thinking" not in payload
+            and type(payload["temperature"]) in (int, float)
+            and payload["temperature"] == 0
+        )
+        if not lab_zero and (
             payload["temperature"] != 1
             or isinstance(payload["temperature"], bool)
             or not isinstance(thinking, dict)
@@ -728,13 +755,17 @@ def host_header_allowed(
     }
 
 
-def _usage_from_body(body: bytes, content_type: str | None) -> ObservedUsage | None:
+def _usage_from_body(
+    body: bytes, content_type: str | None, *, strict: bool = False
+) -> ObservedUsage | None:
     # Use the same cache-normalized input dimension as dollar settlement.
     # Partial responses still retain their known dimensions below; missing
     # cache buckets do not establish cache-adjusted paid settlement.
     usage = anthropic_gateway_usage(body, content_type)
     if usage is not None:
         return ObservedUsage(usage.input_tokens, usage.output_tokens)
+    if strict:
+        return None
     if content_type and content_type.lower().startswith("text/event-stream"):
         input_tokens: int | None = None
         output_tokens: int | None = None

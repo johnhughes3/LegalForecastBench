@@ -1,0 +1,128 @@
+"""Meter both native LAB processes with one host-owned gateway and journal."""
+
+from __future__ import annotations
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from socket import socket
+from threading import Thread
+from typing import TYPE_CHECKING, Protocol
+
+from legalforecast.multiharness.container_harness.model_gateway_protocol import (
+    AnthropicModelGateway,
+    GatewaySpendController,
+    ModelGatewayPolicy,
+)
+from legalforecast.multiharness.container_harness.model_gateway_server import (
+    ModelGatewayHTTPServer,
+)
+from legalforecast.multiharness.harvey_lab.core_runtime import LabCoreError
+
+if TYPE_CHECKING:
+    from legalforecast.multiharness.harvey_lab.core_bridge import LabCoreRequest
+
+
+class LabJournal(GatewaySpendController, Protocol):
+    """One reservation authority for all solver and evaluator requests."""
+
+    def settlement_totals(self) -> tuple[int, int]:
+        """Return the count and microdollars durably settled for this run."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class LabRoute:
+    """Only a loopback port and run capability cross into the SDK."""
+
+    port: int
+    token: str = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class LabCoreGateway:
+    """A private policy and fresh journal supplied by the execution host."""
+
+    policy: ModelGatewayPolicy = field(repr=False)
+    journal: LabJournal = field(repr=False)
+
+    def start(self, request: LabCoreRequest, private: Path) -> LabGatewayRun:
+        if request.provider_env:
+            raise LabCoreError("metered LAB cannot pass direct provider credentials")
+        if (
+            request.model != "claude-sonnet-4-6"
+            or request.judge_model != request.model
+            or self.policy.allowed_models != frozenset({request.model})
+            or self.policy.allowed_ingress_hosts != frozenset({"127.0.0.1"})
+            or self.policy.capability_token == self.policy.upstream_api_key
+        ):
+            raise LabCoreError("LAB requires a dedicated Sonnet 4.6 loopback route")
+        if self.journal.settlement_totals() != (0, 0):
+            raise LabCoreError("LAB requires a fresh settlement journal")
+        gateway = AnthropicModelGateway(
+            self.policy,
+            native_lab=True,
+            usage_evidence_path=private / "gateway-usage.json",
+            spend_controller=self.journal,
+            request_id=request.upstream_run_id,
+        )
+        return LabGatewayRun(gateway, self.journal)
+
+
+class _PhaseServer(ModelGatewayHTTPServer):
+    # Leave the phase only after all accepted requests finish accounting.
+    daemon_threads = False
+
+    def get_request(self) -> tuple[socket, tuple[str, int]]:
+        client, address = super().get_request()
+        client.settimeout(30)
+        return client, address
+
+
+@dataclass(slots=True)
+class LabGatewayRun:
+    """Close each ingress before measuring it. The budgets span both phases."""
+
+    gateway: AnthropicModelGateway = field(repr=False)
+    journal: LabJournal = field(repr=False)
+    evidence: dict[str, dict[str, int]] = field(
+        default_factory=dict[str, dict[str, int]], init=False
+    )
+
+    @contextmanager
+    def phase(self, name: str) -> Generator[LabRoute]:
+        with _PhaseServer(("127.0.0.1", 0), self.gateway) as server:
+            thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+            thread.start()
+            try:
+                yield LabRoute(server.server_port, self.gateway.policy.capability_token)
+            finally:
+                server.shutdown()
+                thread.join()
+
+        usage = self.gateway.usage.snapshot()
+        count, cost = self.journal.settlement_totals()
+        prior = self.evidence.get("total", {})
+        if usage.request_count <= prior.get("requests", 0):
+            raise LabCoreError(f"LAB {name} made no settled request")
+        if (
+            usage.rejected_count
+            or usage.reserved_input_tokens
+            or usage.reserved_output_tokens
+            or usage.observed_input_tokens is None
+            or usage.observed_output_tokens is None
+            or type(count) is not int
+            or count != usage.request_count
+            or type(cost) is not int
+            or cost < prior.get("settled_microusd", 0)
+        ):
+            raise LabCoreError(f"LAB {name} has unsettled gateway usage or charges")
+        total = {
+            "requests": count,
+            "input_tokens": usage.observed_input_tokens,
+            "output_tokens": usage.observed_output_tokens,
+            "settled_microusd": cost,
+        }
+        self.evidence[name] = {k: v - prior.get(k, 0) for k, v in total.items()}
+        self.evidence["total"] = total

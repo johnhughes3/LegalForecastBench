@@ -9,7 +9,7 @@ import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from legalforecast._canonical import sha256_file
 from legalforecast.multiharness.host_environment import (
@@ -23,6 +23,9 @@ from legalforecast.multiharness.process_containment import (
     cleanup_process_containment,
 )
 from legalforecast.multiharness.spec import POSIX_PROCESS_GROUP_CONTAINMENT
+
+if TYPE_CHECKING:
+    from legalforecast.multiharness.harvey_lab.gateway import LabRoute
 
 UPSTREAM_REPOSITORY = "https://github.com/harveyai/harvey-labs"
 UPSTREAM_COMMIT = "1dd81403b2fbb60596f7aea3fcecafad7bf73143"
@@ -180,11 +183,17 @@ class LabCoreRuntime:
         phase: str,
         timeout: float,
         provider_env: tuple[str, ...] = (),
+        route: LabRoute | None = None,
     ) -> None:
         """Execute one upstream command with shared process-group cleanup."""
         environment = self.environment(private_root, provider_env)
         if module == RUN_MODULE and arguments != ("--help",):
             environment.update(self.sandbox_environment(private_root))
+        if route is not None:
+            if provider_env:
+                raise LabCoreError("a LAB gateway route excludes direct credentials")
+            environment["ANTHROPIC_API_KEY"] = route.token
+            environment["ANTHROPIC_BASE_URL"] = f"http://127.0.0.1:{route.port}"
         environment["LAB_ROOT"] = str(lab_root.resolve(strict=True))
         argv = [
             str(self.python.absolute()),
