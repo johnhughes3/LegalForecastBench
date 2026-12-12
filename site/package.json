@@ -30,7 +30,7 @@
 		"@vercel/analytics": "2.0.1",
 		"ajv": "8.20.0",
 		"ajv-formats": "3.0.1",
-		"astro": "7.3.8",
+		"astro": "7.4.7",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
 		"satori": "0.52.0",
