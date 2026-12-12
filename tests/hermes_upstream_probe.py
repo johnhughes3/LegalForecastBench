@@ -10,7 +10,6 @@ import os
 import sys
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 
 def _synthetic_jwt(*, expired=False) -> str:
@@ -31,6 +30,7 @@ def _synthetic_jwt(*, expired=False) -> str:
 calls: list[dict[str, object]] = []
 task = "Forecast the public test motion " + "x" * 210000 + " END-OF-TASK"
 doc = "Public synthetic pleading"
+catalog = json.dumps(["documents/motion.md"])
 
 
 class SyntheticResponses:
@@ -59,9 +59,15 @@ class SyntheticResponses:
             ]
             if batched:
                 tools.append(("read_canonical_task", {"offset": 6000}))
-        elif not batched and prior[-1]["text"] != doc:
+        elif not batched and prior[-1]["text"] not in {catalog, doc}:
             assert "".join(item["text"] for item in prior) == task
-            tools = [("read_release_document", {"path": "motion.md"})]
+            tools = [("read_release_document", {})]
+        elif (
+            not batched
+            and prior[-1]["text"] == catalog
+            and sys.argv[2] != "catalog-only"
+        ):
+            tools = [("read_release_document", {"path": "documents/motion.md"})]
         else:
             tools = []
         for i, (name, args) in enumerate(tools):
@@ -75,11 +81,17 @@ class SyntheticResponses:
             }
             yield {
                 "type": "response.output_item.added",
-                "item": SimpleNamespace(**item),
+                "output_index": i,
+                "item": item,
             }
-            yield {"type": "response.output_item.done", "item": SimpleNamespace(**item)}
+            yield {"type": "response.output_item.done", "output_index": i, "item": item}
         if not tools:
-            message = {"type": "message", "id": "msg_synthetic", "role": "assistant"}
+            message = {
+                "type": "message",
+                "id": "msg_synthetic",
+                "role": "assistant",
+                "status": "completed",
+            }
             yield {
                 "type": "response.output_item.added",
                 "item": {**message, "content": []},
@@ -97,34 +109,16 @@ class SyntheticResponses:
             "response": {
                 "id": f"resp_{turn}",
                 "status": "completed",
-                "usage": {
+                "usage": None
+                if sys.argv[2] == "partial" and turn > 1
+                else {
                     "input_tokens": 12,
+                    "total_tokens": 19,
                     "output_tokens": 7,
                     "input_tokens_details": {"cached_tokens": 4},
                 },
             },
         }
-
-
-class SyntheticClient:
-    def __init__(
-        self,
-        *,
-        api_key: str,
-        base_url: str,
-        response_text: str,
-        **kwargs: object,
-    ) -> None:
-        if not api_key or base_url != "https://chatgpt.com/backend-api/codex":
-            raise AssertionError(
-                f"unexpected client route: {bool(api_key)=} {base_url=}"
-            )
-        self.api_key = api_key
-        self.base_url = base_url
-        self.responses = SyntheticResponses(response_text)
-
-    def close(self) -> None:
-        return None
 
 
 def _login() -> None:
@@ -178,10 +172,9 @@ def main() -> None:
         )
     )
 
-    import agent.auxiliary_client as auxiliary_client
     import agent.model_metadata as model_metadata
-    import agent.process_bootstrap as process_bootstrap
     import hermes_cli.auth as auth
+    import httpx
     from run_agent import AIAgent
     from tools.registry import registry
 
@@ -208,21 +201,32 @@ def main() -> None:
 
     auth.refresh_codex_oauth_pure = rotate
     response_text = '{"case_assessment":"synthetic","predictions":[]}'
-    clients: list[SyntheticClient] = []
+    # Keep the real pinned SDK, including URL normalization and SSE decoding.
+    responses = SyntheticResponses(response_text)
+    credentials = []
 
-    def fake_client(**kwargs: object) -> SyntheticClient:
-        client = SyntheticClient(response_text=response_text, **kwargs)
-        clients.append(client)
-        return client
+    def send(_self, request, *args, **kwargs):
+        assert request.method == "POST"
+        assert str(request.url) == "https://chatgpt.com/backend-api/codex/responses"
+        credentials.append(request.headers.get("authorization"))
+        events = responses.create(**json.loads(request.read()))
+        body = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+        return httpx.Response(
+            200,
+            request=request,
+            headers={"content-type": "text/event-stream"},
+            content=body.encode(),
+        )
 
-    auxiliary_client.OpenAI = fake_client
-    process_bootstrap.OpenAI = fake_client
+    httpx.Client.send = send
     spec = importlib.util.spec_from_file_location("bridge", sys.argv[3])
     assert spec and spec.loader
     bridge = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bridge)
     config = {
         "request_id": "case",
+        "require_release_documents": True,
+        "run_budget_seconds": 90,
         "model": "gpt-5.6-sol",
         "auth_profile": "contributor-subscription",
         "session_id": "synthetic-session",
@@ -248,28 +252,37 @@ def main() -> None:
 
     incoming = io.StringIO(
         reply(1, {"text": task})
-        + reply(2, {"text": doc, "next_offset": len(doc), "complete": True})
+        + reply(2, {"text": catalog, "next_offset": len(catalog), "complete": True})
+        + reply(3, {"text": doc, "next_offset": len(doc), "complete": True})
     )
     outgoing = io.StringIO()
     try:
         result = bridge.execute(config, AIAgent, registry, incoming, outgoing)
     except ValueError as exc:
-        assert sys.argv[2] == "batched" and "batched canonical task" in str(exc), exc
+        if sys.argv[2] == "catalog-only":
+            assert "complete release documents" in str(exc), exc
+        else:
+            assert sys.argv[2] == "batched" and "batched canonical task" in str(exc), (
+                exc
+            )
     else:
-        assert sys.argv[2] != "batched"
+        assert sys.argv[2] not in ("batched", "catalog-only")
         assert (
             result["result"]["completed"]
             and result["result"]["final_response"] == response_text
         )
         assert result["task_chunk_count"] == (len(task) + 5999) // 6000
-        assert result["tool_call_count"] == 2
+        assert result["tool_call_count"] == 3
         assert [
             json.loads(line)["operation"] for line in outgoing.getvalue().splitlines()
-        ] == ["read_text", "read_release_document"]
-        assert len(calls) == result["task_chunk_count"] + 2
-        assert result["usage"]["input_tokens"] == 12 * len(calls)
-        assert result["usage"]["cache_read_tokens"] == 4 * len(calls)
-        assert result["usage"]["total_tokens"] == 19 * len(calls)
+        ] == ["read_text", "read_release_document", "read_release_document"]
+        assert len(calls) == result["task_chunk_count"] + 3
+        covered = 1 if sys.argv[2] == "partial" else len(calls)
+        assert result["usage"]["provider_request_count"] == len(calls)
+        assert result["usage"]["requests_with_usage"] == covered
+        assert result["usage"]["input_tokens"] == 12 * covered
+        assert result["usage"]["cache_read_tokens"] == 4 * covered
+        assert result["usage"]["total_tokens"] == 19 * covered
     assert calls
     for request in calls:
         wire = {**request, **request.get("extra_body", {})}
@@ -281,7 +294,7 @@ def main() -> None:
         "openai-codex"
     ][0]
     assert current["refresh_token"] == "rotated"
-    assert clients and all(c.api_key == current["access_token"] for c in clients)
+    assert credentials and set(credentials) == {"Bearer " + current["access_token"]}
     assert not failures
 
 

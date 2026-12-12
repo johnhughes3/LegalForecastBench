@@ -504,6 +504,7 @@ def _projection_from_evidence(
         for name in (
             "cache_read_tokens",
             "cache_write_tokens",
+            "requests_with_usage",
             "reasoning_tokens",
             "total_tokens",
         ):

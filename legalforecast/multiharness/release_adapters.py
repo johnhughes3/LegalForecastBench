@@ -12,6 +12,8 @@ from legalforecast.multiharness.adapters import (
     HarnessAdapter,
     SolverInputAdapter,
 )
+from legalforecast.multiharness.artifacts import subscription_cost_fields
+from legalforecast.multiharness.auth_profiles import CONTRIBUTOR_SUBSCRIPTION
 from legalforecast.multiharness.release_harness import (
     RELEASE_FORECAST_OUTPUT_ARTIFACT_ID,
     RELEASE_HARNESS_TRANSCRIPT_ARTIFACT_ID,
@@ -313,6 +315,9 @@ class NativeReleaseAdapter:
             "tool_call_count": _delegate_tool_call_count(result.public_summary),
             "transcript_sha256": transcript_sha256,
         }
+        if summary.get("auth_profile") == CONTRIBUTOR_SUBSCRIPTION:
+            # The native CLI reports the login type, not a per-case charge.
+            summary.update(subscription_cost_fields())
         artifact = ArtifactRecord(
             artifact_id=RELEASE_FORECAST_OUTPUT_ARTIFACT_ID,
             path="private-logs/release-forecast-output.json",

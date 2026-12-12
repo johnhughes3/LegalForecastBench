@@ -43,6 +43,7 @@ def build_terminal_release_adapter(
 
     if options.harness == "hermes-agent":
         if options.auth_profile == CONTRIBUTOR_SUBSCRIPTION:
+            from legalforecast.multiharness.hermes_auth import HermesAdapterError
             from legalforecast.multiharness.hermes_subscription import (
                 build_hermes_subscription_adapter,
             )
@@ -51,12 +52,15 @@ def build_terminal_release_adapter(
                 raise ValueError("Hermes subscription requires one explicit case")
             if options.hermes_checkout is None or options.hermes_config_dir is None:
                 raise ValueError("Hermes subscription inputs are missing")
-            return build_hermes_subscription_adapter(
-                checkout=options.hermes_checkout,
-                hermes_config_dir=options.hermes_config_dir,
-                model_key=options.model_key,
-                timeout_seconds=options.timeout_seconds,
-            )
+            try:
+                return build_hermes_subscription_adapter(
+                    checkout=options.hermes_checkout,
+                    hermes_config_dir=options.hermes_config_dir,
+                    model_key=options.model_key,
+                    timeout_seconds=options.timeout_seconds,
+                )
+            except HermesAdapterError as exc:
+                raise ValueError(str(exc)) from exc
         from legalforecast.multiharness.hermes_paid import (
             build_protected_hermes_adapter,
         )

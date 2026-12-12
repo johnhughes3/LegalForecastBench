@@ -146,10 +146,12 @@ def runtime(monkeypatch: pytest.MonkeyPatch, request):
             "reasoning_effort": "high",
             "auth_profile": config["auth_profile"],
             "session_id": config["session_id"],
-            "tool_call_count": 1,
-            "document_tool_call_count": 0,
+            "tool_call_count": 3 if config["require_release_documents"] else 1,
+            "document_tool_call_count": 2 if config["require_release_documents"] else 0,
+            "documents_delivery_complete": config["require_release_documents"],
             "usage": {
                 "provider_request_count": 1,
+                "requests_with_usage": int(reported),
                 **(
                     {
                         "input_tokens": 12,
@@ -204,6 +206,8 @@ def test_real_adapter_normalizes_forecast_and_isolates_each_attempt(tmp_path, ru
     assert "PRIVATE" not in json.dumps(first.to_record())
     assert "test-provider-secret" not in json.dumps(first.to_record())
     assert runtime[0][0]["working_directory"] != runtime[1][0]["working_directory"]
+    assert runtime[0][1]["timeout"] == 50
+    assert runtime[0][0]["run_budget_seconds"] == 45
     environment = runtime[0][1]["env"]
     assert "OPENROUTER_API_KEY" not in environment
     assert "ANTHROPIC_API_KEY" not in environment
@@ -424,6 +428,10 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     assert row.result.public_summary["cost_basis"] == "subscription_unallocable"
     assert row.lfb_record["estimated_cost"] is None
     assert row.lfb_record["reasoning_effort"] == "high"
+    assert row.result.public_summary["documents_delivery_complete"] is True
+    assert row.lfb_record["requests_with_usage"] == int(
+        "input_tokens" in row.result.public_summary
+    )
     if "input_tokens" in row.result.public_summary:
         assert row.lfb_record["input_tokens"] == 12
         assert row.lfb_record["cache_read_tokens"] == 4

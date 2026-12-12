@@ -20,13 +20,9 @@ from legalforecast.contracts import (
     RAW_BYTES_PREFIXED_SHA256_V1,
 )
 from legalforecast.immutable_io import ensure_private_directory
-from legalforecast.multiharness.artifacts import (
-    SUBSCRIPTION_COST_BASIS,
-    SUBSCRIPTION_COST_REASON,
-)
+from legalforecast.multiharness.artifacts import subscription_cost_fields
 from legalforecast.multiharness.auth_profiles import (
     CONTRIBUTOR_SUBSCRIPTION,
-    LOCAL_CLI_SUBSCRIPTION_CATEGORY,
     PUBLISHED_API_KEY,
 )
 from legalforecast.multiharness.hermes_artifacts import build_result
@@ -43,6 +39,7 @@ from legalforecast.multiharness.hermes_auth import (
 from legalforecast.multiharness.host_environment import (
     build_host_subprocess_environment,
 )
+from legalforecast.multiharness.release_harness import is_release_task
 from legalforecast.multiharness.release_runtime import write_release_create_only
 from legalforecast.multiharness.solver_inputs import SOLVER_INPUT_ENTRY_PATH
 from legalforecast.multiharness.spec import (
@@ -71,6 +68,7 @@ def adapter_bundle_sha256() -> str:
             "hermes_artifacts.py",
             "hermes_auth.py",
             "hermes_subscription.py",
+            "release_document_delivery.py",
         )
     )
     return str(
@@ -123,6 +121,15 @@ def validate_checkout(checkout: Path) -> Path:
         raise HermesAdapterError(
             "install the pinned Hermes lock with Python 3.13 first"
         )
+    version = subprocess.run(
+        [str(interpreter), "--version"],
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+        timeout=15,
+    )
+    if version.stdout.strip() != "Python 3.13.15":
+        raise HermesAdapterError("pinned Hermes requires Python 3.13.15")
     return interpreter
 
 
@@ -213,16 +220,11 @@ def run(
         else None
     )
     interpreter = validate_checkout(checkout)
-    if gateway is not None:
-        version = subprocess.run(
-            [str(interpreter), "--version"],
-            check=True,
-            stdout=subprocess.PIPE,
-            text=True,
-            timeout=15,
-        )
-        if version.stdout.strip() != "Python 3.13.15":
-            raise HermesAdapterError("protected Hermes requires Python 3.13.15")
+    timeout = request.sandbox_policy.timeout_seconds
+    # Leave time for the adapter to reap Hermes and remove its private
+    # profile before the outer process group reaches its deadline.
+    child_timeout = min(240, timeout) if gateway is not None else max(1, timeout - 10)
+    require_documents = gateway is None and is_release_task(request)
     private_logs = ensure_private_directory(workspace.absolute() / "private-logs")
     attempt = Path(tempfile.mkdtemp(prefix="hermes-", dir=private_logs))
     environment = build_host_subprocess_environment(attempt)
@@ -259,6 +261,10 @@ def run(
                 "gateway": gateway,
                 "auth_profile": auth_profile,
                 "required_unit_ids": required_units,
+                "require_release_documents": require_documents,
+                "run_budget_seconds": 180
+                if gateway is not None
+                else max(1, child_timeout - 5),
                 "session_id": session_id,
                 "working_directory": str(attempt),
                 "solver_input_path": SOLVER_INPUT_ENTRY_PATH,
@@ -280,7 +286,7 @@ def run(
                 env=environment,
                 pass_fds=(output_file.fileno(),),
                 check=False,
-                timeout=min(240, request.sandbox_policy.timeout_seconds),
+                timeout=child_timeout,
             )
             if process.returncode:
                 raise HermesAdapterError("Hermes managed runtime failed")
@@ -313,6 +319,13 @@ def run(
                 execution.get("auth_profile") != auth_profile
                 or execution.get("provider") != HERMES_CODEX_PROVIDER
                 or execution.get("reasoning_effort") != "high"
+                or (
+                    require_documents
+                    and (
+                        execution.get("documents_delivery_complete") is not True
+                        or document_calls < 2
+                    )
+                )
             )
         )
         or execution.get("tool_call_count") != 1 + document_calls
@@ -347,11 +360,12 @@ def run(
             {
                 "auth_mode": CONTRIBUTOR_SUBSCRIPTION,
                 "reasoning_effort": execution["reasoning_effort"],
-                "auth_profile": auth_profile,
-                "auth_category": LOCAL_CLI_SUBSCRIPTION_CATEGORY,
-                "cost_basis": SUBSCRIPTION_COST_BASIS,
-                "cost_unknown_reason": SUBSCRIPTION_COST_REASON,
-                "estimated_cost": None,
+                **subscription_cost_fields(),
+                "served_model_source": "Hermes x-litellm header only",
+                "documents_delivery_complete": execution.get(
+                    "documents_delivery_complete"
+                ),
+                "run_budget_seconds": max(1, child_timeout - 5),
             }
         )
         usage = execution.get("usage")

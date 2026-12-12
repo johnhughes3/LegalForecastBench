@@ -134,7 +134,7 @@ def test_pinned_upstream_codex_subscription_with_sdk_fixtures(tmp_path):
 
     invoke("login", role)
     assert hermes_agent.validate_subscription_config_dir(role) == role
-    for phase in ("forecast", "again", "batched"):
+    for phase in ("forecast", "again", "batched", "catalog-only", "partial"):
         with hermes_auth.subscription_profile(role) as profile:
             invoke(phase, profile)
         assert hermes_agent.validate_subscription_config_dir(role) == role

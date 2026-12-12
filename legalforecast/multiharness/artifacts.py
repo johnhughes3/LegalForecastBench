@@ -9,7 +9,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-from legalforecast.multiharness.auth_profiles import CONTRIBUTOR_SUBSCRIPTION
+from legalforecast.multiharness.auth_profiles import (
+    CONTRIBUTOR_SUBSCRIPTION,
+    LOCAL_CLI_SUBSCRIPTION_CATEGORY,
+)
 from legalforecast.multiharness.spec import ArtifactRecord, RunRequest, RunResult
 from legalforecast.multiharness.validation import validate_public_record
 
@@ -371,6 +374,18 @@ def _required_non_negative_int(record: Mapping[str, Any], field_name: str) -> in
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
         raise ValueError(f"{field_name} must be a non-negative integer")
     return value
+
+
+def subscription_cost_fields() -> dict[str, object]:
+    """Project a flat subscription without implying any per-call charge."""
+
+    return {
+        "auth_profile": CONTRIBUTOR_SUBSCRIPTION,
+        "auth_category": LOCAL_CLI_SUBSCRIPTION_CATEGORY,
+        "cost_basis": SUBSCRIPTION_COST_BASIS,
+        "cost_unknown_reason": SUBSCRIPTION_COST_REASON,
+        "estimated_cost": None,
+    }
 
 
 def _estimated_cost(record: Mapping[str, Any]) -> float | None:

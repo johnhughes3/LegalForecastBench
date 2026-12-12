@@ -1092,18 +1092,18 @@
         "cycle_id": "",
         "disposition_kind": "below-watch",
         "disposition_owner": "multiharness",
-        "fan_in": 1,
-        "fan_out": 8,
+        "fan_in": 2,
+        "fan_out": 12,
         "flags": [
           "relative-path"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "run",
-        "largest_symbol_lines": 201,
+        "largest_symbol_lines": 257,
         "layer": "application",
-        "line_count": 368,
-        "nonblank_line_count": 341,
-        "top_level_definition_count": 7
+        "line_count": 474,
+        "nonblank_line_count": 449,
+        "top_level_definition_count": 6
       },
       "legalforecast/multiharness/hermes_paid.py": {
         "cycle_id": "",
@@ -1121,6 +1121,23 @@
         "line_count": 294,
         "nonblank_line_count": 279,
         "top_level_definition_count": 2
+      },
+      "legalforecast/multiharness/hermes_runtime.py": {
+        "cycle_id": "",
+        "disposition_kind": "below-watch",
+        "disposition_owner": "multiharness",
+        "fan_in": 0,
+        "fan_out": 1,
+        "flags": [
+          "relative-path"
+        ],
+        "lane_owner": "multiharness",
+        "largest_symbol": "execute",
+        "largest_symbol_lines": 293,
+        "layer": "application",
+        "line_count": 415,
+        "nonblank_line_count": 382,
+        "top_level_definition_count": 6
       },
       "legalforecast/multiharness/identity.py": {
         "cycle_id": "",
@@ -1367,8 +1384,8 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 14,
-        "fan_out": 11,
+        "fan_in": 15,
+        "fan_out": 12,
         "flags": [
           "watch"
         ],
@@ -1376,9 +1393,9 @@
         "largest_symbol": "_release_receipt_evidence",
         "largest_symbol_lines": 102,
         "layer": "application",
-        "line_count": 974,
-        "nonblank_line_count": 869,
-        "top_level_definition_count": 39
+        "line_count": 986,
+        "nonblank_line_count": 883,
+        "top_level_definition_count": 38
       },
       "legalforecast/multiharness/release_scoring.py": {
         "cycle_id": "",
@@ -2392,8 +2409,8 @@
         "largest_symbol": "test_paid_wrapper_requires_durable_settlement",
         "largest_symbol_lines": 119,
         "layer": "test",
-        "line_count": 518,
-        "nonblank_line_count": 473,
+        "line_count": 524,
+        "nonblank_line_count": 479,
         "top_level_definition_count": 10
       },
       "tests/test_integrated_fixture_pipeline.py": {
@@ -2879,9 +2896,9 @@
         "largest_symbol": "test_release_prompt_runs_through_neutral_and_native_shared_receipt",
         "largest_symbol_lines": 276,
         "layer": "test",
-        "line_count": 1124,
-        "nonblank_line_count": 1054,
-        "top_level_definition_count": 17
+        "line_count": 1116,
+        "nonblank_line_count": 1041,
+        "top_level_definition_count": 18
       },
       "tests/test_multiharness_release_scoring.py": {
         "cycle_id": "",

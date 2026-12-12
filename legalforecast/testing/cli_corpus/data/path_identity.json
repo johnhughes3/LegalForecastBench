@@ -31,6 +31,7 @@
       "claude_agent_sdk._cli_version"
     ],
     "legalforecast/multiharness/hermes_runtime.py": [
+      "release_document_delivery",
       "run_agent",
       "tools.registry"
     ],
@@ -84,6 +85,7 @@
     "legalforecast/multiharness/contributor_boundary.py",
     "legalforecast/multiharness/hermes_agent.py",
     "legalforecast/multiharness/hermes_paid.py",
+    "legalforecast/multiharness/hermes_runtime.py",
     "legalforecast/multiharness/local_cli_runtime.py",
     "legalforecast/multiharness/native_cli_preflight.py",
     "legalforecast/multiharness/openai_responses.py",
