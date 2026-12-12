@@ -13,8 +13,9 @@ from legalforecast.multiharness.container_harness.model_gateway_protocol import 
     AnthropicModelGateway,
 )
 from legalforecast.multiharness.harvey_lab.core_bridge import run_lab_core
+from legalforecast.multiharness.harvey_lab.core_request import LabRoute
 from legalforecast.multiharness.harvey_lab.core_runtime import LabCoreError
-from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway, LabRoute
+from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
 
 from test_container_model_gateway_spend import (
     _FakeSpendController,

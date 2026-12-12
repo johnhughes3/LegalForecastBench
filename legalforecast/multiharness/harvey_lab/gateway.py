@@ -18,10 +18,10 @@ from legalforecast.multiharness.container_harness.model_gateway_protocol import 
 from legalforecast.multiharness.container_harness.model_gateway_server import (
     ModelGatewayHTTPServer,
 )
-from legalforecast.multiharness.harvey_lab.core_runtime import LabCoreError
+from legalforecast.multiharness.harvey_lab.core_request import LabCoreError, LabRoute
 
 if TYPE_CHECKING:
-    from legalforecast.multiharness.harvey_lab.core_bridge import LabCoreRequest
+    from legalforecast.multiharness.harvey_lab.core_request import LabCoreRequest
 
 
 class LabJournal(GatewaySpendController, Protocol):
@@ -30,14 +30,6 @@ class LabJournal(GatewaySpendController, Protocol):
     def settlement_totals(self) -> tuple[int, int]:
         """Return the count and microdollars durably settled for this run."""
         ...
-
-
-@dataclass(frozen=True, slots=True)
-class LabRoute:
-    """Only a loopback port and run capability cross into the SDK."""
-
-    port: int
-    token: str = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True)
