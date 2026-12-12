@@ -348,3 +348,57 @@ def test_same_run_cache_never_accepts_a_legacy_zip() -> None:
     legacy = _zip({"jev-summaries.json": _CASE.encode()})
     with pytest.raises(ValueError, match="unsealed"):
         envelope.open_archive(legacy, _REPO, run_id=123, allow_legacy=False)
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_downloaded_cells_restore_into_named_directories(
+    tmp_path: Path, count: int
+) -> None:
+    """The pinned download action flattens a single pattern match."""
+    downloads = tmp_path / "downloads"
+    destination = tmp_path / "opened"
+    expected: dict[str, bytes] = {}
+    for index in range(count):
+        slug = f"cell-{index}"
+        name = f"locked-run-state-future-{slug}-attempt-2"
+        state = json.dumps(
+            {
+                "provider": "future",
+                "cell_id_slug": slug,
+                "run_id": "123",
+                "run_attempt": 2,
+            }
+        ).encode()
+        expected[name] = state
+        payload = _zip({"state.json": state, "transcripts/one": _CASE.encode()})
+        root = downloads / name if count > 1 else downloads
+        root.mkdir(parents=True)
+        (root / envelope.MEMBER).write_bytes(envelope.seal(payload, name))
+    transfer.restore_cells(downloads, destination)
+    assert {
+        d.name: (d / "state.json").read_bytes() for d in destination.iterdir()
+    } == expected
+    for name in expected:
+        assert (destination / name / "transcripts/one").read_text() == _CASE
+
+
+@pytest.mark.parametrize("wrong", ["inputs", "locked-run-state-future-other-attempt-2"])
+def test_flat_download_requires_the_actual_cell_identity(
+    tmp_path: Path, wrong: str
+) -> None:
+    state = json.dumps(
+        {
+            "provider": "future",
+            "cell_id_slug": "cell",
+            "run_id": "123",
+            "run_attempt": 2,
+        }
+    ).encode()
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / envelope.MEMBER).write_bytes(
+        envelope.seal(_zip({"state.json": state}), wrong)
+    )
+    with pytest.raises(ValueError, match="identity"):
+        transfer.restore_cells(source, tmp_path / "opened")
+    assert not list((tmp_path / "opened").iterdir())

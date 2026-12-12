@@ -44,13 +44,17 @@ def stage() -> None:
         print(f"file={target}", file=output)
 
 
-def restore(source: Path, destination: Path, name: str) -> None:
-    """Require sealed bytes for same-run transfers, including failed job reruns."""
-    scope = keys.RunScope.current()
+def _single_member(source: Path) -> bytes:
     sealed = source / envelope.MEMBER
     if source.is_symlink() or list(source.iterdir()) != [sealed]:
         raise ValueError("expected one sealed artifact")
-    blob = read_single_link_file(sealed, label="transfer")
+    return read_single_link_file(sealed, label="transfer")
+
+
+def restore(source: Path, destination: Path, name: str) -> None:
+    """Require sealed bytes for same-run transfers, including failed job reruns."""
+    scope = keys.RunScope.current()
+    blob = _single_member(source)
     payload = envelope.unseal(blob, scope.repository, run_id=scope.run_id, name=name)
     extract_artifact(payload, destination)
 
@@ -58,7 +62,12 @@ def restore(source: Path, destination: Path, name: str) -> None:
 def restore_cells(source: Path, destination: Path) -> None:
     """Restore the per-artifact directories produced by a matrix download."""
     destination.mkdir(parents=True, exist_ok=False)
-    if source.exists():
+    if (source / envelope.MEMBER).exists():
+        # actions/download-artifact flattens a single pattern match even
+        # when merge-multiple is false. Keep the same layout for fan-in.
+        name, payload = envelope.open_single_cell(_single_member(source))
+        extract_artifact(payload, destination / name)
+    elif source.exists():
         for entry in source.iterdir():
             if not entry.name.startswith("locked-run-state-"):
                 raise ValueError("unexpected matrix artifact")
