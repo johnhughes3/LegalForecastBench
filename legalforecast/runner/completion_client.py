@@ -32,6 +32,10 @@ class GhCompletionClient(GhRecoveryClient):
                         "--repo",
                         repo,
                         "--exit-status",
+                        # Concurrent runs share GitHub's quota. Each refresh
+                        # reads the workflow and its potentially large job list.
+                        "--interval",
+                        "60",
                     ],
                     check=False,
                     stdout=sys.stderr,
