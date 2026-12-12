@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from legalforecast.multiharness.auth_profiles import (
+    CONTRIBUTOR_SUBSCRIPTION,
     FIXTURE_NONE,
     PUBLISHED_API_KEY,
 )
@@ -48,6 +49,7 @@ class TerminalReleaseOptions:
     gateway_image_digest: str | None = None
     harness: str = "claude-code-terminal"
     hermes_checkout: Path | None = None
+    hermes_config_dir: Path | None = None
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> TerminalReleaseOptions:
@@ -61,6 +63,7 @@ class TerminalReleaseOptions:
         profile = str(args.auth_profile)
         harness = str(getattr(args, "harness", "claude-code-terminal"))
         hermes_checkout_arg = getattr(args, "hermes_checkout", None)
+        hermes_config_dir_arg = getattr(args, "hermes_config_dir", None)
         if harness not in {
             "claude-code",
             "claude-code-terminal",
@@ -69,14 +72,18 @@ class TerminalReleaseOptions:
         }:
             raise ValueError("unsupported release harness")
         if harness == "hermes-agent":
-            if profile != PUBLISHED_API_KEY or hermes_checkout_arg is None:
+            if hermes_checkout_arg is None:
+                raise ValueError("Hermes release requires --hermes-checkout")
+            if profile not in {PUBLISHED_API_KEY, CONTRIBUTOR_SUBSCRIPTION}:
                 raise ValueError(
-                    "Hermes release requires published-api-key and --hermes-checkout"
+                    "Hermes release requires a supported explicit auth profile"
                 )
+            if profile == CONTRIBUTOR_SUBSCRIPTION and hermes_config_dir_arg is None:
+                raise ValueError("Hermes subscription requires --hermes-config-dir")
             if getattr(args, "gateway_image", None) is not None:
                 raise ValueError("Hermes uses the host gateway, not --gateway-image")
-        elif hermes_checkout_arg is not None:
-            raise ValueError("--hermes-checkout requires --harness hermes-agent")
+        elif hermes_checkout_arg is not None or hermes_config_dir_arg is not None:
+            raise ValueError("Hermes checkout/config requires --harness hermes-agent")
         amount = args.max_budget_usd
         approval = getattr(args, "approval_reference", None)
         fixture_base_url = getattr(args, "fixture_base_url", None)
@@ -96,6 +103,13 @@ class TerminalReleaseOptions:
             if model_registry_path_arg is not None
             else None
         )
+        model_key = str(args.model_key)
+        run_id = str(args.run_id)
+        case_id = getattr(args, "case_id", None)
+        if not model_key.strip() or not run_id.strip():
+            raise ValueError("model key and run ID must be non-empty")
+        if case_id is not None and not case_id.strip():
+            raise ValueError("--case-id must be non-empty")
         if profile == FIXTURE_NONE:
             if (
                 amount is not None
@@ -104,6 +118,7 @@ class TerminalReleaseOptions:
                 or model_registry_path is not None
                 or gateway_upstream_base_url is not None
                 or gateway_image_digest is not None
+                or hermes_config_dir_arg is not None
             ):
                 raise ValueError("fixture-none cannot carry paid-run authority")
             if not isinstance(fixture_base_url, str) or not fixture_base_url.strip():
@@ -121,6 +136,7 @@ class TerminalReleaseOptions:
                 fixture_base_url is not None
                 or fixture_egress_network is not None
                 or approval is not None
+                or hermes_config_dir_arg is not None
             ):
                 raise ValueError("published-api-key cannot use fixture routing")
             if (
@@ -160,15 +176,37 @@ class TerminalReleaseOptions:
                     "protected paid gateway is pinned to api.anthropic.com:443"
                 )
             gateway_upstream_base_url = MODEL_GATEWAY_PROTECTED_UPSTREAM_BASE_URL
+        elif profile == CONTRIBUTOR_SUBSCRIPTION:
+            if getattr(args, "labels_release", None) is not None:
+                raise ValueError(
+                    "use release-execute and score subscription runs separately"
+                )
+            provider, separator, model = model_key.partition(":")
+            if harness != "hermes-agent":
+                raise ValueError(
+                    "contributor-subscription is supported here only by Hermes"
+                )
+            if provider != "openai-codex" or not separator or not model:
+                raise ValueError("Hermes subscription requires openai-codex:<model>")
+            if case_id is None:
+                raise ValueError(
+                    "Hermes subscription release requires exactly one --case-id"
+                )
+            if (
+                amount is not None
+                or approval is not None
+                or fixture_base_url is not None
+                or fixture_egress_network is not None
+                or paid_config_path is not None
+                or model_registry_path is not None
+                or gateway_upstream_base_url is not None
+                or gateway_image_digest is not None
+            ):
+                raise ValueError(
+                    "contributor-subscription cannot carry paid or fixture routing"
+                )
         else:
             raise ValueError(f"unsupported auth profile: {profile}")
-        model_key = str(args.model_key)
-        run_id = str(args.run_id)
-        if not model_key.strip() or not run_id.strip():
-            raise ValueError("model key and run ID must be non-empty")
-        case_id = getattr(args, "case_id", None)
-        if case_id is not None and not case_id.strip():
-            raise ValueError("--case-id must be non-empty")
         timeout = int(args.timeout_seconds)
         if timeout <= 0:
             raise ValueError("--timeout-seconds must be positive")
@@ -200,6 +238,9 @@ class TerminalReleaseOptions:
             hermes_checkout=Path(hermes_checkout_arg)
             if hermes_checkout_arg is not None
             else None,
+            hermes_config_dir=Path(hermes_config_dir_arg)
+            if hermes_config_dir_arg is not None
+            else None,
         )
 
 
@@ -214,7 +255,7 @@ def add_terminal_release_parser(
 
     parser = commands.add_parser(
         "release-run",
-        help="Run Claude Code on a blinded release and score every selected unit.",
+        help="Run a harness on a blinded release and score selected units.",
         description=(
             "Execute one supported harness forecast per case with tools enabled, "
             "then score the complete selected unit set. The output is a local "
@@ -226,7 +267,7 @@ def add_terminal_release_parser(
 
     execute = commands.add_parser(
         "release-execute",
-        help="Execute Claude Code on a blinded release without loading labels.",
+        help="Run a harness on a blinded release without loading labels.",
         description=(
             "Execute one supported harness forecast per case and save the private run "
             "package. This command never accepts or reads labels."
@@ -267,7 +308,8 @@ def _add_release_execution_arguments(
         choices=("claude-code-terminal", "claude-code", "hermes-agent", "openclaw"),
         default="claude-code-terminal",
         help=(
-            "Release runtime; Hermes and OpenClaw require the protected gateway. "
+            "Release runtime; Hermes uses its protected gateway or explicit "
+            "contributor subscription. "
             "claude-code is an alias for claude-code-terminal."
         ),
     )
@@ -275,6 +317,14 @@ def _add_release_execution_arguments(
         "--hermes-checkout",
         type=Path,
         help="Clean pinned Hermes source with its locked Python 3.13 environment.",
+    )
+    parser.add_argument(
+        "--hermes-config-dir",
+        type=Path,
+        help=(
+            "Owner-private Hermes role root for contributor-subscription; it must "
+            "contain exactly one native openai-codex auth store."
+        ),
     )
 
     parser.add_argument(
@@ -310,15 +360,16 @@ def _add_release_execution_arguments(
     parser.add_argument(
         "--image",
         required=True,
-        help="Locally built Claude Code image pinned by its sha256 image ID.",
+        help="Local task image pinned by its sha256 image ID.",
     )
     parser.add_argument(
         "--auth-profile",
-        choices=(FIXTURE_NONE, PUBLISHED_API_KEY),
+        choices=(FIXTURE_NONE, PUBLISHED_API_KEY, CONTRIBUTOR_SUBSCRIPTION),
         default=FIXTURE_NONE,
         help=(
-            "Fixture uses no provider credential; API-key mode requires "
-            "spend authority."
+            "Fixture uses no provider credential; API-key mode requires spend "
+            "authority; Hermes contributor-subscription uses an explicit local "
+            "native OAuth role."
         ),
     )
     parser.add_argument(

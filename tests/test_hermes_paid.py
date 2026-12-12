@@ -188,7 +188,7 @@ def test_gateway_runtime_projection_has_no_provider_credential(
             "reasoning_config": {"effort": "high"},
         },
     )
-    config, invocation = bridge_runtime[0]
+    config, invocation, _profile = bridge_runtime[0]
     assert not any("API_KEY" in name for name in invocation["env"])
     assert "host-only-real-key-fixture" not in json.dumps(config)
     assert config["gateway"]["capability_token"] == "synthetic-capability"
@@ -329,7 +329,13 @@ def test_paid_wrapper_requires_durable_settlement(
 def test_prepare_refuses_contract_drift(admitted, tmp_path, change):
     req = paid_request(admitted)
     if change == "auth":
-        req = replace(req, sandbox_policy=request().sandbox_policy)
+        req = replace(
+            req,
+            sandbox_policy=replace(
+                req.sandbox_policy,
+                allowed_provider_env_vars=("OPENROUTER_API_KEY",),
+            ),
+        )
     elif change == "model":
         req = replace(req, model_key="anthropic:other")
     elif change == "task":

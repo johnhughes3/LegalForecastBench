@@ -4,8 +4,13 @@ import json
 import os
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
+from legalforecast.multiharness.auth_profiles import (
+    CONTRIBUTOR_SUBSCRIPTION,
+    FIXTURE_NONE,
+)
 from legalforecast.multiharness.codex_cli import CodexCliAdapter
 from legalforecast.multiharness.lfb_native import LfbNativeAdapter
 from legalforecast.multiharness.local_cli_contracts import (
@@ -49,7 +54,10 @@ from legalforecast.release.synthetic import issue_synthetic_release
 
 
 class RecordingExecutionService:
-    def __init__(self, transcript: FixtureTranscript) -> None:
+    def __init__(
+        self, transcript: FixtureTranscript, *, auth_profile: str = FIXTURE_NONE
+    ) -> None:
+        self.auth_profile = auth_profile
         self.transcript = transcript
         self.calls = 0
 
@@ -971,9 +979,7 @@ def test_release_harness_rejects_symlinked_and_hardlinked_inputs(
         store.entry_for(task)
 
 
-def test_native_release_allowlists_delegate_summary_and_artifacts(
-    tmp_path: Path,
-) -> None:
+def _native_release_inputs(tmp_path: Path) -> tuple[dict[str, Any], str]:
     release_root = tmp_path / "release"
     issue_synthetic_release(release_root)
     solver_root = tmp_path / "solver-inputs"
@@ -1010,11 +1016,25 @@ def test_native_release_allowlists_delegate_summary_and_artifacts(
         "solver_inputs": SolverInputStore.load(solver_root),
         "incomplete_run_policy": "fail_fast",
     }
-    delegate = MaliciousSummaryDelegate(
-        CodexCliAdapter(
-            execution_service=RecordingExecutionService(_codex_transcript(raw_output))
+    return request_config, raw_output
+
+
+@pytest.mark.parametrize("auth_profile", [FIXTURE_NONE, CONTRIBUTOR_SUBSCRIPTION])
+def test_native_release_allowlists_delegate_summary_and_artifacts(
+    tmp_path: Path,
+    auth_profile: str,
+) -> None:
+    request_config, raw_output = _native_release_inputs(tmp_path)
+
+    def adapter() -> CodexCliAdapter:
+        return CodexCliAdapter(
+            auth_profile=auth_profile,
+            execution_service=RecordingExecutionService(
+                _codex_transcript(raw_output), auth_profile=auth_profile
+            ),
         )
-    )
+
+    delegate = MaliciousSummaryDelegate(adapter())
     run = run_multi_harness(
         MultiHarnessRunConfig(
             **request_config,
@@ -1026,11 +1046,18 @@ def test_native_release_allowlists_delegate_summary_and_artifacts(
     assert "SENTINEL_DELEGATE_PROSE_a3c91" not in serialized
     assert all(not artifact.public for artifact in run.rows[0].result.artifacts)
 
-    hostile = PublicArtifactDelegate(
-        CodexCliAdapter(
-            execution_service=RecordingExecutionService(_codex_transcript(raw_output))
-        )
-    )
+    if auth_profile == CONTRIBUTOR_SUBSCRIPTION:
+        public = json.loads((tmp_path / "allowlisted/lfb/runs.jsonl").read_text())
+        for record in (run.rows[0].result.public_summary, public):
+            assert record["auth_profile"] == auth_profile
+            assert record["estimated_cost"] is None
+            assert record["cost_basis"] == "subscription_unallocable"
+            assert (
+                record["cost_unknown_reason"]
+                == "flat_subscription_has_no_per_call_allocation"
+            )
+
+    hostile = PublicArtifactDelegate(adapter())
     with pytest.raises(ValueError, match="private runtime artifacts"):
         run_multi_harness(
             MultiHarnessRunConfig(
@@ -1044,26 +1071,7 @@ def test_native_release_allowlists_delegate_summary_and_artifacts(
 def test_native_release_refuses_staged_prompt_tampering_after_delegate(
     tmp_path: Path,
 ) -> None:
-    release_root = tmp_path / "release"
-    issue_synthetic_release(release_root)
-    solver_root = tmp_path / "solver-inputs"
-    task_index = ReleaseLfbTaskLoader().load_forecast_release(
-        release_root / "forecast-release.json",
-        artifact_root=release_root,
-        solver_input_root=solver_root,
-    )
-    task = task_index.tasks[0]
-    raw_output = json.dumps(
-        {
-            "case_assessment": "private",
-            "predictions": [
-                {
-                    "unit_id": "unit-001",
-                    "probability_fully_dismissed": 0.25,
-                }
-            ],
-        }
-    )
+    request_config, raw_output = _native_release_inputs(tmp_path)
     delegate = PromptTamperingDelegate(
         CodexCliAdapter(
             execution_service=RecordingExecutionService(_codex_transcript(raw_output))
@@ -1073,25 +1081,9 @@ def test_native_release_refuses_staged_prompt_tampering_after_delegate(
     with pytest.raises(ValueError, match="staged prompt changed"):
         run_multi_harness(
             MultiHarnessRunConfig(
-                task_index=task_index,
+                **request_config,
                 adapters=(NativeReleaseAdapter(delegate),),
-                model_configs=(
-                    ModelConfig(
-                        model_key="codex:gpt-5.1",
-                        adapter_id="codex-cli-offline",
-                    ),
-                ),
-                sandbox_policy=sandbox_policy(
-                    policy_id="release-conformance",
-                    backend="docker",
-                    image="python:3.12-slim",
-                    mounts=(),
-                    timeout_seconds=30,
-                ),
                 output_dir=tmp_path / "tampered-staged-prompt",
-                selection=TaskSelection(task_ids=(task.task_id,)),
-                solver_inputs=SolverInputStore.load(solver_root),
-                incomplete_run_policy="fail_fast",
             )
         )
 

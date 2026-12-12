@@ -24,6 +24,7 @@ from legalforecast.evals.output_parser import (
 )
 from legalforecast.multiharness.adapters import HarnessAdapter, SolverInputAdapter
 from legalforecast.multiharness.artifacts import project_lfb_adapter_record
+from legalforecast.multiharness.auth_profiles import CONTRIBUTOR_SUBSCRIPTION
 from legalforecast.multiharness.solver_inputs import (
     SOLVER_INPUT_ENTRY_PATH,
     SolverInputEntry,
@@ -489,15 +490,28 @@ def _projection_from_evidence(
         "request_count": _summary_request_count(summary),
         "input_tokens": _optional_non_negative_summary_int(summary, "input_tokens"),
         "output_tokens": _optional_non_negative_summary_int(summary, "output_tokens"),
-        "estimated_cost": _optional_non_negative_summary_number(
-            summary, "estimated_cost"
-        ),
+        "estimated_cost": summary.get("estimated_cost", 0.0),
         "tool_call_logs": [
             {"tool_call_index": index + 1} for index in range(evidence.tool_call_count)
         ],
         "execution_backend": _summary_execution_backend(summary, evidence.track),
         "metadata": inspect_metadata,
     }
+    for field_name in ("cost_basis", "cost_unknown_reason", "auth_profile"):
+        if field_name in summary:
+            inspect[field_name] = summary[field_name]
+    if summary.get("auth_profile") == CONTRIBUTOR_SUBSCRIPTION:
+        for name in (
+            "cache_read_tokens",
+            "cache_write_tokens",
+            "requests_with_usage",
+            "reasoning_tokens",
+            "total_tokens",
+        ):
+            if name in summary:
+                inspect[name] = _non_negative_summary_int(summary, name)
+        if "reasoning_effort" in summary:
+            inspect["reasoning_effort"] = require_str(summary, "reasoning_effort")
     projected = project_lfb_adapter_record(
         inspect,
         request,
@@ -942,20 +956,18 @@ def _non_negative_summary_int(summary: Mapping[str, Any], name: str) -> int:
     return value
 
 
-def _optional_non_negative_summary_int(summary: Mapping[str, Any], name: str) -> int:
+def _optional_non_negative_summary_int(
+    summary: Mapping[str, Any], name: str
+) -> int | None:
+    if (
+        summary.get("auth_profile") == CONTRIBUTOR_SUBSCRIPTION
+        and summary.get(name) is None
+    ):
+        return None
     value = summary.get(name, 0)
     if type(value) is not int or value < 0:
         raise ReleaseHarnessError(f"result summary {name} must be non-negative")
     return value
-
-
-def _optional_non_negative_summary_number(
-    summary: Mapping[str, Any], name: str
-) -> float:
-    value = summary.get(name, 0.0)
-    if not isinstance(value, int | float) or isinstance(value, bool) or value < 0:
-        raise ReleaseHarnessError(f"result summary {name} must be non-negative")
-    return float(value)
 
 
 def _summary_request_count(summary: Mapping[str, Any]) -> int:

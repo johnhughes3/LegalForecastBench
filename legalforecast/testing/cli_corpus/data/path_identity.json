@@ -31,6 +31,7 @@
       "claude_agent_sdk._cli_version"
     ],
     "legalforecast/multiharness/hermes_runtime.py": [
+      "release_document_delivery",
       "run_agent",
       "tools.registry"
     ],
@@ -45,14 +46,6 @@
     ],
     "tests/hermes_anthropic_probe.py": [
       "httpx",
-      "requests",
-      "run_agent",
-      "tools.registry"
-    ],
-    "tests/hermes_upstream_probe.py": [
-      "httpx",
-      "openai.resources.chat.completions",
-      "openai.types.chat",
       "requests",
       "run_agent",
       "tools.registry"
@@ -92,6 +85,7 @@
     "legalforecast/multiharness/contributor_boundary.py",
     "legalforecast/multiharness/hermes_agent.py",
     "legalforecast/multiharness/hermes_paid.py",
+    "legalforecast/multiharness/hermes_runtime.py",
     "legalforecast/multiharness/local_cli_runtime.py",
     "legalforecast/multiharness/native_cli_preflight.py",
     "legalforecast/multiharness/openai_responses.py",
@@ -149,6 +143,7 @@
     "tests/test_harvey_lab_projection.py",
     "tests/test_harvey_review_sample.py",
     "tests/test_hermes_paid.py",
+    "tests/test_hermes_runtime.py",
     "tests/test_integrated_fixture_pipeline.py",
     "tests/test_jev_workflow.py",
     "tests/test_jev_workflow_failures.py",
@@ -174,7 +169,6 @@
     "tests/test_multiharness_external_adapters.py",
     "tests/test_multiharness_fake_claude_code.py",
     "tests/test_multiharness_harness_lane_packet.py",
-    "tests/test_multiharness_hermes_agent.py",
     "tests/test_multiharness_hostile_mcp_e2e.py",
     "tests/test_multiharness_hostile_native_e2e.py",
     "tests/test_multiharness_local_cli_fake_binary_e2e.py",

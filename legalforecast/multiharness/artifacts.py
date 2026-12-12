@@ -9,8 +9,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+from legalforecast.multiharness.auth_profiles import (
+    CONTRIBUTOR_SUBSCRIPTION,
+    LOCAL_CLI_SUBSCRIPTION_CATEGORY,
+)
 from legalforecast.multiharness.spec import ArtifactRecord, RunRequest, RunResult
 from legalforecast.multiharness.validation import validate_public_record
+
+SUBSCRIPTION_COST_BASIS = "subscription_unallocable"
+SUBSCRIPTION_COST_REASON = "flat_subscription_has_no_per_call_allocation"
 
 _REQUIRED_STRING_FIELDS = (
     "sample_id",
@@ -107,7 +114,7 @@ def _pin_inspect_fields(
         fallback="completion_tokens",
     )
     total_tokens = _total_tokens(record, input_tokens, output_tokens)
-    estimated_cost = _required_non_negative_float(record, "estimated_cost")
+    estimated_cost = _estimated_cost(record)
     tool_call_logs = _tool_call_logs(record)
 
     metadata = _metadata(record)
@@ -195,22 +202,26 @@ def _run_result_from_projected_record(
         "raw_output_sha256": _required_str(record, "raw_output_sha256"),
         "required_unit_ids": list(_required_str_sequence(record, "required_unit_ids")),
         "request_count": _required_non_negative_int(record, "request_count"),
-        "input_tokens": _required_non_negative_int(record, "input_tokens"),
-        "prompt_tokens": _required_non_negative_int(record, "prompt_tokens"),
-        "output_tokens": _required_non_negative_int(record, "output_tokens"),
-        "completion_tokens": _required_non_negative_int(
-            record,
-            "completion_tokens",
-        ),
-        "estimated_total_tokens": _required_non_negative_int(
-            record,
-            "estimated_total_tokens",
-        ),
-        "total_tokens": _required_non_negative_int(record, "total_tokens"),
-        "estimated_cost": _required_non_negative_float(record, "estimated_cost"),
+        # _pin_inspect_fields has already validated these counters. Preserve
+        # explicit unknowns when a subscription reported no metered usage.
+        **{
+            name: record[name]
+            for name in (
+                "input_tokens",
+                "prompt_tokens",
+                "output_tokens",
+                "completion_tokens",
+                "estimated_total_tokens",
+                "total_tokens",
+            )
+        },
+        "estimated_cost": _estimated_cost(record),
         "tool_call_count": len(_tool_call_logs(record)),
         "execution_backend": _required_str(record, "execution_backend"),
     }
+    for field_name in ("cost_basis", "cost_unknown_reason", "auth_profile"):
+        if record.get(field_name) is not None:
+            public_summary[field_name] = _required_str(record, field_name)
     if "latency_ms" in record:
         public_summary["latency_ms"] = _non_negative_number(
             record["latency_ms"],
@@ -283,7 +294,16 @@ def _result_id(request: RunRequest, record: Mapping[str, Any]) -> str:
     return ":".join(parts)
 
 
-def _token_count(record: Mapping[str, Any], *, primary: str, fallback: str) -> int:
+def _token_count(
+    record: Mapping[str, Any], *, primary: str, fallback: str
+) -> int | None:
+    if (
+        record.get("auth_profile") == CONTRIBUTOR_SUBSCRIPTION
+        and primary in record
+        and record[primary] is None
+        and record.get(fallback) is None
+    ):
+        return None
     if primary in record:
         return _required_non_negative_int(record, primary)
     return _required_non_negative_int(record, fallback)
@@ -291,9 +311,16 @@ def _token_count(record: Mapping[str, Any], *, primary: str, fallback: str) -> i
 
 def _total_tokens(
     record: Mapping[str, Any],
-    input_tokens: int,
-    output_tokens: int,
-) -> int:
+    input_tokens: int | None,
+    output_tokens: int | None,
+) -> int | None:
+    if input_tokens is None or output_tokens is None:
+        if any(
+            record.get(k) is not None
+            for k in ("total_tokens", "estimated_total_tokens")
+        ):
+            raise ValueError("total_tokens requires both input and output")
+        return None
     expected = input_tokens + output_tokens
     if "total_tokens" in record:
         total_tokens = _required_non_negative_int(record, "total_tokens")
@@ -349,8 +376,35 @@ def _required_non_negative_int(record: Mapping[str, Any], field_name: str) -> in
     return value
 
 
-def _required_non_negative_float(record: Mapping[str, Any], field_name: str) -> float:
-    return _non_negative_number(record.get(field_name), field_name)
+def subscription_cost_fields() -> dict[str, object]:
+    """Project a flat subscription without implying any per-call charge."""
+
+    return {
+        "auth_profile": CONTRIBUTOR_SUBSCRIPTION,
+        "auth_category": LOCAL_CLI_SUBSCRIPTION_CATEGORY,
+        "cost_basis": SUBSCRIPTION_COST_BASIS,
+        "cost_unknown_reason": SUBSCRIPTION_COST_REASON,
+        "estimated_cost": None,
+    }
+
+
+def _estimated_cost(record: Mapping[str, Any]) -> float | None:
+    """Allow null cost only for an explicitly unallocable subscription."""
+
+    if (
+        record.get("auth_profile") == CONTRIBUTOR_SUBSCRIPTION
+        or record.get("cost_basis") == SUBSCRIPTION_COST_BASIS
+    ):
+        if (
+            record.get("auth_profile") != CONTRIBUTOR_SUBSCRIPTION
+            or record.get("cost_basis") != SUBSCRIPTION_COST_BASIS
+            or record.get("cost_unknown_reason") != SUBSCRIPTION_COST_REASON
+            or "estimated_cost" not in record
+            or record["estimated_cost"] is not None
+        ):
+            raise ValueError("subscription cost must be explicitly unallocable")
+        return None
+    return _non_negative_number(record.get("estimated_cost"), "estimated_cost")
 
 
 def _non_negative_number(value: object, field_name: str) -> float:

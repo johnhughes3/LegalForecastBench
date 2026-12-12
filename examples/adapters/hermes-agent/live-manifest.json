@@ -6,7 +6,11 @@
     "-m",
     "legalforecast.multiharness.hermes_agent",
     "--hermes-checkout",
-    "hermes-agent"
+    "hermes-agent",
+    "--auth-profile",
+    "contributor-subscription",
+    "--hermes-config-dir",
+    "hermes-role"
   ],
   "display_name": "Pinned Hermes Agent Community Bridge",
   "schema_version": "legalforecast.multiharness.adapter_manifest.v1"

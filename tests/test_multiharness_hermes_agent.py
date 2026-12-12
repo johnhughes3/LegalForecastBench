@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import json
 import os
 import subprocess
@@ -11,9 +10,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from legalforecast.multiharness import hermes_agent, hermes_runtime
+from legalforecast.multiharness import hermes_agent, hermes_subscription
 from legalforecast.multiharness import runner as runner_module
-from legalforecast.multiharness.adapters import AdapterPreparation
+from legalforecast.multiharness.command_adapter import CommandAdapter
 from legalforecast.multiharness.release_harness import score_multiharness_release
 from legalforecast.multiharness.run_progress import ResumeRefusedError
 from legalforecast.multiharness.runner import (
@@ -25,8 +24,6 @@ from legalforecast.multiharness.sandbox import PROVIDER_EGRESS_HOST_ONLY
 from legalforecast.multiharness.selection import TaskSelection
 from legalforecast.multiharness.solver_inputs import SolverInputStore
 from legalforecast.multiharness.spec import (
-    TOOL_REQUEST_SCHEMA_VERSION,
-    TOOL_RESPONSE_SCHEMA_VERSION,
     AdapterManifest,
     CanonicalTask,
     RunRequest,
@@ -55,7 +52,7 @@ def request() -> RunRequest:
             display_name="Hermes",
             command=("hermes-adapter",),
         ),
-        model_key="openrouter:openai/test-model",
+        model_key="openai-codex:gpt-5.6-sol",
         sandbox_policy=SandboxPolicy(
             policy_id="test",
             backend="podman",
@@ -64,7 +61,7 @@ def request() -> RunRequest:
             timeout_seconds=60,
             memory_limit="512m",
             cpu_limit="1",
-            allowed_provider_env_vars=("OPENROUTER_API_KEY",),
+            allowed_provider_env_vars=(),
         ),
         request_sha256="sha256:" + "3" * 64,
     )
@@ -83,8 +80,36 @@ def forecast() -> dict[str, object]:
     }
 
 
+def subscription_config(tmp_path: Path) -> Path:
+    role = tmp_path / "hermes-role"
+    role.mkdir(mode=0o700)
+    auth = {
+        "version": 1,
+        "providers": {},
+        "updated_at": "2026-12-12T00:00:00+00:00",
+        "active_provider": "openai-codex",
+        "credential_pool": {
+            "openai-codex": [
+                {
+                    "access_token": "synthetic-access",
+                    "refresh_token": "synthetic-refresh",
+                    "last_refresh": "2026-12-12T00:00:00+00:00",
+                    "source": "manual:device_code",
+                    "auth_type": "oauth",
+                    "base_url": "https://chatgpt.com/backend-api/codex",
+                }
+            ]
+        },
+    }
+    auth_path = role / "auth.json"
+    auth_path.write_text(json.dumps(auth), encoding="utf-8")
+    auth_path.chmod(0o600)
+    return role
+
+
 @pytest.fixture
-def runtime(monkeypatch: pytest.MonkeyPatch):
+def runtime(monkeypatch: pytest.MonkeyPatch, request):
+    reported = getattr(request, "param", True)
     invocations = []
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-provider-secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-inherit")
@@ -95,7 +120,15 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
 
     def invoke(argv, **kwargs):
         config = json.loads(Path(argv[-2]).read_text())
-        invocations.append((config, kwargs))
+        invocations.append(
+            (
+                config,
+                kwargs,
+                json.loads(
+                    (Path(kwargs["env"]["HERMES_HOME"]) / "config.yaml").read_text()
+                ),
+            )
+        )
         normalized = forecast()
         normalized["predictions"] = [
             {"unit_id": unit, "probability_fully_dismissed": 0.7}
@@ -105,11 +138,31 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
             "result": {
                 "completed": True,
                 "final_response": json.dumps(normalized),
-                "served_model": None,
+                "served_model": "hermes-served",
             },
             "model": config["model"],
+            "served_model": "hermes-served",
+            "provider": "openai-codex",
+            "reasoning_effort": "high",
+            "auth_profile": config["auth_profile"],
             "session_id": config["session_id"],
-            "tool_call_count": 1,
+            "tool_call_count": 3 if config["require_release_documents"] else 1,
+            "document_tool_call_count": 2 if config["require_release_documents"] else 0,
+            "documents_delivery_complete": config["require_release_documents"],
+            "usage": {
+                "provider_request_count": 1,
+                "requests_with_usage": int(reported),
+                **(
+                    {
+                        "input_tokens": 12,
+                        "cache_read_tokens": 4,
+                        "output_tokens": 7,
+                        "total_tokens": 19,
+                    }
+                    if reported
+                    else {}
+                ),
+            },
             "hermes_version": hermes_agent.HERMES_VERSION,
             "python_version": "3.13.15",
         }
@@ -121,11 +174,30 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_real_adapter_normalizes_forecast_and_isolates_each_attempt(tmp_path, runtime):
-    first = hermes_agent.run(request(), tmp_path, tmp_path)
-    second = hermes_agent.run(request(), tmp_path, tmp_path)
+    role = subscription_config(tmp_path)
+    first = hermes_agent.run(
+        request(),
+        tmp_path,
+        tmp_path,
+        auth_profile="contributor-subscription",
+        hermes_config_dir=role,
+    )
+    second = hermes_agent.run(
+        request(),
+        tmp_path,
+        tmp_path,
+        auth_profile="contributor-subscription",
+        hermes_config_dir=role,
+    )
     assert first.status == second.status == "succeeded"
     assert first.public_summary["hermes_commit"] == hermes_agent.HERMES_COMMIT
     assert first.public_summary["tool_call_count"] == 1
+    assert first.public_summary["requested_model"] == "gpt-5.6-sol"
+    assert first.public_summary["served_model"] == "hermes-served"
+    assert first.public_summary["provider_request_count"] == 1
+    assert first.public_summary["reasoning_effort"] == "high"
+    assert first.public_summary["estimated_cost"] is None
+    assert first.public_summary["cost_basis"] == "subscription_unallocable"
     assert (
         first.public_summary["session_sha256"]
         != second.public_summary["session_sha256"]
@@ -134,14 +206,17 @@ def test_real_adapter_normalizes_forecast_and_isolates_each_attempt(tmp_path, ru
     assert "PRIVATE" not in json.dumps(first.to_record())
     assert "test-provider-secret" not in json.dumps(first.to_record())
     assert runtime[0][0]["working_directory"] != runtime[1][0]["working_directory"]
+    assert runtime[0][1]["timeout"] == 50
+    assert runtime[0][0]["run_budget_seconds"] == 45
     environment = runtime[0][1]["env"]
-    assert environment["OPENROUTER_API_KEY"] == "test-provider-secret"
+    assert "OPENROUTER_API_KEY" not in environment
     assert "ANTHROPIC_API_KEY" not in environment
-    assert environment["HERMES_HOME"].startswith(str(tmp_path))
+    assert environment["HERMES_HOME"].startswith(str(role / "profiles"))
     assert environment["HERMES_SAFE_MODE"] == "1"
-    profile = json.loads((Path(environment["HERMES_HOME"]) / "config.yaml").read_text())
+    profile = runtime[0][2]
     assert profile["memory"] == {"memory_enabled": False, "user_profile_enabled": False}
     assert profile["mcp_servers"] == {}
+    assert not any((role / "profiles").iterdir())
 
 
 @pytest.mark.parametrize(
@@ -189,7 +264,13 @@ def test_wrong_provenance_and_malformed_outputs_fail(
 
     monkeypatch.setattr(hermes_agent.subprocess, "run", altered)
     with pytest.raises(hermes_agent.HermesAdapterError):
-        hermes_agent.run(request(), tmp_path, tmp_path)
+        hermes_agent.run(
+            request(),
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
 
 
 def test_provider_grants_fail_before_runtime(tmp_path, runtime):
@@ -201,8 +282,16 @@ def test_provider_grants_fail_before_runtime(tmp_path, runtime):
             allowed_provider_env_vars=("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"),
         ),
     )
-    with pytest.raises(hermes_agent.HermesAdapterError, match="only OPENROUTER"):
-        hermes_agent.run(unsafe, tmp_path, tmp_path)
+    with pytest.raises(
+        hermes_agent.HermesAdapterError, match="cannot receive provider"
+    ):
+        hermes_agent.run(
+            unsafe,
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
     assert runtime == []
 
 
@@ -215,6 +304,10 @@ def test_public_command_adapter_entrypoint(tmp_path, runtime):
             [
                 "--hermes-checkout",
                 str(tmp_path),
+                "--auth-profile",
+                "contributor-subscription",
+                "--hermes-config-dir",
+                str(subscription_config(tmp_path)),
                 "run-with-tools",
                 "--request",
                 str(request_path),
@@ -240,32 +333,46 @@ def test_workspace_symlinks_fail_before_runtime(tmp_path, runtime):
     outside.mkdir()
     (tmp_path / "private-logs").symlink_to(outside, target_is_directory=True)
     with pytest.raises(OSError):
-        hermes_agent.run(request(), tmp_path, tmp_path)
+        hermes_agent.run(
+            request(),
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
     assert runtime == []
     assert list(outside.iterdir()) == []
 
 
+@pytest.mark.parametrize("runtime", [True, False], indirect=True)
 def test_release_runner_scores_and_resumes_hermes_evidence(
     tmp_path, runtime, monkeypatch
 ):
-    # Runtime and container receipts are fixtures here; real Hermes tool dispatch
-    # is independently exercised by the pinned-source tests below.
-    class Adapter:
-        manifest = request().adapter
+    # The real subscription adapter owns the public manifest. Only the
+    # private child launch and container are substituted for this test.
+    role = subscription_config(tmp_path)
+    monkeypatch.setattr(
+        hermes_subscription, "validate_checkout", hermes_agent.validate_checkout
+    )
+    adapter = hermes_subscription.build_hermes_subscription_adapter(
+        checkout=tmp_path,
+        hermes_config_dir=role,
+        model_key=request().model_key,
+        timeout_seconds=60,
+    )
 
-        def capabilities(self, workspace):
-            return hermes_agent.capabilities()
+    def run_child(self, req, workspace, tools):
+        assert str(role) in self.manifest.command
+        assert str(tmp_path) not in json.dumps(req.to_record())
+        return hermes_agent.run(
+            req,
+            workspace,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=role,
+        )
 
-        def prepare(self, req, workspace):
-            return AdapterPreparation(
-                self.manifest, self.capabilities(workspace), workspace
-            )
-
-        def run(self, req, workspace):
-            raise AssertionError("must use host tools")
-
-        def run_with_tools(self, req, workspace, tools):
-            return hermes_agent.run(req, workspace, tmp_path)
+    monkeypatch.setattr(CommandAdapter, "run_with_tools", run_child)
 
     receipt_digest = "sha256:" + "c" * 64
 
@@ -295,7 +402,7 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     )
     config = MultiHarnessRunConfig(
         task_index=index,
-        adapters=(Adapter(),),
+        adapters=(adapter,),
         model_configs=(
             ModelConfig(model_key=request().model_key, adapter_id="hermes-agent"),
         ),
@@ -317,6 +424,27 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     assert score["failed_unit_count"] == 0
     assert score["micro_brier"] == pytest.approx(0.7**2)
     assert row.lfb_record["parser_output"]["is_valid"] is True
+    assert row.result.public_summary["estimated_cost"] is None
+    assert row.result.public_summary["cost_basis"] == "subscription_unallocable"
+    assert row.lfb_record["estimated_cost"] is None
+    assert row.lfb_record["reasoning_effort"] == "high"
+    assert row.result.public_summary["documents_delivery_complete"] is True
+    assert row.lfb_record["requests_with_usage"] == int(
+        "input_tokens" in row.result.public_summary
+    )
+    if "input_tokens" in row.result.public_summary:
+        assert row.lfb_record["input_tokens"] == 12
+        assert row.lfb_record["cache_read_tokens"] == 4
+        assert row.lfb_record["output_tokens"] == 7
+        assert (
+            row.lfb_record["total_tokens"]
+            == row.result.public_summary["total_tokens"]
+            == 19
+        )
+    else:
+        assert row.lfb_record["input_tokens"] is None
+        assert row.lfb_record["output_tokens"] is None
+        assert row.lfb_record["total_tokens"] is None
     assert len(runtime) == 1
     artifacts = {artifact.artifact_id: artifact for artifact in row.result.artifacts}
     output = artifacts["release-forecast-output-private"]
@@ -339,161 +467,3 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     with pytest.raises(ResumeRefusedError):
         run_multi_harness(replace(config, resume=True))
     assert len(runtime) == 1
-
-
-@pytest.mark.skipif(
-    not os.environ.get("LEGALFORECAST_HERMES_CHECKOUT"),
-    reason="set LEGALFORECAST_HERMES_CHECKOUT to installed pinned source",
-)
-@pytest.mark.parametrize("mode", ["sequential", "batched"])
-def test_pinned_upstream_managed_conversation_with_sdk_fixtures(tmp_path, mode):
-    checkout = Path(os.environ["LEGALFORECAST_HERMES_CHECKOUT"])
-    interpreter = hermes_agent.validate_checkout(checkout)
-    subprocess.run(
-        [
-            str(interpreter),
-            str(Path(__file__).with_name("hermes_upstream_probe.py")),
-            str(checkout),
-            str(Path(hermes_runtime.__file__)),
-            str(tmp_path),
-            mode,
-        ],
-        check=True,
-        timeout=60,
-    )
-
-
-class Registry:
-    def register(self, **kwargs):
-        self.registration = kwargs
-
-
-@pytest.mark.parametrize(
-    "wrong_response,extra_tool", [(False, False), (True, False), (False, True)]
-)
-def test_managed_runtime_tool_callback_uses_host_protocol(
-    monkeypatch, wrong_response, extra_tool
-):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "provider-secret")
-    registry = Registry()
-    output = io.StringIO()
-    options = {}
-    closed = []
-
-    class Agent:
-        model = "test-model"
-
-        def __init__(self, **kwargs):
-            options.update(kwargs)
-            self.tools = [{"function": {"name": "read_canonical_task"}}]
-            if extra_tool:
-                self.tools.append({"function": {"name": "terminal"}})
-
-        def run_conversation(self, prompt):
-            assert "read_canonical_task" in prompt
-            text = registry.registration["handler"]({})
-            assert json.loads(text)["text"] == "PRIVATE canonical task"
-            return {"completed": True, "final_response": json.dumps(forecast())}
-
-        def close(self):
-            closed.append(True)
-
-    incoming = io.StringIO(
-        json.dumps(
-            {
-                "schema_version": "legalforecast.multiharness.tool_response.v1",
-                "request_id": "wrong" if wrong_response else "case:hermes-tool:1",
-                "status": "succeeded",
-                "output": {"text": "PRIVATE canonical task"},
-            }
-        )
-        + "\n"
-    )
-    config = {
-        "request_id": "case",
-        "model": "test-model",
-        "session_id": "fresh",
-        "required_unit_ids": ["count_i"],
-        "working_directory": "/private",
-        "solver_input_path": "solver-input/prompt.txt",
-        "tool_request_schema": TOOL_REQUEST_SCHEMA_VERSION,
-        "tool_response_schema": TOOL_RESPONSE_SCHEMA_VERSION,
-    }
-    if wrong_response or extra_tool:
-        with pytest.raises(ValueError):
-            hermes_runtime.execute(config, Agent, registry, incoming, output)
-    else:
-        result = hermes_runtime.execute(config, Agent, registry, incoming, output)
-        assert result["tool_call_count"] == 1
-        message = json.loads(output.getvalue())
-        assert message["operation"] == "read_text"
-        assert message["input_paths"] == ["solver-input/prompt.txt"]
-        assert "provider-secret" not in output.getvalue()
-        assert options["enabled_toolsets"] == ["legalforecast"]
-        assert options["skip_memory"] is options["skip_context_files"] is True
-        assert options["max_iterations"] == 200
-    assert closed == [True]
-
-
-@pytest.mark.parametrize("consume_all", [True, False])
-def test_large_canonical_task_requires_every_bounded_chunk(monkeypatch, consume_all):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "offline-test")
-    registry = Registry()
-    # Keep the fixture within the existing one-MiB host protocol limit while
-    # still exceeding Hermes' per-result and per-turn thresholds.
-    original = "start " + '"' * 210000 + " end"
-    incoming = io.StringIO(
-        json.dumps(
-            {
-                "schema_version": "legalforecast.multiharness.tool_response.v1",
-                "request_id": "case:hermes-tool:1",
-                "status": "succeeded",
-                "output": {"text": original},
-            }
-        )
-        + "\n"
-    )
-    outgoing = io.StringIO()
-    chunks = []
-
-    class Agent:
-        model = "test"
-
-        def __init__(self, **kwargs):
-            self.tools = [{"function": {"name": "read_canonical_task"}}]
-            self.start_turn = kwargs["step_callback"]
-
-        def run_conversation(self, _prompt):
-            offset = 0
-            while True:
-                self.start_turn()
-                encoded = registry.registration["handler"]({"offset": offset})
-                assert len(encoded) <= 7500
-                chunk = json.loads(encoded)
-                chunks.append(chunk["text"])
-                offset = chunk["next_offset"]
-                if chunk["complete"] or not consume_all:
-                    break
-            return {"completed": True, "final_response": json.dumps(forecast())}
-
-        def close(self):
-            pass
-
-    config = {
-        "request_id": "case",
-        "model": "test",
-        "session_id": "fresh",
-        "required_unit_ids": ["count_i"],
-        "working_directory": "/private",
-        "solver_input_path": "prompt.txt",
-        "tool_request_schema": TOOL_REQUEST_SCHEMA_VERSION,
-        "tool_response_schema": TOOL_RESPONSE_SCHEMA_VERSION,
-    }
-    if consume_all:
-        result = hermes_runtime.execute(config, Agent, registry, incoming, outgoing)
-        assert result["tool_call_count"] == 1
-        assert "".join(chunks) == original
-        assert outgoing.getvalue().count("\n") == 1
-    else:
-        with pytest.raises(ValueError, match="complete canonical task"):
-            hermes_runtime.execute(config, Agent, registry, incoming, outgoing)
