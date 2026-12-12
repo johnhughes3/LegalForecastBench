@@ -208,6 +208,8 @@ def test_nonstreaming_response_is_forwarded_byte_for_byte_and_hides_capability(
     assert json.loads(transport.requests[0][0])["service_tier"] == "default"
     assert transport.requests[0][1]["authorization"] == "Bearer upstream-only"
     assert "run-capability" not in transport.requests[0][1]["authorization"]
+    assert gateway.policy.upstream_api_key not in repr(gateway.policy)
+    assert gateway.policy.capability_token not in repr(gateway.policy)
 
 
 def test_streaming_response_preserves_exact_sse_and_settles_cache_usage(

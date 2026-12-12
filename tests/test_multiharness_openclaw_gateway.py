@@ -30,6 +30,7 @@ def test_gateway_config_uses_native_anthropic_and_only_run_capability() -> None:
     assert provider["api"] == "anthropic-messages"
     assert provider["baseUrl"] == "http://lfb-model-gateway:8080"
     assert provider["apiKey"] == "run-capability"
+    assert gateway.capability not in repr(gateway)
     assert provider["models"][0]["maxTokens"] == 2048
     assert config["agents"]["defaults"]["model"] == {
         "primary": "anthropic/claude-opus-5-5",

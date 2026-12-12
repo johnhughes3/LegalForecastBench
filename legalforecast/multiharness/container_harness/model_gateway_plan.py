@@ -10,7 +10,7 @@ package so the Claude image remains provider-free.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
 from typing import Protocol
@@ -107,8 +107,8 @@ class ModelGatewayRequest:
 
     upstream_base_url: str
     model_key: str
-    run_capability: str
-    upstream_api_key: str | None = None
+    run_capability: str = field(repr=False)
+    upstream_api_key: str | None = field(default=None, repr=False)
     paid_config_path: Path | None = None
     model_registry_path: Path | None = None
     request_id: str | None = None

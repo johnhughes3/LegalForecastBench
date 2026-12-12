@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
@@ -84,8 +84,8 @@ _HOP_BY_HOP_HEADERS: Final[frozenset[str]] = frozenset(
 class ResponsesGatewayPolicy:
     """Immutable limits and identities for one native Responses run."""
 
-    upstream_api_key: str
-    capability_token: str
+    upstream_api_key: str = field(repr=False)
+    capability_token: str = field(repr=False)
     run_request_id: str
     allowed_model_keys: frozenset[str]
     allowed_ingress_hosts: frozenset[str]
