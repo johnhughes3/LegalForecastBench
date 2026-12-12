@@ -52,6 +52,33 @@ def _terminal(
     return run
 
 
+def _recovery_cap(result: Mapping[str, object], plan: RecoveryPlan) -> int:
+    """Allow a transferred ceiling only on its original protected spend ledger."""
+    frozen = plan.frozen_identity
+    cap = result.get("cap_microusd")
+    if type(cap) is not int or cap <= 0:
+        raise RecoveryError("protected recovery cap is invalid")
+    if cap == frozen.ceiling_microusd:
+        return cap
+
+    # A later recovery can have a different source workflow ID. The run
+    # identity and original transfer stay on the same ledger across retries.
+    reference = result.get("cap_amendment_reference")
+    transfer = re.fullmatch(
+        r"transfer:[1-9][0-9]*:[1-9][0-9]*:([1-9][0-9]*):([1-9][0-9]*):([1-9][0-9]*)",
+        reference if isinstance(reference, str) else "",
+    )
+    if (
+        not transfer
+        or result.get("run_identity_sha256") != frozen.run_identity_sha256
+        or result.get("cap_amendment_owner_reference")
+        != f"recover-run-{transfer[1]}-attempt-{transfer[2]}"
+        or str(cap - frozen.ceiling_microusd) != transfer[3]
+    ):
+        raise RecoveryError("protected recovery lacks a matching budget transfer")
+    return cap
+
+
 def _protected_child(
     client: CompletionClient,
     repo: str,
@@ -75,17 +102,14 @@ def _protected_child(
         result.get("source_run_id") != plan.source_run_id
         or result.get("source_run_attempt") != plan.source_run_attempt
         or result.get("dispatch_safe") is not True
-        or result.get("cap_microusd") != plan.frozen_identity.ceiling_microusd
         or result.get("blocked_reasons") != []
     ):
         raise RecoveryError(
             "protected recovery is blocked or differs from original budget identity"
         )
+    cap = _recovery_cap(result, plan)
     projected = result.get("projected_committed_microusd")
-    if (
-        type(projected) is not int
-        or not 0 <= projected <= plan.frozen_identity.ceiling_microusd
-    ):
+    if type(projected) is not int or not 0 <= projected <= cap:
         raise RecoveryError(
             "protected recovery budget remains uncertain or exceeds cap"
         )

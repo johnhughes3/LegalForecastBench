@@ -73,6 +73,7 @@ jobs:
         shell: bash
         env:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          TRANSFER_FROM_RUN_ID: ${{ inputs.transfer_from_run_id }}
           LFB_RESULTS_BUCKET: ${{ vars.LFB_RESULTS_BUCKET }}
         run: |
           set -euo pipefail
@@ -81,6 +82,13 @@ jobs:
             --repository "${GITHUB_REPOSITORY}" --run-id "${SOURCE_RUN_ID}" \
             --bucket "${LFB_RESULTS_BUCKET}" --recovery-cache \
             --destination /tmp/lfb-recovery-archive
+          if [[ -n "${TRANSFER_FROM_RUN_ID}" ]]; then
+            [[ "${TRANSFER_FROM_RUN_ID}" =~ ^[1-9][0-9]*$ ]] || exit 1
+            uv run python -m legalforecast.artifact_restore \
+              --repository "${GITHUB_REPOSITORY}" --run-id "${TRANSFER_FROM_RUN_ID}" \
+              --bucket "${LFB_RESULTS_BUCKET}" --recovery-cache \
+              --destination /tmp/lfb-recovery-archive/donor
+          fi
       - name: Pass restored bytes to the recovery job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:

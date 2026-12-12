@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Literal, cast
@@ -212,6 +213,9 @@ class ProtectedRecoveryPlan:
     source_run_attempt: int
     authority_identity_sha256: str
     authority_key: str
+    run_identity_sha256: str
+    cap_amendment_reference: str | None
+    cap_amendment_owner_reference: str | None
     cap_microusd: int
     committed_microusd: int
     projected_committed_microusd: int
@@ -527,6 +531,11 @@ def build_protected_recovery_plan(
         source_run_attempt=run.source_run_attempt,
         authority_identity_sha256=run.authority_identity_sha256,
         authority_key=run.authority_key,
+        run_identity_sha256=run.run_identity_sha256,
+        cap_amendment_reference=_optional_text(ledger, "cap_amendment_reference"),
+        cap_amendment_owner_reference=_optional_text(
+            ledger, "cap_amendment_owner_reference"
+        ),
         cap_microusd=cap,
         committed_microusd=committed,
         projected_committed_microusd=projected,
@@ -596,6 +605,13 @@ def apply_protected_recovery(
                 f"{run.source_run_id}:{run.source_run_attempt}:{transfer.amount_microusd}"
             ),
             funded_by=_spend_authority(donor, runner, *policy),
+        )
+        # A later reservation failure must not hide a committed transfer.
+        print(
+            f"budget_transfer_committed from_run={donor.source_run_id} "
+            f"to_run={run.source_run_id} amount_microusd={transfer.amount_microusd}",
+            file=sys.stderr,
+            flush=True,
         )
         # Re-read the effective cap before reserving retries on the original identity.
         return apply_protected_recovery(

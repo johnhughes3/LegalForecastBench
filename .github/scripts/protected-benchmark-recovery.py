@@ -133,12 +133,13 @@ def _budget_transfer(
         return None
     if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (source_id, amount)):
         raise SystemExit("transfer requires a positive completed run ID and amount")
-    # The protected archive cache belongs to the recipient. Read the completed
-    # donor through GitHub once and reuse the same verified identity on apply.
+    # Each protected cache is bound to one run. Keep the donor separate and
+    # reuse its verified identity on apply.
     path = workspace / "transfer-source.json"
     if not execute:
         client = GhRecoveryClient()
-        client.archive_dir = None
+        if client.archive_dir is not None:
+            client.archive_dir = client.archive_dir / "donor"
         plan = build_recovery_plan(
             client,
             repo=_text(metadata["repo"], "repository"),
@@ -152,8 +153,7 @@ def _budget_transfer(
             or plan.incomplete_cells
             or plan.identity_source_attempt != plan.source_run_attempt
             or plan.blocked_reasons != (NO_INCOMPLETE_CELLS,)
-            or plan.completed_cells
-            != metadata["source"]["census"]["declared_state_count"]
+            or plan.completed_cells != plan.census.declared_state_count
             or plan.frozen_identity.manifest_uri != frozen["manifest_uri"]
             or plan.frozen_identity.forecast_release_uri
             != frozen["forecast_release_uri"]
