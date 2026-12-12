@@ -2408,8 +2408,8 @@
         "largest_symbol": "test_run_community_subscription_cli_seals_then_judges_with_null_cost",
         "largest_symbol_lines": 65,
         "layer": "test",
-        "line_count": 573,
-        "nonblank_line_count": 523,
+        "line_count": 586,
+        "nonblank_line_count": 534,
         "top_level_definition_count": 14
       },
       "tests/test_hermes_paid.py": {

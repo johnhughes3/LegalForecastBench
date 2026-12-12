@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import socket
@@ -85,6 +86,60 @@ def test_no_auth_probe_before_digest_check(
     with pytest.raises(LocalCliIdentityError, match="digest"):
         openclaw_claude.resolve_login(tmp_path, str(tmp_path))
     assert not (tmp_path / "marker").exists()
+
+
+@pytest.mark.parametrize("replace_during_status", [False, True])
+def test_login_and_launch_use_the_same_pinned_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, replace_during_status: bool
+) -> None:
+    from legalforecast.multiharness import native_cli_subscription
+    from legalforecast.multiharness.local_cli_identity import LocalCliIdentityError
+
+    role = tmp_path / "role"
+    role.mkdir(mode=0o700)
+    grant = role / ".credentials.json"
+    grant.write_bytes(b"dummy")
+    grant.chmod(0o600)
+    binary = tmp_path / "bin" / "claude"
+    binary.parent.mkdir()
+    binary.write_bytes(b"pinned")
+    binary.chmod(0o700)
+    pin = replace(
+        openclaw_claude.CLAUDE, sha256=hashlib.sha256(binary.read_bytes()).hexdigest()
+    )
+    monkeypatch.setattr(openclaw_claude, "CLAUDE", pin)
+    # The digest resolver skips empty PATH components. A separate shutil.which
+    # lookup would pick the current directory's unverified command instead.
+    shadow = tmp_path / "claude"
+    shadow.write_bytes(b"unverified")
+    shadow.chmod(0o700)
+    monkeypatch.chdir(tmp_path)
+    search_path = f":{binary.parent}"
+    monkeypatch.setattr(
+        native_cli_subscription,
+        "wrap_argv_for_contributor_boundary",
+        lambda argv, **kwargs: (argv, {}),
+    )
+
+    def status(
+        argv: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert argv == (str(binary), "auth", "status", "--json")
+        if replace_during_status:
+            binary.write_bytes(b"changed")
+        return subprocess.CompletedProcess(
+            argv,
+            0,
+            b'{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"max"}',
+            b"",
+        )
+
+    monkeypatch.setattr(subprocess, "run", status)
+    if replace_during_status:
+        with pytest.raises(LocalCliIdentityError, match="digest"):
+            openclaw_claude.resolve_login(role, search_path)
+    else:
+        assert openclaw_claude.resolve_login(role, search_path) == str(binary)
 
 
 def _turn(**fields: object) -> dict[str, Any]:

@@ -203,7 +203,7 @@ def build_community_subscription_runtime(
         executable_pin=solver_pin,
     )
     judge_presence = NativeCliSubscriptionPresence(
-        "claude", config_root=judge_config, role="judge"
+        "claude", config_root=judge_config, role="judge", executable_pin=judge_pin
     )
     solver_read_paths = (request.projection_root,)
     solver_service = contained_execution_service(

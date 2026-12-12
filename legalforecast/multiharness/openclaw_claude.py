@@ -6,10 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from legalforecast.multiharness.local_cli_identity import (
-    ExecutableIdentityPin,
-    verify_executable_digest,
-)
+from legalforecast.multiharness.local_cli_identity import ExecutableIdentityPin
 from legalforecast.multiharness.native_cli_subscription import (
     NativeCliSubscriptionPresence,
 )
@@ -28,12 +25,9 @@ CLAUDE = ExecutableIdentityPin(
 def resolve_login(root: Path, search_path: str) -> str:
     """Bind native status and execution to the same exact Claude executable."""
 
-    cli = verify_executable_digest(CLAUDE, ("claude",), search_path=search_path)
-    command = cli.resolved_argv[0]
-    NativeCliSubscriptionPresence("claude", config_root=root, role="solver").prove(
-        {"PATH": search_path}
-    )
-    verify_executable_digest(CLAUDE, (command,), search_path=search_path)
+    command, _ = NativeCliSubscriptionPresence(
+        "claude", config_root=root, role="solver", executable_pin=CLAUDE
+    ).prove_command(search_path=search_path)
     return command
 
 

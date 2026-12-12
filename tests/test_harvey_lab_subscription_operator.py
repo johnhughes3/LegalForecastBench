@@ -101,6 +101,19 @@ def test_runtime_uses_distinct_subscription_services_and_blinds_private_root(
     assert "--allowedTools" in solver_service.executable_pin.required_flags
     assert "--settings" in solver_service.executable_pin.required_flags
 
+    # Both roles check the immutable identity before granting access to a login.
+    from legalforecast.multiharness.auth_profiles import AuthProfileError
+
+    request.evaluator_bin_dir.mkdir(exist_ok=True)
+    changed = request.evaluator_bin_dir / "claude"
+    changed.write_bytes(b"unrecognized executable")
+    changed.chmod(0o700)
+    for service in (solver_service, runtime.judge_service):
+        presence = service.subscription_presence
+        assert presence is not None
+        with pytest.raises(AuthProfileError, match="identity"):
+            presence.prove({"PATH": str(request.evaluator_bin_dir)})
+
 
 @pytest.mark.parametrize(
     "unreviewed_version",
