@@ -40,4 +40,4 @@ Corpus construction, private source bytes, selection, unitization, and quality c
 
 ## Community Multi-Harness
 
-- [Multi-harness overview](multiharness/README.md): the non-official community track, including accepted historical provider smoke examples, current evidence limits, adapter contracts, and contributor guides. Claude Code, Codex, Hermes, and OpenClaw baselines remain unfinished.
+- [Multi-harness overview](multiharness/README.md): the non-official community track, including accepted historical provider smoke examples, current evidence limits, adapter contracts, and contributor guides. The [preliminary Codex result on one Harvey LAB task](multiharness/codex-cli-harvey-lab-baseline.md#preliminary-result-on-one-task) stands alone. The paired Claude Code and Codex comparison and the Hermes and OpenClaw baselines remain unfinished.
