@@ -494,7 +494,7 @@ def test_anthropic_registry_charge_extractor_prices_stream_usage(
     model: str, geo: str, expected: int | None
 ) -> None:
     extract = anthropic_registry_charge_extractor(_registry_entry(model))
-    body = (
+    start = (
         b"data: "
         + json.dumps(
             {
@@ -502,7 +502,7 @@ def test_anthropic_registry_charge_extractor_prices_stream_usage(
                 "message": {
                     "usage": {
                         "input_tokens": 1000,
-                        "output_tokens": 0,
+                        "output_tokens": 1,
                         "inference_geo": geo,
                         "cache_read_input_tokens": 400,
                         "cache_creation_input_tokens": 100,
@@ -512,11 +512,16 @@ def test_anthropic_registry_charge_extractor_prices_stream_usage(
             separators=(",", ":"),
         ).encode()
         + b"\n\n"
-        + b'data: {"type":"message_delta","usage":{"output_tokens":200}}\n\n'
-        b"data: [DONE]\n\n"
     )
-
-    assert extract(body, 200, "text/event-stream") == expected
+    delta = b'data: {"type":"message_delta","usage":{"output_tokens":200}}\n\n'
+    stop = b'data: {"type":"message_stop"}\n\n'
+    error = b'data: {"type":"error","error":{"type":"overloaded_error"}}\n\n'
+    stream = "text/event-stream; charset=utf-8"
+    assert extract(start + delta + stop, 200, stream) == expected
+    assert extract(start, 200, stream) is None
+    assert extract(start + stop, 200, stream) is None
+    assert extract(start + delta + b"data: [DONE]\n\n", 200, stream) is None
+    assert extract(start + delta + error + stop, 200, stream) is None
 
 
 def test_anthropic_registry_charge_extractor_accepts_cache_larger_than_raw() -> None:

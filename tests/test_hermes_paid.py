@@ -207,7 +207,7 @@ def test_gateway_runtime_projection_has_no_provider_credential(
 )
 @pytest.mark.parametrize(
     "failure",
-    [None, "unknown_charge", "exhausted", "no_calls", "delegate_error"],
+    [None, "unknown_charge", "short_stream", "exhausted", "no_calls", "delegate_error"],
 )
 def test_paid_wrapper_requires_durable_settlement(
     tmp_path, monkeypatch, admitted, failure
@@ -247,6 +247,10 @@ def test_paid_wrapper_requires_durable_settlement(
             "cache_creation_input_tokens": 0,
         }
         usage["inference_geo"] = "us" if us else "not_available"
+        if failure == "short_stream":
+            # The HTTP transfer succeeds but output_tokens is still preliminary.
+            event = {"type": "message_start", "message": {"usage": usage}}
+            return f"data: {json.dumps(event)}\n\n".encode(), 200, "text/event-stream"
         if failure == "unknown_charge":
             del usage["inference_geo" if us else "cache_read_input_tokens"]
         return json.dumps({"usage": usage}).encode(), 200, "application/json"
@@ -264,6 +268,8 @@ def test_paid_wrapper_requires_durable_settlement(
             "messages": [{"role": "user", "content": "fixture"}],
             "tool_choice": {"type": "auto"},
         }
+        if failure == "short_stream":
+            body["stream"] = True
         if failure != "no_calls":
             for _ in range(2):
                 call = urllib.request.Request(
@@ -274,8 +280,11 @@ def test_paid_wrapper_requires_durable_settlement(
                 try:
                     with urllib.request.urlopen(call, timeout=5) as response:
                         assert response.status == 200
-                except urllib.error.HTTPError:
+                except urllib.error.HTTPError as exc:
                     assert failure is not None
+                    if failure == "short_stream":
+                        assert exc.code == 502
+                        assert b"message_start" not in exc.read()
         # A fabricated successful child must not bypass missing/failed settlement.
         return RunResult(
             result_id="fixture",
@@ -303,9 +312,13 @@ def test_paid_wrapper_requires_durable_settlement(
         assert accounting["settled_requests"] == 0
         if failure == "exhausted":
             assert forwarded == []
-        if failure == "unknown_charge":
+        if failure in ("unknown_charge", "short_stream"):
             assert len(authority.failures) == 2
             assert all(item["ambiguous"] for item in authority.failures)
+        if failure == "short_stream":
+            assert authority.responses == []
+            assert accounting["usage"]["observed_output_tokens"] is None
+            assert accounting["usage"]["output_tokens"] == 20
     else:
         result = admitted.run_with_tools(paid_request(admitted), tmp_path, object())
         assert result.public_summary["provider_requests"] == 2

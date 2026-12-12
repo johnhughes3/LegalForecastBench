@@ -36,6 +36,7 @@ from urllib.parse import SplitResult, urlsplit
 
 from legalforecast.multiharness.container_harness.anthropic_usage import (
     anthropic_gateway_usage,
+    is_event_stream,
 )
 
 from .model_gateway_accounting import GatewayUsage
@@ -411,23 +412,28 @@ class AnthropicModelGateway:
             )
             if len(response_body) > self.policy.max_response_bytes:
                 raise GatewayUpstreamError("upstream response exceeds response limit")
-            observed = _usage_from_body(
-                response_body, content_type, strict=self._native_lab
+            # message_start contains provisional counts. An intact HTTP body
+            # can still be missing the final usage and message_stop events.
+            strict = self._native_lab or (
+                self._spend_controller is not None and is_event_stream(content_type)
             )
+            observed = _usage_from_body(response_body, content_type, strict=strict)
             if not self._settle_usage_after_failure(reservation, observed, spend_lease):
                 return error_response(
                     HTTPStatus.SERVICE_UNAVAILABLE, "usage accounting failed"
                 )
-            if self._native_lab and not 200 <= response_status < 300:
+            if strict and not 200 <= response_status < 300:
                 self._record_spend_failure(
                     spend_lease, failure_type="gateway_upstream_error"
                 )
                 return error_response(HTTPStatus.BAD_GATEWAY, "upstream request failed")
-            if self._native_lab and observed is None:
+            if strict and observed is None:
                 self._record_spend_failure(
                     spend_lease, failure_type="gateway_usage_missing"
                 )
-                return error_response(HTTPStatus.BAD_GATEWAY, "incomplete LAB usage")
+                return error_response(
+                    HTTPStatus.BAD_GATEWAY, "incomplete Anthropic usage"
+                )
             if self._spend_controller is not None:
                 try:
                     settled = self._spend_controller.settle_response(
@@ -580,8 +586,7 @@ class AnthropicModelGateway:
             if (
                 keepalive is not None
                 and response.status == HTTPStatus.OK
-                and (content_type or "").lower().split(";", 1)[0].strip()
-                == "text/event-stream"
+                and is_event_stream(content_type)
             ):
                 response_body = _read_lab_stream(response, limit, keepalive)
             else:
@@ -850,7 +855,7 @@ def _usage_from_body(
         )
     if strict:
         return None
-    if content_type and content_type.lower().startswith("text/event-stream"):
+    if is_event_stream(content_type):
         input_tokens: int | None = None
         output_tokens: int | None = None
         for line in body.splitlines():

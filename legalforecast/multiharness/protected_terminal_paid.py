@@ -45,7 +45,6 @@ from legalforecast.multiharness.local_cli_contracts import (
 from legalforecast.multiharness.local_cli_environment import CredentialSource
 from legalforecast.multiharness.token_pricing import (
     TokenPriceSource,
-    TokenRates,
     registry_cost_microusd,
 )
 
@@ -432,7 +431,8 @@ def anthropic_registry_charge_extractor(
     """Build a cache-aware Anthropic charge extractor from frozen token rates.
 
     The response must report input, output, cache-read, and cache-write token
-    dimensions. Omitted or malformed dimensions return ``None`` so the caller
+    dimensions. Streams also need final usage and a message_stop event.
+    Omitted or malformed dimensions return ``None`` so the caller
     retains the spend attempt as ambiguous. Pricing includes cache rates and
     long-context surcharges. Models supporting workspace routing must also
     report the inference geography. Explicit zero usage has a zero charge.
@@ -453,7 +453,7 @@ def anthropic_registry_charge_extractor(
         usage = anthropic_gateway_usage(
             response_body,
             content_type,
-            require_complete_stream=isinstance(entry, TokenRates),
+            require_complete_stream=True,
         )
         if usage is None:
             return None
