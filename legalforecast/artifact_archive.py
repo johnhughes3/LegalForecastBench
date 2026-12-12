@@ -10,6 +10,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -173,6 +174,40 @@ def _upload(bucket: str, source: Path, key: str) -> None:
         raise
 
 
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def readback_archive_object(bucket: str, key: str, original: Path) -> str:
+    """Check the stored bytes and reject any scheduled object expiration."""
+    with tempfile.TemporaryDirectory() as scratch:
+        downloaded = Path(scratch) / "readback"
+        result = subprocess.run(
+            [
+                "aws",
+                "s3api",
+                "get-object",
+                "--bucket",
+                bucket,
+                "--key",
+                key,
+                "--output",
+                "json",
+                str(downloaded),
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+            timeout=_TIMEOUT,
+        )
+        if metadata_object(json.loads(result.stdout)).get("Expiration"):
+            raise ValueError("archive readback reports scheduled expiration")
+        actual = _file_sha256(downloaded)
+        if actual != _file_sha256(original):
+            raise ValueError("archive readback differs from uploaded bytes")
+        return actual
+
+
 def _pointer(repository: str, artifact: dict[str, object]) -> tuple[str, bytes] | None:
     """Build the deterministic by-run pointer, or None when it cannot be keyed."""
     identifier, name = artifact.get("id"), artifact.get("name")
@@ -313,11 +348,18 @@ def _download_phase(
             if destination.stat().st_size == 0:
                 raise ValueError("GitHub returned an empty artifact archive")
             digest = artifact.get("digest")
-            if isinstance(digest, str) and digest.startswith("sha256:"):
-                actual = hashlib.sha256(destination.read_bytes()).hexdigest()
-                if f"sha256:{actual}" != digest:
-                    raise ValueError("Downloaded artifact digest mismatch")
-            result.update(status="downloaded", archive_bytes=destination.stat().st_size)
+            actual = _file_sha256(destination)
+            if (
+                isinstance(digest, str)
+                and digest.startswith("sha256:")
+                and f"sha256:{actual}" != digest
+            ):
+                raise ValueError("Downloaded artifact digest mismatch")
+            result.update(
+                status="downloaded",
+                archive_bytes=destination.stat().st_size,
+                download_sha256=actual,
+            )
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             result.update(status="failed", error=_error(exc))
         return result
@@ -406,14 +448,21 @@ def _upload_phase(
         try:
             if destination.stat().st_size != result.get("archive_bytes"):
                 raise ValueError("Downloaded artifact size mismatch")
-            _upload(bucket, destination, str(result["key"]))
+            if _file_sha256(destination) != result.get("download_sha256"):
+                raise ValueError("Artifact changed between download and upload")
+            key = str(result["key"])
+            _upload(bucket, destination, key)
+            digest = readback_archive_object(bucket, key, destination)
+            if digest != result["download_sha256"]:
+                raise ValueError("Stored artifact differs from original download")
             pointer = _pointer(repository, artifact)
             if pointer is not None:
                 pointer_path = output_dir / f"{artifact['id']}.pointer.json"
                 write_file_replace_safe(pointer_path, pointer[1])
                 _upload(bucket, pointer_path, pointer[0])
+                readback_archive_object(bucket, pointer[0], pointer_path)
                 result["pointer_key"] = pointer[0]
-            result["status"] = "copied"
+            result.update(status="copied", readback_sha256=digest)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             result.update(status="failed", error=_error(exc))
         return result
