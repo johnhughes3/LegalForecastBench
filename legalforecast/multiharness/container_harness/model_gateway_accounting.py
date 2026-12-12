@@ -49,6 +49,8 @@ class GatewayUsage:
     _cache_reads: int = 0
     _cache_writes: int = 0
     _cache_complete: bool = True
+    _us_requests: int = 0
+    _geography_complete: bool = True
     _observed_input_known: bool = True
     _observed_output_known: bool = True
     _observed_input_seen: bool = False
@@ -127,6 +129,10 @@ class GatewayUsage:
             else:
                 self._cache_reads += observed.cache_read_tokens
                 self._cache_writes += observed.cache_write_tokens
+            if observed is None or observed.inference_geo not in ("global", "us"):
+                self._geography_complete = False
+            elif observed.inference_geo == "us":
+                self._us_requests += 1
             if observed is None:
                 self._observed_input_seen = True
                 self._observed_output_seen = True
@@ -228,6 +234,11 @@ class GatewayUsage:
             ),
             observed_cache_read_tokens=self._cache_reads if cache_known else None,
             observed_cache_write_tokens=self._cache_writes if cache_known else None,
+            observed_us_inference_requests=(
+                self._us_requests
+                if self._observed_input_seen and self._geography_complete
+                else None
+            ),
         )
 
 

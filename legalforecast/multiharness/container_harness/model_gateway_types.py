@@ -40,6 +40,7 @@ class GatewayUsageSnapshot:
     observed_output_tokens: int | None
     observed_cache_read_tokens: int | None = None
     observed_cache_write_tokens: int | None = None
+    observed_us_inference_requests: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +68,7 @@ class ObservedUsage:
     output_tokens: int | None
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
+    inference_geo: str | None = None
 
 
 __all__ = [

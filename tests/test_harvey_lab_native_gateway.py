@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pytest
 from legalforecast.multiharness.harvey_lab.core_bridge import run_lab_core
-from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
+from legalforecast.multiharness.protected_terminal_paid import (
+    ProviderGatewaySpendController,
+)
 
-from test_container_model_gateway_spend import _FakeUpstream, _policy
+from test_container_model_gateway_spend import _FakeUpstream
 from test_harvey_lab_core import _real_runtime
-from test_harvey_lab_gateway import MODEL, REQUEST
-from test_harvey_lab_settlement import lab_controller
+from test_harvey_lab_gateway import REQUEST
+from test_harvey_lab_settlement import fixture_gateway, offline_spend
 from test_provider_spend_dynamodb import InMemoryDynamoRunner
 
 # The sandbox writes a genuine DOCX and the native evaluator reads it.
@@ -28,6 +30,7 @@ class _LabMessages(_FakeUpstream):
         payload = json.loads(self.requests[-1])
         index = len(self.requests)
         usage = {
+            "inference_geo": "us" if payload.get("tools") else "global",
             "input_tokens": 11,
             "cache_read_input_tokens": 2,
             "cache_creation_input_tokens": 1,
@@ -87,7 +90,9 @@ class _LabMessages(_FakeUpstream):
         )
 
 
-def test_real_metered_lab_with_offline_provider(tmp_path: Path) -> None:
+def test_real_metered_lab_with_offline_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     if os.environ.get("LFB_LAB_NETWORK_E2E") != "1":
         pytest.skip("requires isolated rootless Podman storage and the LAB image")
     runtime = _real_runtime()
@@ -97,24 +102,20 @@ def test_real_metered_lab_with_offline_provider(tmp_path: Path) -> None:
         sandbox_image=os.environ["LAB_CORE_SANDBOX_IMAGE"],
         timeout_seconds=180,
     )
-    journal = lab_controller(InMemoryDynamoRunner())
+    config = offline_spend(monkeypatch, InMemoryDynamoRunner())
     upstream = _LabMessages(b"")
     try:
-        policy = _policy(
-            upstream,
-            allowed_models=frozenset({MODEL}),
-            max_requests=32,
-            max_input_tokens=500_000,
-            max_total_input_tokens=3_000_000,
-            max_output_tokens=64_000,
-            max_total_output_tokens=1_000_000,
-        )
+        gateway = fixture_gateway(config, upstream)
+        journal = gateway.journal
+        assert isinstance(journal, ProviderGatewaySpendController)
         output = tmp_path / "run"
-        run_lab_core(runtime, request, output, gateway=LabCoreGateway(policy, journal))
+        run_lab_core(runtime, request, output, gateway=gateway)
     finally:
         upstream.close()
     public = (output / "public/scores.json").read_text()
     assert "Private fixture" not in public
+    assert gateway.policy.capability_token not in public
+    assert gateway.policy.upstream_api_key not in public
     result = json.loads(public)
     assert (result["n_passed"], result["n_criteria"], result["score"]) == (22, 23, 0)
     journal_state = journal.authority.snapshot()
@@ -125,16 +126,23 @@ def test_real_metered_lab_with_offline_provider(tmp_path: Path) -> None:
         == journal_state.reserved_attempt_count
         == 0
     )
-    # Fixture rates per million: 11*5 + 2*0.5 + 1*6.25 + 7*25.
-    # Each call rounds up to 238 microdollars at settlement.
-    assert journal_state.committed_microusd == 25 * 238
+    assert result["pricing"]["model_id"] == "claude-sonnet-4-6"
+    assert result["pricing"]["cache_read_token_price"] == 0.30
+    assert result["pricing"]["cache_write_token_price"] == 3.75
+    assert result["pricing"]["pricing_as_of"] == "2026-12-12"
+    assert result["pricing"]["us_inference_multiplier"] == 1.1
+    # Sonnet 4.6 rates per million: 11*3 + 2*0.30 + 1*3.75 + 7*15.
+    # The two US-routed solver requests round up to 157 each. Global judgments cost 143.
+    assert journal_state.committed_microusd == 2 * 157 + 23 * 143
     assert b"tool_result" in upstream.requests[1]
     for key, count in (("solve", 2), ("evaluate", 23), ("total", 25)):
+        us = 0 if key == "evaluate" else 2
         assert result["gateway"][key] == {
             "requests": count,
+            "us_inference_requests": us,
             "input_tokens": count * 14,
             "output_tokens": count * 7,
             "cache_read_tokens": count * 2,
             "cache_write_tokens": count,
-            "settled_microusd": count * 238,
+            "settled_microusd": us * 157 + (count - us) * 143,
         }

@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
 from pathlib import Path
@@ -133,8 +133,8 @@ class ModelGatewayPolicy:
     """
 
     upstream_base_url: str
-    upstream_api_key: str
-    capability_token: str
+    upstream_api_key: str = field(repr=False)
+    capability_token: str = field(repr=False)
     allowed_models: frozenset[str]
     allowed_ingress_hosts: frozenset[str]
     proxy_base_url: str | None = None
@@ -846,6 +846,7 @@ def _usage_from_body(
             usage.output_tokens,
             usage.cache_read_tokens,
             usage.cache_write_tokens,
+            usage.inference_geo,
         )
     if strict:
         return None

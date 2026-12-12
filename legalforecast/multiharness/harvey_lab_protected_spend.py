@@ -22,6 +22,7 @@ from legalforecast.multiharness.harvey_lab_production_runner import (
     ProductionJudgeResponse,
 )
 from legalforecast.multiharness.spend import UsageObservation
+from legalforecast.multiharness.token_pricing import registry_cost_microusd
 
 
 class ProtectedHarveyLabSpendError(RuntimeError):
@@ -143,25 +144,6 @@ def usage_cost_microusd(
         entry,
         input_tokens=usage.input_tokens,
         output_tokens=usage.output_tokens,
-    )
-
-
-def registry_cost_microusd(
-    entry: ModelRegistryEntry,
-    *,
-    input_tokens: int,
-    output_tokens: int,
-) -> int:
-    """Apply the frozen model registry's base and long-context prices."""
-
-    input_price = Decimal(str(entry.input_token_price))
-    output_price = Decimal(str(entry.output_token_price))
-    surcharge = entry.long_context_surcharge
-    if surcharge is not None and input_tokens > surcharge.threshold_input_tokens:
-        input_price *= Decimal(str(surcharge.input_price_multiplier))
-        output_price *= Decimal(str(surcharge.output_price_multiplier))
-    return math.ceil(
-        Decimal(input_tokens) * input_price + Decimal(output_tokens) * output_price
     )
 
 

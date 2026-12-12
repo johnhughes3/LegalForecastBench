@@ -22,6 +22,7 @@ from legalforecast.multiharness.harvey_lab.core_request import LabCoreError, Lab
 
 if TYPE_CHECKING:
     from legalforecast.multiharness.harvey_lab.core_request import LabCoreRequest
+    from legalforecast.multiharness.token_pricing import TokenRates
 
 
 class LabJournal(GatewaySpendController, Protocol):
@@ -41,6 +42,7 @@ class LabCoreGateway:
 
     policy: ModelGatewayPolicy = field(repr=False)
     journal: LabJournal = field(repr=False)
+    pricing: TokenRates | None = None
 
     def check_capacity(self, criteria: int) -> None:
         """Refuse limits that cannot fit even a single-turn LAB 1.1.0 solve."""
@@ -145,5 +147,7 @@ class LabGatewayRun:
             "cache_write_tokens": usage.observed_cache_write_tokens,
             "settled_microusd": cost,
         }
+        if usage.observed_us_inference_requests is not None:
+            total["us_inference_requests"] = usage.observed_us_inference_requests
         self.evidence[name] = {k: v - prior.get(k, 0) for k, v in total.items()}
         self.evidence["total"] = total

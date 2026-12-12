@@ -23,7 +23,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Final, Protocol
 
-from legalforecast.evals.model_registry import ModelRegistryEntry
 from legalforecast.evals.provider_spend_control import (
     AttemptLease,
     FrozenAttemptPolicy,
@@ -44,9 +43,10 @@ from legalforecast.multiharness.local_cli_contracts import (
     RunSpec,
 )
 from legalforecast.multiharness.local_cli_environment import CredentialSource
-from legalforecast.runner.managed_cost import (
-    ManagedResponseUsage,
-    _managed_response_cost,  # pyright: ignore[reportPrivateUsage]
+from legalforecast.multiharness.token_pricing import (
+    TokenPriceSource,
+    TokenRates,
+    registry_cost_microusd,
 )
 
 UPSTREAM_API_KEY_ENV: Final[str] = "LFB_MODEL_GATEWAY_UPSTREAM_API_KEY"
@@ -427,15 +427,14 @@ GatewayChargeExtractor = Callable[
 
 
 def anthropic_registry_charge_extractor(
-    entry: ModelRegistryEntry,
+    entry: TokenPriceSource,
 ) -> GatewayChargeExtractor:
-    """Build a cache-aware Anthropic charge extractor from one registry entry.
+    """Build a cache-aware Anthropic charge extractor from frozen token rates.
 
     The response must report input, output, cache-read, and cache-write token
     dimensions. Omitted or malformed dimensions return ``None`` so the caller
-    retains the spend attempt as ambiguous. Pricing is delegated to the
-    managed runner's registry-aware cost helper, including long-context
-    surcharges and cache rates; zero is a valid charge when all usage is zero.
+    retains the spend attempt as ambiguous. Pricing includes cache rates and
+    long-context surcharges. Explicit zero usage has a zero charge.
     """
 
     if entry.provider.strip().lower() != "anthropic":
@@ -450,28 +449,24 @@ def anthropic_registry_charge_extractor(
     ) -> int | None:
         if response_status < 200 or response_status >= 300:
             return None
-        usage = anthropic_gateway_usage(response_body, content_type)
+        usage = anthropic_gateway_usage(
+            response_body,
+            content_type,
+            require_complete_stream=isinstance(entry, TokenRates),
+        )
         if usage is None:
             return None
-        if (usage.cache_read_tokens > 0 and entry.cache_read_token_price is None) or (
-            usage.cache_write_tokens > 0 and entry.cache_write_token_price is None
-        ):
-            return None
         try:
-            amount_usd = _managed_response_cost(
+            return registry_cost_microusd(
                 entry,
-                ManagedResponseUsage(
-                    input_tokens=usage.input_tokens,
-                    output_tokens=usage.output_tokens,
-                    cache_read_tokens=usage.cache_read_tokens,
-                    cache_write_tokens=usage.cache_write_tokens,
-                ),
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                cache_read_tokens=usage.cache_read_tokens,
+                cache_write_tokens=usage.cache_write_tokens,
+                inference_geo=usage.inference_geo,
             )
-        except (TypeError, ValueError):
+        except (ArithmeticError, TypeError, ValueError):
             return None
-        if not math.isfinite(amount_usd) or amount_usd < 0:
-            return None
-        return math.ceil(amount_usd * 1_000_000)
 
     return extract
 

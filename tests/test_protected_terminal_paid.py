@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import legalforecast.multiharness.protected_terminal_paid as protected_terminal_paid
 import pytest
-from legalforecast.evals.model_registry import ModelRegistryEntry
+from legalforecast.evals.model_registry import LongContextSurcharge, ModelRegistryEntry
 from legalforecast.evals.provider_spend_control import AttemptLease, ProviderSpendKey
 from legalforecast.multiharness.auth_profiles import (
     PUBLISHED_API_KEY,
@@ -301,6 +302,30 @@ def test_anthropic_registry_charge_extractor_prices_cache_buckets() -> None:
     )
 
     assert extract(body, 200, "application/json") == 10_825
+
+
+def test_anthropic_surcharge_uses_total_input_including_both_cache_buckets() -> None:
+    extract = anthropic_registry_charge_extractor(
+        replace(
+            _registry_entry(),
+            long_context_surcharge=LongContextSurcharge(
+                threshold_input_tokens=1_000,
+                input_price_multiplier=2.0,
+                output_price_multiplier=1.5,
+            ),
+        )
+    )
+    # Uncached + 400 reads + 100 writes. Only the second call crosses 1,000.
+    for uncached, expected in [(500, 8_325), (501, 14_160)]:
+        body = _usage_body(
+            {
+                "input_tokens": uncached,
+                "output_tokens": 200,
+                "cache_read_input_tokens": 400,
+                "cache_creation_input_tokens": 100,
+            }
+        )
+        assert extract(body, 200, "application/json") == expected
 
 
 def test_anthropic_registry_charge_extractor_accepts_explicit_zero_cache() -> None:
