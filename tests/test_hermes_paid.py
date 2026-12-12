@@ -196,10 +196,26 @@ def test_gateway_runtime_projection_has_no_provider_credential(
     assert config["gateway"]["capability_token"] == "synthetic-capability"
     assert result.public_summary["provider"] == "anthropic"
     assert result.public_summary["auth_mode"] == "host-gateway"
-    assert {a.artifact_id for a in result.artifacts} >= {
+    assert {a.artifact_id for a in result.artifacts} == {
         "release-forecast-output-private",
         "release-harness-transcript-private",
     }
+
+    transcript = next(
+        a
+        for a in result.artifacts
+        if a.artifact_id == "release-harness-transcript-private"
+    )
+    record = json.loads((tmp_path / transcript.path).read_bytes())
+    assert set(record) == {
+        "request_sha256",
+        "packet_sha256",
+        "prompt_sha256",
+        "response_sha256",
+        "trajectory_sha256",
+    }
+    assert record["trajectory_sha256"] == result.public_summary["trajectory_sha256"]
+    assert (tmp_path / transcript.path).with_name("trajectory.json").is_file()
 
 
 @pytest.mark.parametrize(
