@@ -3,10 +3,11 @@
 import base64
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-from legalforecast.private_artifacts import keys
+from legalforecast.private_artifacts import keys, transfer
 
 _REPOSITORY = "owner/benchmark"
 _PREFIX = f"reports/github-artifacts/multi-ablation/{_REPOSITORY}/artifacts/"
@@ -116,6 +117,7 @@ def test_key_issuer_has_no_storage_writes_or_provider_secrets(
     assert "github.ref == 'refs/heads/main'" in workflow
     assert "workflow_call:" in workflow and "workflow_dispatch:" in workflow
     assert "secrets." not in workflow and "upload-artifact" not in workflow
+    assert "legalforecast.private_artifacts.transfer verify" in workflow
     assert "inline-session-policy:" in workflow
     assert "LFB_GITHUB_FAN_IN_ROLE_ARN" in workflow
     assert "LFB_GITHUB_PACKET_READ_ROLE_ARN" in workflow
@@ -155,3 +157,31 @@ def test_another_public_recipient_cannot_be_substituted(
 def test_invalid_recipient_refuses_offline_sealing(invalid: str) -> None:
     with pytest.raises(ValueError):
         keys.recipient(invalid)
+
+
+def test_manual_verification_exercises_a_single_encrypted_checkpoint(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    log = _mock_storage(monkeypatch)
+    for name, value in {
+        "GITHUB_ACTIONS": "true",
+        "GITHUB_REPOSITORY": _REPOSITORY,
+        "GITHUB_RUN_ID": "678",
+        "GITHUB_RUN_ATTEMPT": "3",
+        "LFB_KEY_ATTEMPT": "2",
+        "LFB_WRAPPED_KEY": _BUNDLE,
+        "GITHUB_OUTPUT": str(tmp_path / "unused"),
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(sys, "argv", ["transfer", "verify"])
+    transfer.main()
+    assert [call[:2] for call in log] == [["kms", "decrypt"]]
+    assert not list(tmp_path.iterdir())
+    assert capsys.readouterr() == ("", "")
+
+    def omit_checkpoint(*args: object) -> None:
+        pass
+
+    monkeypatch.setattr(transfer, "restore_cells", omit_checkpoint)
+    with pytest.raises(SystemExit, match="Private artifact transfer failed"):
+        transfer.main()

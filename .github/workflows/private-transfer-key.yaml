@@ -92,8 +92,8 @@ jobs:
               {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
                "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}","kms:EncryptionContext:run_attempt":"${{ needs.issue.outputs.attempt }}"}}}
             ]}
-      - name: Verify the wrapped key without provider calls or file uploads
+      - name: Round-trip a synthetic checkpoint without provider calls or uploads
         env:
           LFB_WRAPPED_KEY: ${{ needs.issue.outputs.wrapped }}
           LFB_KEY_ATTEMPT: ${{ needs.issue.outputs.attempt }}
-        run: uv run --no-sync python -m legalforecast.private_artifacts.keys verify
+        run: uv run --no-sync python -m legalforecast.private_artifacts.transfer verify

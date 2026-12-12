@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -74,11 +75,48 @@ def restore_cells(source: Path, destination: Path) -> None:
             restore(entry, destination / entry.name, entry.name)
 
 
+def verify() -> None:
+    """Exercise a synthetic single-cell handoff under a protected consumer role."""
+    scope = keys.RunScope.current()
+    name = f"locked-run-state-synthetic-sample-attempt-{scope.run_attempt}"
+    state = json.dumps(
+        {
+            "provider": "synthetic",
+            "cell_id_slug": "sample",
+            "run_id": str(scope.run_id),
+            "run_attempt": scope.run_attempt,
+        }
+    ).encode()
+    marker = os.urandom(64)
+    with tempfile.TemporaryDirectory() as directory:
+        source, encoded, restored = (
+            Path(directory) / d for d in ("source", "encoded", "restored")
+        )
+        source.mkdir()
+        (source / "state.json").write_bytes(state)
+        (source / "transcript").write_bytes(marker)
+        payload = pack(str(source))
+        if not payload:
+            raise ValueError("empty test checkpoint")
+        encoded.mkdir()
+        sealed = envelope.seal(payload, name)
+        if marker in sealed:
+            raise ValueError("unexpected plaintext")
+        (encoded / envelope.MEMBER).write_bytes(sealed)
+        restore_cells(encoded, restored)
+        for file in source.iterdir():
+            if (restored / name / file.name).read_bytes() != file.read_bytes():
+                raise ValueError("checkpoint round trip failed")
+
+
 def main() -> None:
     """Keep provider diagnostics, environment and filenames out of public logs."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
     commands.add_parser("stage", help="Export the single encrypted upload file")
+    commands.add_parser(
+        "verify", help="Round-trip a synthetic checkpoint without uploads"
+    )
     for mode in ("restore", "restore-cells"):
         command = commands.add_parser(mode, help="Open protected inputs in a new tree")
         command.add_argument("source", type=Path, help="Downloaded encrypted files")
@@ -89,6 +127,8 @@ def main() -> None:
     try:
         if args.mode == "stage":
             stage()
+        elif args.mode == "verify":
+            verify()
         elif args.mode == "restore":
             restore(args.source, args.destination, args.name)
         else:
