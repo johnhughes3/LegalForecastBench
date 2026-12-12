@@ -41,7 +41,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  transfer-key:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/private-transfer-key.yaml
+
   restore-archive:
+    needs: transfer-key
     name: Restore archived recovery inputs
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -50,11 +57,17 @@ jobs:
       actions: read
       contents: read
       id-token: write
+    outputs:
+      wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+      attempt: ${{ needs.transfer-key.outputs.attempt }}
+      restored_name: ${{ steps.restored.outputs.artifact-name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure protected archive read access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -74,8 +87,13 @@ jobs:
             --bucket "${LFB_RESULTS_BUCKET}" --recovery-cache \
             --destination /tmp/lfb-recovery-archive
       - name: Pass restored bytes to the recovery job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        id: restored
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+          issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
+          role: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
+          region: ${{ vars.LFB_AWS_REGION }}
           name: archived-recovery-inputs-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/lfb-recovery-archive
           if-no-files-found: error
@@ -127,12 +145,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Download protected archive recovery cache
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: archived-recovery-inputs-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /tmp/lfb-recovery-archive
-
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure existing provider authority access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -140,6 +154,17 @@ jobs:
           role-session-name: lfb-recover-${{ github.run_id }}
           role-to-assume: ${{ env.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
 
+      - name: Download protected archive recovery cache
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.restore-archive.outputs.restored_name }}
+          path: /tmp/encoded-lfb-recovery-archive
+
+      - name: Open protected recovery archive
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.restore-archive.outputs.restored_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-recovery-archive /tmp/lfb-recovery-archive "${EXPECTED_ARTIFACT}"
       - name: Reconstruct frozen source plan
         shell: bash
         env:

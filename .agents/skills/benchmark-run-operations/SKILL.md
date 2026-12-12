@@ -7,6 +7,12 @@ description: "Operate an already-approved native or terminal benchmark run: foll
 
 The spend rule and the resume summary live in [AGENTS.md](../../AGENTS.md) under Working Priorities and Resuming benchmark runs. Nothing here authorizes paid execution or changes an approved ceiling.
 
+## Private benchmark transfers
+
+Run from a main-reachable revision that includes the private uploader. A protected job obtains a KMS-wrapped key before the benchmark begins. All official case inputs, per-cell state, terminal packages, summary caches and restored checkpoints travel as one encrypted file per artifact. Never upload a run directory directly, even on failure. Keep provider stdout and stderr off the Actions console. A failed key or staging step must stop that upload.
+
+For a new harness, use the same composite uploader and open inputs with the transfer module before provider execution. Run the private artifact, workflow and recovery projection tests. GitHub keeps artifact names and sizes, run identifiers, and a bounded local planning summary of native results. Local planning uses the summary without AWS. Protected recovery opens the original data and checks receipts and ledgers again. If the summary is unavailable, use the protected read-only recovery dispatch in the artifact archive skill. Historical plaintext ZIPs remain readable in protected workflows.
+
 ## Native run completion
 
 Use `uv run legalforecast run complete --github-run RUN_ID --cycle-id CYCLE --labels-release-uri s3://BUCKET/LOCKED_LABELS --output-dir NEW_DIRECTORY` to follow an already-dispatched native forecast workflow without external summary inputs through protected recovery and scoring. This includes an already-frozen full-text one-shot condition; the command preserves its exact model registry and condition and never selects or changes the harness. Add `--publish` to request the existing protected report publisher. Default recovery bound is one dispatch; `--max-recoveries 0` disables it, and `--max-parallel 8` selects recovery concurrency without increasing the original spend cap. The output directory must not exist and its parent must exist.

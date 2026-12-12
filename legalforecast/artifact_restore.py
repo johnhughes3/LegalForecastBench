@@ -17,6 +17,7 @@ from legalforecast.artifact_archive import (
     metadata_object,
     pointer_key,
 )
+from legalforecast.private_artifacts.envelope import open_archive
 
 _json_command = json_command
 _object = metadata_object
@@ -171,7 +172,9 @@ def restore_artifact(
             digest = matches[0].get("digest")
             if isinstance(digest, str) and digest.startswith("sha256:"):
                 _verify_digest(payload, digest)
-            return payload
+            return open_archive(
+                payload, repository, run_id=run_id, name=cast(str, matches[0]["name"])
+            )
         import sys
 
         sys.stderr.buffer.write(result.stderr)
@@ -237,7 +240,9 @@ def restore_artifact(
     pointer = pointers[0]
     payload = _get_s3(bucket, cast(str, pointer["key"]))
     _verify_digest(payload, cast(str, pointer["digest"]))
-    return payload
+    return open_archive(
+        payload, repository, run_id=run_id, name=cast(str, pointer["name"])
+    )
 
 
 def _verify_digest(payload: bytes, digest: str) -> None:

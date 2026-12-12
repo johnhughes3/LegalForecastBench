@@ -22,8 +22,20 @@ def test_jev_workflow_is_manual_bounded_and_uses_the_protected_environment() -> 
     assert "environment: legalforecastbench-official-eval" in WORKFLOW
     assert "permissions:\n  actions: read\n  contents: read" in WORKFLOW
     preparation = WORKFLOW.split("  prepare:\n", 1)[1]
-    assert "id-token:" not in preparation
-    assert "role-to-assume:" not in preparation
+    assert "id-token: write" in preparation
+    assert preparation.count("role-to-assume:") == 1
+    assert "role-to-assume: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}" in preparation
+    assert "inline-session-policy:" in preparation
+    assert '"Action":"kms:Decrypt"' in preparation
+    assert "LFB_GITHUB_FAN_IN_ROLE_ARN" not in preparation
+    assert "PROVIDER_AUTHORITY_TABLE" not in preparation
+    assert (
+        "unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN" in preparation
+    )
+    assert (
+        "unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+        in preparation
+    )
     assert "environment: legalforecastbench-official-eval-fan-in" in WORKFLOW
     assert "run: uv sync --locked" in WORKFLOW
 
@@ -114,7 +126,7 @@ def test_jev_workflow_restores_the_latest_prior_attempt_without_repolling() -> N
     assert "jev-summary-cache-{re.escape(run_id)}-attempt-" in WORKFLOW
     assert "attempt >= int(current_attempt)" in WORKFLOW
     assert (
-        "gh api \\\n"
+        "gh api --allow-escape-sequences \\\n"
         '            "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip"'
         in WORKFLOW
     )
@@ -122,6 +134,9 @@ def test_jev_workflow_restores_the_latest_prior_attempt_without_repolling() -> N
     assert "actions/artifacts/${ARTIFACT_ID}/zip" in WORKFLOW
     assert "steps.discover-automatic-resume.outputs.found == 'true'" in WORKFLOW
     assert "set(names) != allowed" in WORKFLOW
+    assert "steps.discover-automatic-resume.outputs.attempt" in WORKFLOW
+    assert 'name=os.environ["EXPECTED_CACHE"]' in WORKFLOW
+    assert "allow_legacy=False" in WORKFLOW
 
 
 def test_jev_workflow_uploads_resume_state_always_and_registry_only_on_success() -> (

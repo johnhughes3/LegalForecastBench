@@ -11,6 +11,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
+from legalforecast.private_artifacts.envelope import open_archive
+
 
 class RecoveryError(ValueError):
     """Raised when a source run cannot be safely recovered."""
@@ -29,6 +31,7 @@ class GhRecoveryClient:
             else None
         )
         self.archived: dict[int, Mapping[str, object]] = {}
+        self._sources: dict[int, tuple[int, Mapping[str, object]]] = {}
 
     def _cached_artifacts(
         self, repo: str, run_id: int
@@ -153,6 +156,9 @@ class GhRecoveryClient:
             if original is not None and original.get("name") != item.get("name"):
                 raise RecoveryError("archive cache artifact name differs from GitHub")
             by_id[item["id"]] = item
+        for identifier, metadata in by_id.items():
+            if type(identifier) is int:
+                self._sources[identifier] = (run_id, metadata)
         return tuple(by_id.values())
 
     def list_attempt_jobs(
@@ -176,27 +182,45 @@ class GhRecoveryClient:
         return tuple(jobs)
 
     def download_artifact(self, repo: str, artifact_id: int) -> bytes:
-        if self.archive_dir is not None:
-            if not self.archived:
-                index = recovery_object(
-                    json.loads((self.archive_dir / "index.json").read_text()),
-                    "archive cache",
-                )
-                if (
-                    index.get("repository") != repo
-                    or type(index.get("run_id")) is not int
-                ):
-                    raise RecoveryError("archive cache repository/run is invalid")
-                self._cached_artifacts(repo, cast(int, index["run_id"]))
-            cached = self.archived.get(artifact_id)
-            if cached is not None:
-                payload = (self.archive_dir / f"{artifact_id}.zip").read_bytes()
-                if (
-                    cached.get("digest")
-                    != f"sha256:{hashlib.sha256(payload).hexdigest()}"
-                ):
-                    raise RecoveryError("archive cache ZIP digest mismatch")
-                return payload
+        """Open private ZIPs only inside the protected archive recovery job."""
+        if self.archive_dir is None:
+            payload = self._download_github(repo, artifact_id)
+            source = self._sources.get(artifact_id)
+            if source is not None and (digest := source[1].get("digest")):
+                if digest != f"sha256:{hashlib.sha256(payload).hexdigest()}":
+                    raise RecoveryError("GitHub artifact ZIP digest mismatch")
+            return payload
+        if artifact_id not in self._sources:
+            index = recovery_object(
+                json.loads((self.archive_dir / "index.json").read_text()),
+                "archive cache",
+            )
+            if index.get("repository") != repo or type(index.get("run_id")) is not int:
+                raise RecoveryError("archive cache repository/run is invalid")
+            run_id = cast(int, index["run_id"])
+            cached = self._cached_artifacts(repo, run_id)
+            self._sources.update(
+                (cast(int, item["id"]), (run_id, item)) for item in cached
+            )
+            if artifact_id not in self._sources:
+                self.list_artifacts(repo, run_id)
+        if artifact_id not in self._sources:
+            raise RecoveryError("requested artifact is absent from the source run")
+        run_id, metadata = self._sources[artifact_id]
+        if artifact_id in self.archived:
+            payload = (self.archive_dir / f"{artifact_id}.zip").read_bytes()
+        else:
+            payload = self._download_github(repo, artifact_id)
+        digest = metadata.get("digest")
+        if (artifact_id in self.archived or digest) and (
+            digest != f"sha256:{hashlib.sha256(payload).hexdigest()}"
+        ):
+            raise RecoveryError("archive cache ZIP digest mismatch")
+        return open_archive(
+            payload, repo, run_id=run_id, name=cast(str, metadata["name"])
+        )
+
+    def _download_github(self, repo: str, artifact_id: int) -> bytes:
         endpoint = f"repos/{repo}/actions/artifacts/{artifact_id}/zip"
         result = self._run_gh(
             (

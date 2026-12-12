@@ -1,0 +1,203 @@
+"""Every new provider or harness must go through the same private uploader."""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+
+_PRIVATE = "./.github/actions/upload-private-artifact"
+_UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+
+# Limit exceptions to the known outputs of separate publication, CI and
+# metadata jobs. No unreviewed upload is public by default, even in new YAML.
+_PUBLIC = Counter(
+    {
+        (
+            "archive-github-artifacts",
+            "archive",
+            "/tmp/lfb-artifact-archive-results/*.json",
+        ): 1,
+        (
+            "community-multiharness-validation",
+            "publish-community-static-site",
+            "tmp/community-site",
+        ): 1,
+        ("fan-in-publish", "fan-in-results", "/tmp/lfb-site-source"): 1,
+        (
+            "fan-in-publish",
+            "fan-in-results",
+            "/tmp/lfb-score.json\n/tmp/lfb-unit-scores.jsonl\n/tmp/lfb-accounting.jsonl\n"
+            "/tmp/lfb-site-export.json\n/tmp/lfb-report",
+        ): 1,
+        ("harness-lane-intake", "intake", "${{ runner.temp }}/validated-package"): 1,
+        ("paper", "build", "${{ matrix.built }}"): 1,
+        ("paper", "pangram", "${{ env.OUT }}/"): 1,
+        ("publish-package", "release-check", "tmp/release-check"): 1,
+        (
+            "publish-site-data",
+            "publish",
+            "site/dist/data/**/*.json\nsite/dist/data/**/*.jsonl",
+        ): 1,
+        ("recover-benchmark", "recover", "/tmp/lfb-protected-recovery-plan.json"): 1,
+        ("recover-benchmark", "recover", "/tmp/lfb-protected-recovery-result.json"): 1,
+        ("recover-benchmark", "recover", "/tmp/lfb-child-dispatch.json"): 1,
+        ("release-check", "release-check", "tmp/release-check"): 1,
+        ("score-terminal-release", "score", "/tmp/lfb-terminal-score-result"): 1,
+        ("site-export", "export", "/tmp/lfb-site/site-export.json"): 1,
+    }
+)
+_OFFICIAL = {"run-benchmark", "prepare-jev-summaries", "recover-benchmark"}
+_DUMP = re.compile(
+    r"(?im)^\s*(?:env|printenv|export -p|set(?:\s+-x)?)\s*(?:$|[|;>])"
+    r"|tojson\(\s*(?:env|secrets|github)\s*\)"
+    r"|(?:print|dump|dumps|pprint)\(\s*(?:dict\()?os\.environ\s*[,)]"
+    r"|(?:gh\s+release\s+upload|::debug::.*\benv\b)"
+)
+
+
+def _check_uploads(root: Path) -> None:
+    public: Counter[tuple[str, str, str]] = Counter()
+    protected: Counter[str] = Counter()
+    for path in sorted((root / ".github/workflows").glob("*.y*ml")):
+        workflow = yaml.safe_load(path.read_text())
+        for job_id, job in workflow["jobs"].items():
+            for step in job.get("steps", []):
+                action = step.get("uses", "")
+                if path.stem in _OFFICIAL:
+                    assert not _DUMP.search(step.get("run", "")), (path.name, job_id)
+                    assert action.split("@", 1)[0] in {
+                        "",
+                        _PRIVATE,
+                        "actions/upload-artifact",
+                        "actions/download-artifact",
+                        "actions/checkout",
+                        "actions/setup-node",
+                        "astral-sh/setup-uv",
+                        "aws-actions/configure-aws-credentials",
+                    }, (path.name, job_id, action)
+                    if "secrets." in str(step):
+                        assert re.search(
+                            r'>\s*"?[\w./$\{\}-]+"?\s+2>&1', step["run"]
+                        ), (
+                            path.name,
+                            job_id,
+                            "provider output must stay off the console",
+                        )
+                    if action.startswith("actions/download-artifact@"):
+                        assert step["with"]["path"].startswith("/tmp/encoded-lfb-")
+                        assert any(
+                            "private_artifacts.transfer restore"
+                            in consumer.get("run", "")
+                            and step["with"]["path"] in consumer["run"]
+                            for consumer in job["steps"]
+                        )
+
+                if action == _PRIVATE:
+                    protected[job_id] += 1
+                    inputs = step["with"]
+                    assert job["environment"].startswith(
+                        "legalforecastbench-official-eval"
+                    )
+                    assert job["permissions"]["id-token"] == "write"
+                    assert "secrets." not in str(inputs)
+                    assert ".outputs.wrapped" in inputs["wrapped"]
+                    assert ".outputs.attempt" in inputs["issuer-attempt"]
+                    assert "path" in inputs and "name" in inputs
+                    assert not step.get("continue-on-error")
+                elif "upload-artifact" in action.lower():
+                    assert action == _UPLOAD
+                    public[(path.stem, job_id, step["with"]["path"].strip())] += 1
+            if path.stem == "run-benchmark" and job_id.startswith("run-"):
+                assert protected[job_id] >= 1, job_id
+    assert public == _PUBLIC
+    assert protected >= Counter(
+        {
+            "prepare-inputs": 2,
+            "run-terminal": 2,
+            "run-openai": 1,
+            "run-anthropic": 1,
+            "run-gemini": 1,
+            "run-gateway": 1,
+            "persist-forecast-results": 1,
+            "restore-archive": 1,
+            "restore-inputs": 1,
+            "prepare": 2,
+        }
+    )
+
+
+def test_private_upload_boundary_covers_the_repository(
+    pytestconfig: pytest.Config,
+) -> None:
+    _check_uploads(pytestconfig.rootpath)
+
+
+def test_composite_has_one_opaque_upload_and_no_failure_fallback(
+    pytestconfig: pytest.Config,
+) -> None:
+    actions = pytestconfig.rootpath / ".github/actions"
+    uploaders = [
+        (path.parent.name, step)
+        for path in actions.rglob("action.y*ml")
+        for step in yaml.safe_load(path.read_text())["runs"].get("steps", [])
+        if "upload-artifact" in step.get("uses", "").lower()
+    ]
+    ((directory, upload),) = uploaders
+    assert directory == "upload-private-artifact" and upload["uses"] == _UPLOAD
+    assert upload["with"]["path"] == "${{ steps.seal.outputs.file }}"
+    assert (
+        upload["if"] == "${{ always() && steps.seal.outcome == 'success' && "
+        "steps.seal.outputs.file != '' }}"
+    )
+    action = yaml.safe_load((actions / directory / "action.yml").read_text())
+    steps = action["runs"]["steps"]
+    assert steps[-1] == upload
+    assert steps[0]["id"] == "session" and steps[0]["if"] == "${{ always() }}"
+    assert steps[1]["if"] == "${{ always() && steps.session.outcome == 'success' }}"
+    assert steps[0]["with"]["unset-current-credentials"] is True
+    assert steps[-2]["id"] == "seal"
+    assert (
+        steps[-2]["run"]
+        == "uv run --locked python -m legalforecast.private_artifacts.transfer stage"
+    )
+    assert all(not step.get("continue-on-error") for step in steps)
+    assert not any("secrets." in str(step) for step in steps)
+    assert (
+        action["outputs"]["artifact-id"]["value"]
+        == "${{ steps.upload.outputs.artifact-id }}"
+    )
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "printenv",
+        "env | sort",
+        "echo '${{ toJSON(secrets) }}'",
+        "print(json.dumps(dict(os.environ)))",
+        "set -x",
+    ],
+)
+def test_detect_environment_dumps(script: str) -> None:
+    assert _DUMP.search(script)
+
+
+def test_new_provider_cannot_bypass_protection_on_failure(
+    tmp_path: Path,
+    pytestconfig: pytest.Config,
+) -> None:
+    root = tmp_path / ".github/workflows"
+    root.mkdir(parents=True)
+    for path in (pytestconfig.rootpath / ".github/workflows").glob("*.y*ml"):
+        (root / path.name).write_bytes(path.read_bytes())
+    (root / "future-harness.yml").write_text(
+        "jobs:\n  late-failure:\n    steps:\n      - if: always()\n"
+        f"        uses: {_UPLOAD}\n"
+        "        with:\n          path: /tmp/diagnostics\n"
+    )
+    with pytest.raises(AssertionError, match="future-harness"):
+        _check_uploads(tmp_path)

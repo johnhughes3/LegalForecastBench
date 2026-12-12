@@ -115,7 +115,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  transfer-key:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/private-transfer-key.yaml
+
   restore-inputs:
+    needs: transfer-key
     name: Restore exact Jev inputs without provider access
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -124,12 +131,18 @@ jobs:
       actions: read
       contents: read
       id-token: write
+    outputs:
+      wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+      attempt: ${{ needs.transfer-key.outputs.attempt }}
+      restored_name: ${{ steps.restored.outputs.artifact-name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure protected archive read access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -180,8 +193,13 @@ jobs:
               --destination /tmp/lfb-jev-restored/prior
           fi
       - name: Pass restored inputs to summary preparation
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        id: restored
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+          issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
+          role: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
+          region: ${{ vars.LFB_AWS_REGION }}
           name: restored-jev-inputs-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/lfb-jev-restored
           if-no-files-found: error
@@ -193,6 +211,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     environment: legalforecastbench-official-eval
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
     env:
       CEILING: ${{ inputs.ceiling_microusd }}
       SUMMARY_PROFILE: ${{ inputs.summary_profile }}
@@ -267,12 +289,29 @@ jobs:
       - name: Sync the locked Python environment
         run: uv sync --locked
 
+      - name: Open encrypted transfers with a KMS-only session
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ vars.LFB_AWS_REGION }}
+          role-to-assume: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
+          role-session-name: lfb-open-${{ github.run_id }}
+          role-duration-seconds: 900
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
+               "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}"}}}
+            ]}
       - name: Download locked outcome-blinded forecast inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: restored-jev-inputs-${{ github.run_id }}-${{ github.run_attempt }}
-          path: /tmp/lfb-jev-restored
+          name: ${{ needs.restore-inputs.outputs.restored_name }}
+          path: /tmp/encoded-lfb-jev-restored
 
+      - name: Open protected jev restored
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.restore-inputs.outputs.restored_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-jev-restored /tmp/lfb-jev-restored "${EXPECTED_ARTIFACT}"
       - name: Materialize restored input bundle and prior cache
         shell: bash
         run: |
@@ -378,11 +417,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.discover-automatic-resume.outputs.artifact_id }}
+          EXPECTED_CACHE: jev-summary-cache-${{ github.run_id }}-attempt-${{ steps.discover-automatic-resume.outputs.attempt }}
         run: |
           set -euo pipefail
           [[ "${ARTIFACT_ID}" =~ ^[1-9][0-9]*$ ]] || { echo "automatic resume artifact ID is invalid" >&2; exit 1; }
           archive="${RUNNER_TEMP}/jev-summary-cache.zip"
-          gh api \
+          gh api --allow-escape-sequences \
             "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" \
             > "${archive}"
           mkdir -p /tmp/lfb-jev-prior
@@ -395,7 +435,14 @@ jobs:
           archive, destination = map(Path, sys.argv[1:])
           allowed = {"jev-summaries.json", "summary-spend.sqlite3"}
           destination.mkdir(parents=True, exist_ok=True)
-          with zipfile.ZipFile(archive) as bundle:
+          import io
+          from legalforecast.private_artifacts.envelope import open_archive
+          payload = open_archive(
+              archive.read_bytes(), os.environ["GITHUB_REPOSITORY"],
+              run_id=int(os.environ["GITHUB_RUN_ID"]),
+              name=os.environ["EXPECTED_CACHE"], allow_legacy=False,
+          )
+          with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
               infos = bundle.infolist()
               names = [info.filename for info in infos]
               if set(names) != allowed or len(names) != len(allowed):
@@ -465,6 +512,9 @@ jobs:
             test -f /tmp/lfb-jev-summary/summary-spend.sqlite3
             recovery_args+=(--amend-cap-from-microusd "$AMEND_CAP_FROM")
           fi
+          # Summarization needs only the selected provider credential.
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
           uv run legalforecast jev prepare \
             --manifest /tmp/lfb-jev-inputs/run-manifest.json \
             --forecast /tmp/lfb-jev-inputs/forecast-release.json \
@@ -474,7 +524,8 @@ jobs:
             --cache /tmp/lfb-jev-summary/jev-summaries.json \
             --ledger /tmp/lfb-jev-summary/summary-spend.sqlite3 \
             --summary-profile "${SUMMARY_PROFILE:-standard}" \
-            --ceiling-microusd "$CEILING" "${recovery_args[@]}"
+            --ceiling-microusd "$CEILING" "${recovery_args[@]}" \
+            >"${RUNNER_TEMP}/jev-execution.log" 2>&1
 
       - name: Verify complete prior cache for registry-only freeze
         if: ${{ inputs.registry_only }}
@@ -563,8 +614,12 @@ jobs:
 
       - name: Upload resumable Jev cache and spend ledger
         if: ${{ always() && steps.checkpoint-summary-ledger.outcome == 'success' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.restore-inputs.outputs.attempt }}
+          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
+          region: ${{ vars.LFB_AWS_REGION }}
           name: jev-summary-cache-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-jev-summary/jev-summaries.json
@@ -574,8 +629,12 @@ jobs:
 
       - name: Upload completed Jev model registry
         if: ${{ success() && steps.checkpoint-summary-ledger.outcome == 'success' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.restore-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.restore-inputs.outputs.attempt }}
+          role: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
+          region: ${{ vars.LFB_AWS_REGION }}
           name: jev-model-registry-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-jev-summary/model-registry.json
           if-no-files-found: error

@@ -78,7 +78,9 @@ def test_terminal_workflow_keeps_labels_out_of_forecast_inputs() -> None:
     assert "labels_release_uri" not in WORKFLOW
     assert "labels" not in terminal.lower()
     assert "actions/download-artifact@" in terminal
-    assert "actions/upload-artifact@" in terminal
+    assert terminal.count("uses: ./.github/actions/upload-private-artifact") == 2
+    assert "actions/upload-artifact@" not in terminal
+    assert "legalforecast.private_artifacts.transfer restore" in terminal
 
 
 def test_terminal_workflow_builds_and_verifies_local_pinned_images() -> None:
