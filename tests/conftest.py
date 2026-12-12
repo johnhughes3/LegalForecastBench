@@ -1,11 +1,25 @@
 from __future__ import annotations
 
 import os
+import subprocess
+from collections.abc import Iterator
 
 import pytest
 
 COURTLISTENER_LIVE_ENV = "LFB_COURTLISTENER_LIVE"
 LFB_LIVE_SMOKE_ENV = "LFB_LIVE_SMOKE"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def isolate_git_repositories() -> Iterator[None]:
+    """Let Git discover each fixture's checkout, even inside a Git hook."""
+    # An inherited GIT_DIR can redirect even 'git init <tmp_path>' into the
+    # caller's repository. Ask Git for its own list of repository-local names.
+    names = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
+    with pytest.MonkeyPatch.context() as patch:
+        for name in names.splitlines():
+            patch.delenv(name, raising=False)
+        yield
 
 
 def case_dev_live_skip_reason() -> str | None:
