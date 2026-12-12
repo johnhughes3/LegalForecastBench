@@ -4,7 +4,7 @@ AI-generated citation checks, not human legal verification or score corrections.
 
 Model: Claude Opus 5.5; reasoning effort: high.
 
-Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/final_notice_adverse_action_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/comparator_discipline_cases.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/dcmr_title6b_1606.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/paperworkers_v_misco.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/wr_grace_v_rubber_workers.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/dc_code_1-605.02.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/fop_doc_labor_comm_v_perb_2009.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/perb_decision_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/workdir/attachments/supplemental_comparator_disclosure.pdf'], 'limits': ["Douglas v. Veterans Administration attachment (34 PDF pages) is an OCR text layer of the MSPB-reporter print (5 MSPB 313-346); all 34 pages have extracted text and were read, but OCR garbles some names, numbers and footnote markers (e.g. '0PM', 'Lwtta', 'Bmzzotie', '8%', footnote 1 'Title 6'). Citations are recorded as written in the OCR text, and statuses note when a defect may be an OCR artifact rather than an error in the original.", "W.R. Grace and Misco attachments are Justia web prints (one PDF page of opinion text each, plus navigation pages); locations use the embedded 'Page 461 U.S. ...'/'Page 484 U.S. ...' markers. Justia artifacts were compared with the official texts on CourtListener: Misco p.42 'W. R. Grace ..., 461 U. S. 757, 334 U. S. 766', Misco n.10 '415 F.2d 186', Misco p.35 '(CA5 1986)', Grace p.765 page-marker garble ('4 and S. 765') and n.1 'W. P. Grace' (record cite, not counted).", 'FOP v. PERB attachment is a FindLaw web print (14 PDF pages, pages 8-14 are site boilerplate with no opinion text); compared against the official opinion text on CourtListener.', 'D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.', "Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.", 'The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.', 'All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. A later reading recovered the October 11, 2019 Register erratum. Historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works and particular pages remain unverified.', 'All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.', 'The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.', 'The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.', 'The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.', 'Current recorded coverage: 809 real-authority occurrences, including 72 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
+Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/final_notice_adverse_action_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/comparator_discipline_cases.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/dcmr_title6b_1606.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/paperworkers_v_misco.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/wr_grace_v_rubber_workers.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/dc_code_1-605.02.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/fop_doc_labor_comm_v_perb_2009.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/perb_decision_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/workdir/attachments/supplemental_comparator_disclosure.pdf'], 'limits': ["Douglas v. Veterans Administration attachment (34 PDF pages) is an OCR text layer of the MSPB-reporter print (5 MSPB 313-346); all 34 pages have extracted text and were read, but OCR garbles some names, numbers and footnote markers (e.g. '0PM', 'Lwtta', 'Bmzzotie', '8%', footnote 1 'Title 6'). Citations are recorded as written in the OCR text, and statuses note when a defect may be an OCR artifact rather than an error in the original.", "W.R. Grace and Misco attachments are Justia web prints (one PDF page of opinion text each, plus navigation pages); locations use the embedded 'Page 461 U.S. ...'/'Page 484 U.S. ...' markers. Justia artifacts were compared with the official texts on CourtListener: Misco p.42 'W. R. Grace ..., 461 U. S. 757, 334 U. S. 766', Misco n.10 '415 F.2d 186', Misco p.35 '(CA5 1986)', Grace p.765 page-marker garble ('4 and S. 765') and n.1 'W. P. Grace' (record cite, not counted).", 'FOP v. PERB attachment is a FindLaw web print (14 PDF pages, pages 8-14 are site boilerplate with no opinion text); compared against the official opinion text on CourtListener.', 'D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.', "Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.", 'The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.', 'All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. A later reading recovered the October 11, 2019 Register erratum. Historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works and particular pages remain unverified.', 'All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.', 'The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.', 'The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.', 'The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.', 'Current recorded coverage: 809 real-authority occurrences, including 62 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
 
 ## pd-0001: Final Notice of Adverse Action (Braddock)
 
@@ -8842,12 +8842,20 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report, hearing, message, or Comptroller General report at the stated page was not retrieved as readable primary text; bibliographic/index matches alone do not verify the proposition.
+House Report 95-1396, dated July 26, 1978, accompanies H. Res. 1201. The report number matches the page image of Douglas, page 321 note 27. Only the text layer garbles it. Pages 1–2 and 5–6 explain why the plan separates management from adjudication. Pages 9–11 describe the powers assigned to each agency. Douglas draws the inference about mitigation authority from section 202 of the plan.
 
-Excerpt read: 
+Excerpt read: Page 2 assigns the Board “all of the adjudication and appellate functions now vested in the Civil Service Commission.” Page 9 describes the transfer of policy and managerial functions to the Director of the Office of Personnel Management. Pages 10–11 list the Board’s jurisdiction.
 
+- https://books.google.com/books?id=f9ZPy8zP3fkC
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA1
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA2
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA5
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA6
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA9
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA10
+- https://books.google.com/books?id=f9ZPy8zP3fkC&pg=PA11
 
 ### Second check: not required
 
@@ -9040,12 +9048,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 1947 House Report No. 80-315 on H.R. 966, pages 1–2, was not retrieved; Douglas's later paraphrase is not the committee report.
+House Report 80-315 accompanied H.R. 966. The committee thought the right to appeal under section 14 of the Veterans’ Preference Act would mean little if an agency could disregard the Commission’s decision. The report supports the account of the amendment in Douglas, note 31.
 
-Excerpt read: 
+Excerpt read: Page 1 describes decisions that were “merely recommendations.” Page 2 explains why the committee wanted the decisions to bind executive departments and agencies.
 
+- https://books.google.com/books?id=bxeJek-bkfMC&pg=RA16-PA1
+- https://books.google.com/books?id=bxeJek-bkfMC&pg=RA16-PA2
 
 ### Second check: not required
 
@@ -9138,12 +9148,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report, hearing, message, or Comptroller General report at the stated page was not retrieved as readable primary text; bibliographic/index matches alone do not verify the proposition.
+The Senate hearing supports both quotations in Douglas, note 31. The bracketed reference to prior law clarifies Ketchum’s point. The attachment’s text layer joins “have” and “an” with a hyphen. The hearing prints two words. The ellipsis in the second quotation omits Hayden’s exception for one admiral. His criticism already referred to supervisors at only some agencies.
 
-Excerpt read: 
+Excerpt read: On page 29 Ketchum says the appellate body is “unable to enforce its findings” and asks for a binding decision. At page 35 Hayden says the Commission, “sitting in judicial capacity,” can judge more fairly than some agency supervisors.
 
+- https://books.google.com/books?id=MPsIHlfAOLsC&pg=PP1
+- https://books.google.com/books?id=MPsIHlfAOLsC&pg=PA28
+- https://books.google.com/books?id=MPsIHlfAOLsC&pg=PA29
+- https://books.google.com/books?id=MPsIHlfAOLsC&pg=PA35
 
 ### Second check: not required
 
@@ -9162,12 +9176,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report H.R. Rep. No. 80-315 (1947) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.
+The House committee called the objection groundless. Douglas, page 322 and note 32, attributes that view to Congress. The report names the War and Navy Departments as objecting to interference with their authority to select and retain staff.
 
-Excerpt read: 
+Excerpt read: Page 2 says “The committee deems this objection to be groundless” and explains that Congress intended agencies to follow the Commission’s recommendations.
 
+- https://books.google.com/books?id=bxeJek-bkfMC&pg=RA16-PA2
 
 ### Second check: not required
 
@@ -11083,12 +11098,15 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, table, or annual report page was not retrieved as readable primary text; references in later opinions do not verify its exact provision.
+Note 51 of Douglas cites the manual for the continuing principle of like penalties for like offenses. The historical account of the rule in 1897 has its own source.
 
-Excerpt read: 
+Excerpt read: Page 751–3, paragraph 1–2c(1), directs agencies to impose like penalties for like offenses. Paragraphs (2) and (3) qualify that principle by requiring attention to the individual case.
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA28
 
 ### Second check: not required
 
@@ -12142,12 +12160,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, table, or annual report page was not retrieved as readable primary text; references in later opinions do not verify its exact provision.
+The sentence quoted on page 330 of Douglas matches the printed text of paragraph 1–2a. The preceding sentence describes the available disciplinary actions.
 
-Excerpt read: 
+Excerpt read: Page 751–3 says “There is no substitute for judgment in selecting among them.”
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
 
 ### Second check: not required
 
@@ -12166,15 +12186,25 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, memorandum, or regulation Federal Personnel Manual ch. 751, subch. 1-2b, 1-2(c)(2) was not available as the contemporaneous primary text. Exact title/section searches produced later descriptions or archive catalog entries, not the cited provision.
+The quotation spanning pages 330–31 of Douglas takes the proportionality and lesser-penalty language from paragraph 1–2b. After a marked omission it resumes with the list of considerations in paragraph 1–2c(2). Both passages appear on the same manual page.
 
-Excerpt read: 
+Excerpt read: Page 751–3 calls for “responsible judgment” and consideration of a lesser penalty. Paragraph 1–2c(2) lists gravity, mitigation, frequency and justice in the individual case.
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
 
-### Second check: not required
+### Second check: VERIFIED_MINOR_DEFECT
 
+Douglas marks the jump from paragraph 1–2b to paragraph 1–2c(2). Within the latter passage on page 330 it silently drops “the existence of” before “mitigating circumstances.” The omission does not change the meaning.
+
+Excerpt read: On page 751–3 the manual says “such other matters as the existence of mitigating circumstances.” The printed quotation in Douglas says “such other matters as mitigating circumstances.”
+
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
+- https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf#page=18
+
+Model: claude-sonnet-5-5; reasoning effort: high (requested).
 
 ## pd-0486: Doe v. Hampton
 
@@ -12531,12 +12561,15 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, memorandum, or regulation Federal Personnel Manual ch. 751, subch. 1-2 (Dec. 21, 1976) was not available as the contemporaneous primary text. Exact title/section searches produced later descriptions or archive catalog entries, not the cited provision.
+Douglas cites several authorities with a general signal before listing factors relevant to discipline. Section 1–2 supports multiple factors in that discussion. It does not enumerate all twelve Douglas factors.
 
-Excerpt read: 
+Excerpt read: Pages 751–3 and 751–4 address past service, the adequacy of lesser sanctions, comparable cases, mitigating circumstances, the responsibilities of the position and agency penalty guides.
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA28
 
 ### Second check: not required
 
@@ -12846,12 +12879,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, table, or annual report page was not retrieved as readable primary text; references in later opinions do not verify its exact provision.
+The three quoted passages on page 333 of Douglas track paragraphs 1–2c(1) and (2), including the emphasis on the word “surface.” The two paragraphs distinguish fair treatment of comparable cases from mechanical consistency.
 
-Excerpt read: 
+Excerpt read: Page 751–3 says agencies “should be as consistent as possible” and that “surface consistency should be avoided.” It asks whether the action accords with justice in the particular situation.
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA27
 
 ### Second check: not required
 
@@ -12870,12 +12905,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical agency manual, memorandum, or regulation Federal Personnel Manual ch. 751, subch. 1-2c(3) was not available as the contemporaneous primary text. Exact title/section searches produced later descriptions or archive catalog entries, not the cited provision.
+Paragraph 1–2c(3) opens the next printed page. It supports the warning in Douglas against applying an agency penalty table so rigidly that the decision ignores relevant circumstances.
 
-Excerpt read: 
+Excerpt read: Page 751–4 identifies the value of agency penalty codes for equitable treatment and cautions against using them so inflexibly that they impair consideration of the preceding factors.
 
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA25
+- https://books.google.com/books?id=0_xRAQAAMAAJ&pg=RA12-PA28
 
 ### Second check: not required
 
