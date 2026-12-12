@@ -13,6 +13,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from cryptography.hazmat.primitives.asymmetric.x25519 import (
+    X25519PrivateKey,
+    X25519PublicKey,
+)
+
 from legalforecast.artifact_archive import metadata_object
 
 
@@ -112,26 +117,46 @@ def _plain(result: dict[str, object]) -> bytes:
     return key
 
 
+def public_bundle(ciphertext: str, seed: bytes) -> str:
+    """Keep the KMS-wrapped private seed and its public recipient together."""
+    recipient = X25519PrivateKey.from_private_bytes(seed).public_key()
+    public = base64.b64encode(recipient.public_bytes_raw()).decode("ascii")
+    return f"{ciphertext}.{public}"
+
+
+def recipient(bundle: str) -> X25519PublicKey:
+    """The issuer verifies this value once, before passing it to uploaders."""
+    ciphertext, _, public = bundle.partition(".")
+    if not 0 < len(ciphertext) <= 8192 or not base64.b64decode(
+        ciphertext, validate=True
+    ):
+        raise ValueError("invalid wrapped key")
+    return X25519PublicKey.from_public_bytes(base64.b64decode(public, validate=True))
+
+
 def unwrap(scope: RunScope, wrapped: str) -> bytes:
     """Obtain the run key in memory under the current protected OIDC role."""
-    if not 0 < len(wrapped) <= 8192 or not base64.b64decode(wrapped, validate=True):
-        raise ValueError("invalid wrapped key")
-    return _plain(
+    recipient(wrapped)
+    ciphertext = wrapped.partition(".")[0]
+    seed = _plain(
         _aws(
             "kms",
             "decrypt",
             "--ciphertext-blob",
-            wrapped,
+            ciphertext,
             "--cli-binary-format",
             "base64",
             "--encryption-context",
             scope.context(),
         )
     )
+    if not hmac.compare_digest(public_bundle(ciphertext, seed), wrapped):
+        raise ValueError("private transfer recipient mismatch")
+    return seed
 
 
 def issue(scope: RunScope, bucket: str, output: Path) -> None:
-    """Export only the wrapped key after verifying the private round trip."""
+    """Verify the transfer recipient and KMS round trip before any paid work."""
     key_id = _archive_key(scope, bucket)
     generated = _aws(
         "kms",
@@ -143,7 +168,7 @@ def issue(scope: RunScope, bucket: str, output: Path) -> None:
         "--encryption-context",
         scope.context(),
     )
-    wrapped = _text(generated.get("CiphertextBlob"))
+    wrapped = public_bundle(_text(generated.get("CiphertextBlob")), _plain(generated))
     if not hmac.compare_digest(_plain(generated), unwrap(scope, wrapped)):
         raise ValueError("private artifact key readback mismatch")
     with output.open("a", encoding="utf-8") as stream:

@@ -119,6 +119,9 @@ jobs:
             echo "release_sha must remain reachable from origin/main" >&2
             exit 1
           }
+          if [[ ! -f legalforecast/private_artifacts/envelope.py ]]; then
+            echo "This scoring revision supports historical plaintext packages only. Select a main revision with private transfer support for encrypted artifacts." >&2
+          fi
           [[ "${CYCLE_ID}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || {
             echo "cycle_id contains unsafe characters" >&2
             exit 1

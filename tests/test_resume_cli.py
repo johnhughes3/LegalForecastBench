@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 import pytest
+from legalforecast.artifact_archive import metadata_object
 from legalforecast.contracts import (
     ARTIFACT_CANONICAL_JSON_V1,
     ARTIFACT_RAW_SHA256_V1,
@@ -23,8 +24,8 @@ from legalforecast.runner.recovery import (
     SOURCE_WORKFLOW,
     GhRecoveryClient,
     RecoveryError,
-    _read_locked_inputs,
     build_recovery_plan,
+    read_locked_inputs,
 )
 
 RUN_ID = 123456789
@@ -34,7 +35,7 @@ REGISTRY_BYTES = b'{"models":[]}\n'
 REGISTRY_SHA = __import__("hashlib").sha256(REGISTRY_BYTES).hexdigest()
 
 
-def _zip(members: Mapping[str, bytes | str]) -> bytes:
+def recovery_zip(members: Mapping[str, bytes | str]) -> bytes:
     output = io.BytesIO()
     with ZipFile(output, "w") as archive:
         for name, value in members.items():
@@ -120,7 +121,7 @@ class FakeRecoveryClient:
             "status": "failed",
         }
         self.payloads = {
-            10: _zip(
+            10: recovery_zip(
                 {
                     "forecast-run.json": json.dumps(export),
                     "run-summary.json": json.dumps(summary),
@@ -131,7 +132,7 @@ class FakeRecoveryClient:
                     "artifacts/documents/private.txt": "not inspected",
                 }
             ),
-            11: _zip(
+            11: recovery_zip(
                 {
                     "run-manifest.json": "{}",
                     "forecast-release.json": "{}",
@@ -169,10 +170,10 @@ class FakeRecoveryClient:
                     ),
                 }
             ),
-            12: _zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
-            13: _zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
-            14: _zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
-            20: _zip({"state.json": "{}"}),
+            12: recovery_zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
+            13: recovery_zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
+            14: recovery_zip({"ledger.sqlite3": ledger, "state.json": "{}"}),
+            20: recovery_zip({"state.json": "{}"}),
         }
 
     def get_run(self, repo: str, run_id: int) -> Mapping[str, object]:
@@ -190,20 +191,18 @@ class FakeRecoveryClient:
 
     def list_artifacts(self, repo: str, run_id: int) -> Sequence[Mapping[str, object]]:
         values: list[Mapping[str, object]] = [
-            self._artifact(10, f"official-forecast-results-{run_id}-1"),
-            self._artifact(11, f"locked-forecast-inputs-{run_id}-attempt-1"),
-            self._artifact(12, "locked-run-state-openai-cell-a-attempt-1"),
-            self._artifact(13, "locked-run-state-openai-cell-b-attempt-1"),
-            self._artifact(14, "locked-run-state-openai-cell-c-attempt-1"),
+            self.artifact(10, f"official-forecast-results-{run_id}-1"),
+            self.artifact(11, f"locked-forecast-inputs-{run_id}-attempt-1"),
+            self.artifact(12, "locked-run-state-openai-cell-a-attempt-1"),
+            self.artifact(13, "locked-run-state-openai-cell-b-attempt-1"),
+            self.artifact(14, "locked-run-state-openai-cell-c-attempt-1"),
         ]
         if self.latest_attempt == 2:
-            values.append(
-                self._artifact(20, "locked-run-state-openai-cell-c-attempt-2")
-            )
+            values.append(self.artifact(20, "locked-run-state-openai-cell-c-attempt-2"))
         return values
 
     @staticmethod
-    def _artifact(artifact_id: int, name: str) -> Mapping[str, object]:
+    def artifact(artifact_id: int, name: str) -> Mapping[str, object]:
         return {
             "id": artifact_id,
             "name": name,
@@ -229,7 +228,7 @@ class FakeRecoveryClient:
         self.dispatched.append((repo, workflow, ref, inputs))
 
 
-def _zero_receipt_client() -> FakeRecoveryClient:
+def zero_receipt_client() -> FakeRecoveryClient:
     """Build a failed fan-in artifact with only frozen identity inputs."""
 
     client = FakeRecoveryClient(jev_summaries_uri="artifact:987")
@@ -245,7 +244,7 @@ def _zero_receipt_client() -> FakeRecoveryClient:
     final_members["forecast-release.json"] = json.dumps(
         {"release_digest": "d" * 64}
     ).encode()
-    client.payloads[10] = _zip(final_members)
+    client.payloads[10] = recovery_zip(final_members)
 
     with ZipFile(io.BytesIO(client.payloads[11])) as archive:
         input_members = {name: archive.read(name) for name in archive.namelist()}
@@ -256,12 +255,12 @@ def _zero_receipt_client() -> FakeRecoveryClient:
     ).encode()
     input_members["run-manifest.json"] = b"{}"
     input_members["forecast-release.json"] = final_members["forecast-release.json"]
-    client.payloads[11] = _zip(input_members)
+    client.payloads[11] = recovery_zip(input_members)
     return client
 
 
 def test_zero_receipt_recovery_reconstructs_identity_and_full_census() -> None:
-    client = _zero_receipt_client()
+    client = zero_receipt_client()
 
     plan = build_recovery_plan(
         client,
@@ -282,13 +281,13 @@ def test_zero_receipt_recovery_reconstructs_identity_and_full_census() -> None:
 
 
 def test_zero_receipt_recovery_refuses_budget_identity_mismatch() -> None:
-    client = _zero_receipt_client()
+    client = zero_receipt_client()
     with ZipFile(io.BytesIO(client.payloads[11])) as archive:
         input_members = {name: archive.read(name) for name in archive.namelist()}
     dispatch = json.loads(input_members["resume-dispatch.json"])
     dispatch["ceiling_microusd"] = 250_000_001
     input_members["resume-dispatch.json"] = json.dumps(dispatch).encode()
-    client.payloads[11] = _zip(input_members)
+    client.payloads[11] = recovery_zip(input_members)
 
     with pytest.raises(
         RecoveryError, match="ceiling_microusd differs from source identity"
@@ -312,11 +311,11 @@ def test_zero_receipt_recovery_refuses_budget_identity_mismatch() -> None:
 def test_empty_export_recovery_does_not_ignore_receipts_or_partial_metadata(
     name: str, value: str, reason: str
 ) -> None:
-    client = _zero_receipt_client()
+    client = zero_receipt_client()
     with ZipFile(io.BytesIO(client.payloads[10])) as archive:
         members = {name: archive.read(name) for name in archive.namelist()}
     members[name] = value.encode()
-    client.payloads[10] = _zip(members)
+    client.payloads[10] = recovery_zip(members)
     with pytest.raises(RecoveryError, match=reason):
         build_recovery_plan(
             client, repo="owner/bench", run_id=RUN_ID, ref="main", max_parallel=1
@@ -361,12 +360,15 @@ def test_recovery_plan_carries_the_frozen_jev_summary_locator() -> None:
     )
 
     assert plan.frozen_identity.jev_summaries_uri == "artifact:987"
-    assert plan.to_record()["frozen_identity"]["jev_summaries_uri"] == "artifact:987"
+    assert (
+        metadata_object(plan.to_record()["frozen_identity"])["jev_summaries_uri"]
+        == "artifact:987"
+    )
 
 
 def test_locked_inputs_allow_the_jev_summary_resume_metadata() -> None:
-    registry, summaries_uri = _read_locked_inputs(
-        _zip(
+    registry, summaries_uri = read_locked_inputs(
+        recovery_zip(
             {
                 "run-manifest.json": "{}",
                 "forecast-release.json": "{}",
@@ -461,7 +463,7 @@ def test_recovery_plan_does_not_block_the_current_planning_workflow(
 
 def test_recovery_plan_rejects_changed_registry_bytes() -> None:
     client = FakeRecoveryClient()
-    client.payloads[11] = _zip(
+    client.payloads[11] = recovery_zip(
         {
             "run-manifest.json": "{}",
             "forecast-release.json": "{}",
@@ -652,14 +654,14 @@ def test_recovery_counts_bundled_cells_and_missing_worker() -> None:
     client = FakeRecoveryClient()
     original_list = client.list_artifacts
     first, second = "a" * 64, "b" * 64
-    client.payloads[12] = _zip(
+    client.payloads[12] = recovery_zip(
         {f"{first}.zip": client.payloads[12], f"{second}.zip": client.payloads[13]}
     )
 
     def artifacts(repo: str, run_id: int) -> Sequence[Mapping[str, object]]:
         return [
             *original_list(repo, run_id)[:2],
-            client._artifact(12, f"restored-forecast-state-{run_id}-attempt-1"),
+            client.artifact(12, f"restored-forecast-state-{run_id}-attempt-1"),
         ]
 
     client.list_artifacts = artifacts  # type: ignore[method-assign]
@@ -668,7 +670,7 @@ def test_recovery_counts_bundled_cells_and_missing_worker() -> None:
     summary = json.loads(members["run-summary.json"])
     summary.update(expected_cell_count=3, state_artifact_count=2)
     members["run-summary.json"] = json.dumps(summary).encode()
-    client.payloads[10] = _zip(members)
+    client.payloads[10] = recovery_zip(members)
     plan = build_recovery_plan(
         client,
         repo="johnhughes3/LegalForecastBench",
@@ -693,7 +695,7 @@ def test_recovery_refuses_invalid_predictions_marked_completed(raw_output: str) 
     with ZipFile(io.BytesIO(client.payloads[10])) as archive:
         members = {name: archive.read(name) for name in archive.namelist()}
     members["receipts/cell-a.json"] = _receipt(raw_output).encode()
-    client.payloads[10] = _zip(members)
+    client.payloads[10] = recovery_zip(members)
     with pytest.raises(RecoveryError, match="invalid or defaulted predictions"):
         build_recovery_plan(
             client, repo="owner/bench", run_id=RUN_ID, ref="main", max_parallel=8
@@ -709,7 +711,7 @@ def test_recovery_uses_durable_archive_without_inventing_retention_timestamps(
         def list_artifacts(
             self, repo: str, run_id: int
         ) -> Sequence[Mapping[str, object]]:
-            artifacts = []
+            artifacts: list[dict[str, object]] = []
             for original in super().list_artifacts(repo, run_id):
                 item = dict(original)
                 if item["id"] == 11:
@@ -732,9 +734,8 @@ def test_recovery_uses_durable_archive_without_inventing_retention_timestamps(
     )
     assert plan.executable
     assert plan.frozen_identity.artifact_retention_days == 90
-    source = plan.to_record()["source"]
-    assert isinstance(source, dict)
-    locator = source["locked_inputs_artifact"]
+    source = metadata_object(plan.to_record()["source"])
+    locator = metadata_object(source["locked_inputs_artifact"])
     assert locator["created_at"] is None
     assert locator["expires_at"] is None
     assert locator["archive_available"] is True
@@ -856,7 +857,7 @@ def test_resume_json_exposes_exact_dispatched_recovery_run(
     assert len(client.dispatched) == 1
 
 
-def _scoped_source(
+def scoped_source(
     *, saved_case: str | None = None, dispatch_only: bool = False
 ) -> FakeRecoveryClient:
     client = FakeRecoveryClient(jev_summaries_uri="artifact:987")
@@ -872,7 +873,7 @@ def _scoped_source(
             record = json.loads(members[metadata])
             record["terminal_case_id"] = saved_case
             members[metadata] = json.dumps(record).encode()
-        client.payloads[artifact_id] = _zip(members)
+        client.payloads[artifact_id] = recovery_zip(members)
     return client
 
 
@@ -881,7 +882,7 @@ def test_recovery_preserves_saved_smoke_without_expanding_scope(
     dispatch_only: bool,
 ) -> None:
     plan = build_recovery_plan(
-        _scoped_source(saved_case="66996622", dispatch_only=dispatch_only),
+        scoped_source(saved_case="66996622", dispatch_only=dispatch_only),
         repo="owner/bench",
         run_id=RUN_ID,
         ref="main",
@@ -889,11 +890,14 @@ def test_recovery_preserves_saved_smoke_without_expanding_scope(
     )
     assert plan.frozen_identity.terminal_case_id == "66996622"
     assert plan.dispatch_inputs["case_id"] == "66996622"
-    assert plan.to_record()["frozen_identity"]["terminal_case_id"] == "66996622"
+    assert (
+        metadata_object(plan.to_record()["frozen_identity"])["terminal_case_id"]
+        == "66996622"
+    )
 
 
 def test_historical_smoke_override_preserves_original_budget_and_identity() -> None:
-    client = _scoped_source()
+    client = scoped_source()
     full = build_recovery_plan(
         client, repo="owner/bench", run_id=RUN_ID, ref="main", max_parallel=8
     )
@@ -921,7 +925,7 @@ def test_historical_smoke_override_preserves_original_budget_and_identity() -> N
 def test_recovery_refuses_changing_or_clearing_saved_smoke(case_id: str) -> None:
     with pytest.raises(RecoveryError, match="cannot change"):
         build_recovery_plan(
-            _scoped_source(saved_case="66996622"),
+            scoped_source(saved_case="66996622"),
             repo="owner/bench",
             run_id=RUN_ID,
             ref="main",
@@ -933,7 +937,7 @@ def test_recovery_refuses_changing_or_clearing_saved_smoke(case_id: str) -> None
 def test_recovery_refuses_unknown_historical_smoke_case() -> None:
     with pytest.raises(RecoveryError, match="absent from the locked"):
         build_recovery_plan(
-            _scoped_source(),
+            scoped_source(),
             repo="owner/bench",
             run_id=RUN_ID,
             ref="main",
@@ -947,7 +951,7 @@ def test_resume_cli_forwards_historical_smoke_override(
 ) -> None:
     from legalforecast.cli_commands import run as run_commands
 
-    client = _scoped_source()
+    client = scoped_source()
     monkeypatch.setattr(run_commands, "GhRecoveryClient", lambda: client)
     assert (
         run_commands.run_resume(

@@ -19,6 +19,7 @@ from legalforecast.evals.model_registry import (
     model_registry_entry_sha256,
     model_registry_sha256,
 )
+from legalforecast.private_artifacts.envelope import open_archive
 from legalforecast.runner.ledger import RunnerLedger
 from legalforecast.runner.managed_transcript_recovery import (
     NonReplayableTranscript,
@@ -349,6 +350,21 @@ def _download_artifact(artifact_id: int, archive: Path) -> None:
         ) from exc
 
 
+def _open_checkpoint(archive: Path, run_id: str, name: str) -> None:
+    """Authenticate an encrypted checkpoint before legacy state validation."""
+    raw = archive.read_bytes()
+    try:
+        opened = open_archive(
+            raw, os.environ["GITHUB_REPOSITORY"], run_id=int(run_id), name=name
+        )
+    except ValueError:
+        # A KMS refusal or invalid tag on a newer checkpoint is not evidence
+        # that falling back to an earlier, possibly uncharged state is safe.
+        raise RuntimeError("cannot authenticate private checkpoint") from None
+    if opened is not raw:
+        archive.write_bytes(opened)
+
+
 def _copy_state(
     source: Path, destination: Path, source_run_id: str, source_attempt: int
 ) -> None:
@@ -477,6 +493,11 @@ def _restore_candidates(
         root.mkdir()
         _download_artifact(artifact_id, archive)
         try:
+            _open_checkpoint(
+                archive,
+                source_run_id or os.environ["GITHUB_RUN_ID"],
+                f"{_STATE_ARTIFACT_PREFIX}{provider}-{os.environ['CELL_ID_SLUG']}-attempt-{attempt}",
+            )
             _unpack_state(archive, root)
             state = _read_object(root / "state.json")
             _read_object(root / "failure-summary.json")
@@ -508,7 +529,7 @@ def _restore_candidates(
                     "completed source state is corrupt; refusing a fresh duplicate call"
                 ) from exc
             print(
-                f"ignoring corrupt prior state attempt {attempt}: {exc}",
+                f"ignoring corrupt prior state attempt {attempt}: {type(exc).__name__}",
                 file=sys.stderr,
             )
             continue
@@ -541,6 +562,7 @@ def _restore_bundle(
         Path(os.environ["RUNNER_TEMP"]) / f"forecast-bundle-{matches[0]['id']}.zip"
     )
     _download_artifact(matches[0]["id"], archive)
+    _open_checkpoint(archive, run_id, name)
     with zipfile.ZipFile(archive) as bundle:
         member = f"{cell_id}.zip"
         if member not in bundle.namelist():

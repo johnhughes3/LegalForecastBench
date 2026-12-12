@@ -45,6 +45,37 @@ from legalforecast.runner.recovery import GhRecoveryClient
 from legalforecast.runner.transcript_candidate import has_terminal_transcript_candidate
 
 
+def write_recovery_record(output: Path, record: dict[str, object]) -> None:
+    """Separate the public completion receipt from detailed private operations."""
+    receipt: dict[str, object] = {}
+    for field in (
+        "source_run_id",
+        "source_run_attempt",
+        "cap_microusd",
+        "committed_microusd",
+        "projected_committed_microusd",
+    ):
+        value = record[field]
+        if type(value) is not int or value < 0:
+            raise ValueError("invalid recovery receipt number")
+        receipt[field] = value
+    for field in ("dispatch_safe", "execute_requested"):
+        if type(record[field]) is not bool:
+            raise ValueError("invalid recovery receipt status")
+        receipt[field] = record[field]
+    if bool(record["blocked_reasons"]) == receipt["dispatch_safe"]:
+        raise ValueError("inconsistent recovery receipt")
+    receipt["blocked_reasons"] = (
+        [] if receipt["dispatch_safe"] else ["protected recovery blocked"]
+    )
+    output.with_suffix(".private.json").write_text(
+        canonical_json(record), encoding="utf-8"
+    )
+    public = canonical_json(receipt)
+    output.write_text(public, encoding="utf-8")
+    print(public, end="")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metadata", type=Path, required=True)
@@ -89,8 +120,7 @@ def main() -> int:
         )
     record = protected.to_record()
     record["execute_requested"] = args.execute
-    args.output.write_text(canonical_json(record), encoding="utf-8")
-    print(canonical_json(record), end="")
+    write_recovery_record(args.output, record)
     if not protected.dispatch_safe:
         return 2
     return 0
