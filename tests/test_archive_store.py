@@ -11,6 +11,7 @@ import boto3
 import pytest
 from botocore.response import StreamingBody
 from botocore.stub import Stubber
+from legalforecast import archive_store
 from legalforecast.archive_store import read_client, verify_or_create
 
 _PAYLOAD = b"private archive bytes"
@@ -138,4 +139,32 @@ def test_refuse_unverified_object_without_replacing_it(
             verify_or_create(client, "test-bucket", "opaque.zip", path, _SHA, put)
         assert "DO_NOT_LOG_PROVIDER_MESSAGE" not in str(error.value)
         assert uploads == (["opaque.zip"] if fault == "absent-after-write" else [])
+        stub.assert_no_pending_responses()
+
+
+def test_consumer_uses_configured_workflow_region(
+    offline: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AWS_REGION", "us-west-2")
+    with closing(read_client()) as client:
+        assert client.meta.region_name == "us-west-2"
+
+
+def test_progress_cannot_extend_read_forever(
+    offline: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    times = iter((100.0, 1001.0))
+    monkeypatch.setattr(archive_store, "monotonic", times.__next__)
+    path = tmp_path / "input"
+    path.write_bytes(_PAYLOAD)
+
+    def refuse_upload(bucket: str, source: Path, key: str) -> None:
+        pytest.fail("slow reads must not be treated as missing objects")
+
+    with closing(read_client()) as client, Stubber(client) as stub:
+        stub.add_response("get_object", _response(), _EXPECTED)
+        with pytest.raises(ValueError, match="deadline exceeded"):
+            verify_or_create(
+                client, "test-bucket", "opaque.zip", path, _SHA, refuse_upload
+            )
         stub.assert_no_pending_responses()

@@ -676,6 +676,7 @@ dev = [
     { name = "pytest-xdist" },
     { name = "reportlab" },
     { name = "ruff" },
+    { name = "urllib3" },
 ]
 
 [package.metadata]
@@ -708,6 +709,7 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "reportlab", specifier = ">=5.0.1" },
     { name = "ruff", specifier = ">=0.17.0" },
+    { name = "urllib3", specifier = ">=2.8.0,<3" },
 ]
 
 [[package]]

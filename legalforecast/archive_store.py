@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING
 
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
+from urllib3.exceptions import HTTPError
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
@@ -25,6 +28,7 @@ def read_client() -> S3Client:
     # The installed stubs type S3 precisely, but omit unrelated AWS services.
     return boto3.client(  # pyright: ignore[reportUnknownMemberType]
         "s3",
+        region_name=os.environ.get("AWS_REGION"),
         config=Config(
             connect_timeout=10,
             read_timeout=60,
@@ -41,6 +45,7 @@ def _read(
     digest: str,
 ) -> str | None:
     try:
+        deadline = monotonic() + 900
         item = client.get_object(Bucket=bucket, Key=key)
         with closing(item["Body"]) as body:
             if item.get("Expiration"):
@@ -54,6 +59,9 @@ def _read(
             received = 0
             computed = hashlib.sha256()
             for chunk in body.iter_chunks(chunk_size=1024 * 1024):
+                # Socket timeouts alone cannot bound a trickling response.
+                if monotonic() > deadline:
+                    raise ArchiveReadError("object read deadline exceeded")
                 received += len(chunk)
                 if received > size:
                     raise ArchiveReadError("object too large")
@@ -62,13 +70,17 @@ def _read(
                 raise ArchiveReadError("stored bytes mismatch")
             return computed.hexdigest()
     except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code")
         if (
-            exc.response.get("Error", {}).get("Code") == "NoSuchKey"
+            code == "NoSuchKey"
             and exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404
         ):
             return None
+        if code in {"AccessDenied", "SlowDown", "RequestTimeout", "NoSuchBucket"}:
+            raise ArchiveReadError(f"object read refused ({code})") from None
         raise ArchiveReadError("object read refused") from None
-    except (BotoCoreError, OSError, KeyError):
+    # StreamingBody can surface unwrapped transport errors after a successful GET.
+    except (BotoCoreError, HTTPError, OSError, KeyError):
         raise ArchiveReadError("incomplete object read") from None
 
 

@@ -60,6 +60,7 @@ dev = [
   "pytest-xdist>=3.8",
   "reportlab>=5.0.1",
   "ruff>=0.17.0",
+  "urllib3>=2.8.0,<3",
 ]
 
 [tool.hatch.build]
