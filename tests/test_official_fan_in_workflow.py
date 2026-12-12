@@ -542,7 +542,7 @@ def test_hugging_face_publication_is_retained_publish_only_and_oidc_bound() -> N
 def test_workflow_uses_immutable_action_pins_and_rejects_unsafe_locators() -> None:
     assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in WORKFLOW
     assert (
-        "aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd"
+        "aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e"
         in WORKFLOW
     )
     assert (
