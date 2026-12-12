@@ -4,6 +4,7 @@ import os
 import shlex
 import subprocess
 import textwrap
+import traceback
 from itertools import pairwise
 from pathlib import Path
 
@@ -261,3 +262,20 @@ def test_child_dispatch_persists_exact_identity_or_unresolved_success(
         in upload
     )
     assert "if-no-files-found: error" in upload
+
+
+def test_failed_dispatch_traceback_keeps_private_cli_inputs_out_of_log(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from legalforecast.runner.recovery_client import GhRecoveryClient, RecoveryError
+
+    def fail(command: list[str], **kwargs: object) -> None:
+        raise subprocess.CalledProcessError(1, command, stderr="CANARY_PRIVATE_ERROR")
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    selector = "CANARY_PRIVATE_SELECTOR"
+    with pytest.raises(RecoveryError, match="dispatch failed") as error:
+        GhRecoveryClient().dispatch(
+            "owner/repo", "run-benchmark.yaml", "main", {"terminal_case_id": selector}
+        )
+    assert "CANARY" not in "".join(traceback.format_exception(error.value))

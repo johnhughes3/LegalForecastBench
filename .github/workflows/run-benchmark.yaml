@@ -527,7 +527,7 @@ jobs:
                   )
                   required_unit_ids = tuple(unit.unit_id for unit in case_units)
                   if not required_unit_ids:
-                      raise SystemExit(f"forecast case has no prediction units: {case.case_id}")
+                      raise SystemExit("forecast case has no prediction units")
                   for repeat_index in range(1, repeat_count + 1):
                       ablation = "none"
                       if len(required_unit_ids) == 1:

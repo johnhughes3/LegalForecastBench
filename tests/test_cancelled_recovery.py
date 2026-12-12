@@ -1,6 +1,7 @@
 """Cancellation evidence must identify a terminal, exact source execution."""
 
 from copy import deepcopy
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -182,3 +183,14 @@ def test_new_job_title_uses_the_whole_cell_id_without_case_metadata(
         args["jobs"].append(deepcopy(job))
     (observed,) = attach_cancelled_transport_evidence(run, (cell,), **args)
     assert (observed.cancelled_transport is not None) == (change == "valid")
+
+
+def test_google_cancellation_uses_gemini_matrix_name_and_google_step() -> None:
+    run, cell, args = _fixture()
+    run = replace(run, provider="google", model_key="google:example")
+    args["expected_cells"][0]["provider"] = "gemini"
+    job = args["jobs"][0]
+    job["name"] = f"Forecast gemini ({cell.ablation}, {cell.cell_id})"
+    job["steps"][0]["name"] = "Execute exact Google forecast cell"
+    (result,) = attach_cancelled_transport_evidence(run, (cell,), **args)
+    assert result.cancelled_transport is not None
