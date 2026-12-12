@@ -3,7 +3,11 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import shutil
+import subprocess
 import sys
+import tarfile
+import zipfile
 from pathlib import Path
 from types import ModuleType
 
@@ -231,6 +235,63 @@ def test_package_hashes_match_downloadable_distributions(tmp_path: Path) -> None
         wheel.name,
         sdist.name,
     ]
+
+
+def test_build_under_ignored_parent_omits_local_data(tmp_path: Path) -> None:
+    # Hatchling can drop the entire .gitignore when it matches the checkout path.
+    root = tmp_path / "runs" / "checkout"
+    root.mkdir(parents=True)
+    for name in ("pyproject.toml", ".gitignore", "README.md", "LICENSE"):
+        shutil.copyfile(ROOT / name, root / name)
+    source = "legalforecast/__init__.py"
+    for name in (
+        source,
+        "local-only.json",
+        ".env.local",
+        ".beads/local.json",
+        "tmp/previous/dist/earlier.tar.gz",
+        "runs/private.json",
+        "artifacts/fixture.json",
+        "examples/adapter/node_modules/dep/pyproject.toml",
+        "infra/example/.terraform/terraform.tfstate",
+        "infra/example/local.tfvars",
+        "infra/example/override.tf",
+        "infra/example/backend.s3.tf",
+        "docs/papers/legalforecastbench/LegalForecastBench-paper.pdf",
+        "docs/papers/lab-audit/paper.aux",
+        "legalforecast/.env",
+        "legalforecast/.beads-credential-key",
+        "legalforecast/.claude/settings.local.json",
+        "legalforecast/cache.sqlite3-wal",
+        "legalforecast/session.db-journal",
+        "legalforecast/tmp/session.json",
+    ):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+
+    out = tmp_path / "dist"
+    subprocess.run(["uv", "build", "--out-dir", str(out)], cwd=root, check=True)
+    with tarfile.open(next(out.glob("*.tar.gz"))) as archive:
+        names = {item.name.partition("/")[2] for item in archive if item.isfile()}
+    assert names == {
+        source,
+        ".gitignore",
+        "README.md",
+        "LICENSE",
+        "pyproject.toml",
+        "PKG-INFO",
+    }
+    # The default builds a wheel from the sdist. Also build directly from source.
+    direct = tmp_path / "direct"
+    subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(direct)], cwd=root, check=True
+    )
+    for directory in (out, direct):
+        with zipfile.ZipFile(next(directory.glob("*.whl"))) as wheel:
+            assert [p for p in wheel.namelist() if p.startswith("legalforecast/")] == [
+                source
+            ]
 
 
 @pytest.mark.parametrize("duplicate", [False, True])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,14 @@ def test_wheel_and_sdist_entry_points_match_checkout(tmp_path: Path) -> None:
     expected = expected_entry_points()
     assert wheel_entry_points(wheels[0]) == expected
     assert sdist_entry_points(sdists[0]) == expected
+    # A new top-level source tree must not disappear from the sdist allowlist.
+    if (ROOT / ".git").exists():
+        tracked = subprocess.check_output(
+            ["git", "ls-files", "-z"], cwd=ROOT, text=True
+        )
+        with tarfile.open(sdists[0]) as archive:
+            included = {name.partition("/")[2] for name in archive.getnames()}
+        assert set(tracked.rstrip("\0").split("\0")) <= included
 
 
 def test_xdist_timing_parser_and_critical_path() -> None:
