@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import math
-import re
 import sqlite3
 import time
-from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -477,47 +475,3 @@ def _result(
         count,
         KNOWN_OUTPUT_OVERRUN_POISON,
     )
-
-
-def retry_notice(checkpoint: Path) -> str | None:
-    """Identify a single outstanding first attempt without printing ledger content.
-
-    This read-only hint grants no retry. The active authority still verifies the
-    complete history, prior run, owner acknowledgment and remaining spend.
-    """
-    if not checkpoint.is_file() or checkpoint.is_symlink():
-        return None
-    try:
-        with closing(
-            sqlite3.connect(
-                checkpoint.resolve().as_uri() + "?mode=ro&immutable=1", uri=True
-            )
-        ) as db:
-            rows = db.execute("""
-                SELECT a.attempt_id, a.status
-                FROM provider_attempts AS a
-                WHERE a.account = 'jev-summaries' AND a.stage = 'document_summary'
-                  AND a.attempt_ordinal = 1
-                  AND (a.status = 'reserved' OR (a.status = 'ambiguous' AND EXISTS (
-                      SELECT 1 FROM provider_failure_events
-                      WHERE attempt_id = a.attempt_id
-                  )))
-                  AND NOT EXISTS (
-                      SELECT 1 FROM provider_attempts AS b
-                      WHERE b.logical_call_key = a.logical_call_key
-                        AND b.attempt_ordinal > 1
-                  )
-                LIMIT 2
-            """).fetchall()
-    except (OSError, sqlite3.Error):
-        return None
-    if len(rows) != 1:
-        return None
-    ident, status = rows[0]
-    if (
-        status not in ("reserved", "ambiguous")
-        or not isinstance(ident, str)
-        or not re.fullmatch(r"[0-9a-f]{64}", ident)
-    ):
-        return None
-    return f"Unresolved summary attempt ({status}) {ident}"

@@ -652,7 +652,7 @@ jobs:
         run: |
           uv run --no-sync python - <<'PY'
           from pathlib import Path
-          from legalforecast.jev.summary_recovery import retry_notice
+          from legalforecast.jev.interrupted_source import retry_notice
 
           notice = retry_notice(Path("/tmp/lfb-jev-summary/summary-spend.sqlite3"))
           if notice is not None:

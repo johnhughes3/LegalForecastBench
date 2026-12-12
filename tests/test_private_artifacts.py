@@ -9,6 +9,7 @@ import json
 import os
 import zipfile
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 from legalforecast.private_artifacts import envelope, keys, transfer
@@ -324,16 +325,21 @@ def test_every_private_workflow_selection_round_trips_with_hostile_contents(
     assert _SECRET not in out + err and _CASE not in out + err
 
 
-def test_block_replay_after_latest_checkpoint_authentication_fails(
-    tmp_path: Path,
-    pytestconfig: pytest.Config,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def _restore_module(pytestconfig: pytest.Config) -> ModuleType:
     script = pytestconfig.rootpath / ".github/scripts/restore-forecast-state.py"
     spec = importlib.util.spec_from_file_location("restore_private", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_block_replay_after_latest_checkpoint_authentication_fails(
+    tmp_path: Path,
+    pytestconfig: pytest.Config,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _restore_module(pytestconfig)
     sealed = envelope.seal(_zip({"ledger.sqlite3": b"charged"}), _ARTIFACT)
     damaged = sealed[:-1] + bytes([sealed[-1] ^ 1])
     data = _zip({"sealed.lfb": damaged})
@@ -433,3 +439,55 @@ def test_writer_enforces_the_same_header_bound_as_the_reader(
     with pytest.raises(ValueError, match="oversized"):
         _stage(str(source), monkeypatch)
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize("bundled", [False, True])
+def test_protected_recovery_reads_a_previous_runs_sealed_state(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pytestconfig: pytest.Config,
+    bundled: bool,
+) -> None:
+    """Exercise the real restore script and its source-state validation."""
+    module = _restore_module(pytestconfig)
+    name = "restored-forecast-state-123-attempt-2" if bundled else _ARTIFACT
+    status = b'{"status":"completed"}'
+    cell = _zip(
+        {
+            "state.json": (
+                b'{"cell_id":"cell","provider":"future","run_id":"123",'
+                b'"run_attempt":2,"status":"completed"}'
+            ),
+            "failure-summary.json": status,
+            "run-summary.json": status,
+            "receipts/cell.json": b"{}",
+            "ledger.sqlite3": b"opaque-ledger-evidence",
+            "transcripts/cell.json": _CASE.encode(),
+        }
+    )
+    body = _zip({"cell.zip": cell}) if bundled else cell
+    sealed = _zip({envelope.MEMBER: envelope.seal(body, name)})
+
+    def download(identifier: int, archive: Path) -> None:
+        assert identifier == 42
+        archive.write_bytes(sealed)
+
+    monkeypatch.setattr(module, "_download_artifact", download)
+    monkeypatch.setenv("GITHUB_RUN_ID", "987")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    monkeypatch.setenv("CELL_ID_SLUG", "cell")
+    if bundled:
+        root = module._restore_bundle(
+            [{"name": name, "id": 42}], "future", "cell", "123", 2
+        )
+    else:
+        root, attempt = module._restore_candidates(
+            [(2, "", 42)],
+            provider="future",
+            cell_id="cell",
+            source_run_id="123",
+            source_attempt=2,
+        )
+        assert attempt == 2
+    assert (root / "transcripts/cell.json").read_text() == _CASE
+    assert (root / "ledger.sqlite3").read_bytes() == b"opaque-ledger-evidence"

@@ -296,7 +296,7 @@ def test_interrupted_source_accepts_only_exact_unsuccessful_terminal_workflow() 
 def test_failed_summary_exposes_only_one_valid_unresolved_reference(
     tmp_path: Path,
 ) -> None:
-    from legalforecast.jev.summary_recovery import retry_notice
+    from legalforecast.jev.interrupted_source import retry_notice
 
     assert "retry_notice(" in WORKFLOW
     ledger = tmp_path / "checkpoint.sqlite3"
