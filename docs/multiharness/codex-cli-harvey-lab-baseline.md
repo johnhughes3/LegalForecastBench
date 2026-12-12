@@ -2,6 +2,42 @@
 
 The community route runs the native Codex CLI solver through the contributor's ChatGPT subscription and a separate native Claude Code judge through a Claude subscription. It reuses the same pinned task projection, deliverable capture, per-criterion evaluation, and judge implementation as the [Claude Code community baseline](claude-code-harvey-lab-baseline.md). This is a local community measurement; the official API benchmark and the upstream `harvey-lab run` API experiment are separate commands.
 
+## Preliminary result on one task
+
+On December 12, 2026 (UTC), the operator selected one [Harvey LAB v1.1.0 employment task](https://github.com/harveyai/harvey-labs/tree/1dd81403b2fbb60596f7aea3fcecafad7bf73143/tasks/employment-labor/identify-issues-in-counterparty-motion-brief). Codex produced the requested memo. A separate Claude Code judge passed 18 of its 23 criteria. LAB requires all 23 to pass, so the task score was **0**. The five failed criteria were C-002, C-005, C-011, C-013 and C-020.
+
+| System | Selected | Delivered | Evaluated | Criteria passed | All-pass score | Cost (USD) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Codex CLI 0.167.0, requested `gpt-6.1-sol` at high reasoning effort | 1 | 1 | 1 | 18/23 | 0/1 | `null` (`subscription_unallocable`) |
+
+The solver did not report its resolved model. The judge was Claude Code 2.1.322, requested as `sonnet` and observed as `claude-sonnet-5-5` for all 23 judgments. Both used contributor subscriptions. This is a preliminary, operator-run community observation. The private transcripts are unavailable for independent reproduction. One memo gives no estimate of repeatability, relative harness performance or performance across LAB.
+
+### Attempts, usage and elapsed time
+
+| Invocation | Elapsed seconds | Input tokens | Of which cache reads | Of which cache writes | Output tokens | Of which reasoning |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Solver attempt 1, no deliverable | 16.904 | 47,088 | 43,392 | 0 | 368 | 190 |
+| Solver attempt 2, memo captured | 606.574 | 1,473,718 | 1,393,408 | 0 | 25,275 | 6,426 |
+| Separate judge, 23 completed invocations | 73.084 | 462,325 | 45,782 | 416,497 | 4,912 | 3,660 |
+
+Times are wall-clock durations of the CLI processes. The judge row sums the 23 durations. About 5 hours and 40 minutes elapsed from the first solver launch through the last judgment, including repair and sign-in delays. The counts include both solver attempts. Judge input includes 46 uncached tokens plus cache reads and writes. The native transcripts supplied the cache and reasoning breakdowns. Neither subscription provides an allocable per-call charge.
+
+The first solver attempt lacked the matching Code Mode helper inside the container. After the helper was mounted, one retry produced the expected DOCX. The solver used its native tools under the workspace permission profile inside rootless Podman. It received only the task projection. The operator captured the memo before evaluation and verified the captured bytes against the solver output. The judge ran tool-free under Linux Landlock with a separate login. The timeout was 900 seconds per solver attempt and per criterion.
+
+Two launches stopped before a judgment could begin. The first lacked a valid judge login. After sign-in, the first criterion completed, then a vendor bookkeeping file prevented the next launch. After the [validator fix](https://github.com/johnhughes3/LegalForecastBench/pull/1469), the operator rechecked the original task, memo, first judge request and raw response. The same evaluator parsed the retained grade and obtained the remaining 22 grades. No completed judgment or solver output was regenerated.
+
+### Executable identities
+
+| Executable | SHA-256 |
+| --- | --- |
+| Codex CLI | `cdcb45aaa01d0f14e298985e09465aebccd47f64ecd298aea44814af7b62bbda` |
+| Codex Code Mode helper | `83f3e174c2da2f1ca8655cce686e302509640d34c0f4407c1155056f64536e0f` |
+| Claude Code | `bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478` |
+
+Harvey AI supplied the task and rubric under the [MIT license](https://github.com/harveyai/harvey-labs/blob/1dd81403b2fbb60596f7aea3fcecafad7bf73143/LICENSE). LegalForecastBench supplied the community harness and evaluator. This measurement is independent of Harvey AI and the official LegalForecast-MTD benchmark.
+
+## Reproduction
+
 Prepare the pinned Harvey LAB v1.1.0 source, solver projection, evaluator-private material, and evaluator wrapper using the commands in the Claude baseline guide. Use the identical prepared task and requested Claude judge family for a comparison. When the solvers use different foundation models, their scores compare complete model-and-harness systems and cannot isolate the effect of the harness. A native model family alias may resolve to a newer deployment; record both the requested identity and the actual model when the runtime reports it, and leave an unreported actual identity unknown.
 
 Create separate, owner-only role configuration roots outside every source, projection, evaluator-private, run, and executable directory. Authenticate each role with the vendor's supported login command; do not copy existing credentials, settings, histories, or plugin state:
