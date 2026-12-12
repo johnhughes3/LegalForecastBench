@@ -29,6 +29,7 @@ from legalforecast.evals.provider_spend_attempt_handler import (
 from legalforecast.evals.provider_spend_dynamodb import AwsCliDynamoCommandRunner
 from legalforecast.release.consumer import load_forecast_run_inputs
 from legalforecast.runner.cancelled_recovery import attach_cancelled_transport_evidence
+from legalforecast.runner.completion_artifacts import recovery_transfer_amount
 from legalforecast.runner.ledger import RunnerLedger, RunValidationError
 from legalforecast.runner.managed_transcript_recovery import (
     NonReplayableTranscript,
@@ -49,6 +50,46 @@ from legalforecast.runner.recovery import (
     build_recovery_plan,
 )
 from legalforecast.runner.transcript_candidate import has_terminal_transcript_candidate
+
+
+def write_recovery_record(output: Path, record: dict[str, object]) -> None:
+    """Separate the public completion receipt from detailed private operations."""
+    receipt: dict[str, object] = {}
+    for field in (
+        "source_run_id",
+        "source_run_attempt",
+        "cap_microusd",
+        "committed_microusd",
+        "projected_committed_microusd",
+    ):
+        value = record[field]
+        if type(value) is not int or value < 0:
+            raise ValueError("invalid recovery receipt number")
+        receipt[field] = value
+    # Completion checks a later retry against the same ledger. Free-form
+    # amendment notes and the detailed recovery operations stay encrypted.
+    if recovery_transfer_amount(record) is not None:
+        for field in (
+            "run_identity_sha256",
+            "cap_amendment_reference",
+            "cap_amendment_owner_reference",
+        ):
+            receipt[field] = record[field]
+    for field in ("dispatch_safe", "execute_requested"):
+        if type(record[field]) is not bool:
+            raise ValueError("invalid recovery receipt status")
+        receipt[field] = record[field]
+    if bool(record["blocked_reasons"]) == receipt["dispatch_safe"]:
+        raise ValueError("inconsistent recovery receipt")
+    receipt["blocked_reasons"] = (
+        [] if receipt["dispatch_safe"] else ["protected recovery blocked"]
+    )
+    output.with_suffix(".private.json").write_text(
+        canonical_json(record), encoding="utf-8"
+    )
+    public = canonical_json(receipt)
+    output.write_text(public, encoding="utf-8")
+    print(public, end="")
 
 
 def main() -> int:
@@ -113,8 +154,7 @@ def main() -> int:
             + transfer.amount_microusd,
         }
     record["execute_requested"] = args.execute
-    args.output.write_text(canonical_json(record), encoding="utf-8")
-    print(canonical_json(record), end="")
+    write_recovery_record(args.output, record)
     if not protected.dispatch_safe:
         return 2
     return 0

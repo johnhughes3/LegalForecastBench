@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import subprocess
 import sys
@@ -318,6 +319,7 @@ def test_jev_artifact_fetch_selects_the_destination_member(tmp_path: Path) -> No
             str(summary_destination),
             "jev-summaries.json",
         ],
+        env={**os.environ, "GITHUB_REPOSITORY": "owner/benchmark"},
         check=True,
     )
     assert summary_destination.read_bytes() == b"summary-cache"
@@ -335,6 +337,7 @@ def test_jev_artifact_fetch_selects_the_destination_member(tmp_path: Path) -> No
             str(registry_destination),
             "model-registry.json",
         ],
+        env={**os.environ, "GITHUB_REPOSITORY": "owner/benchmark"},
         check=True,
     )
     assert registry_destination.read_bytes() == b"registry"
@@ -384,7 +387,7 @@ def _source_check_script() -> str:
 
 
 def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) -> None:
-    """Accept an older main commit and reject a same-root unmerged commit."""
+    """Require main ancestry and private transfer support independently."""
 
     repository = tmp_path / "repository"
     subprocess.run(["git", "init", "--quiet", str(repository)], check=True)
@@ -406,6 +409,10 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     root = git("rev-parse", "HEAD")
     git("branch", "--move", "main")
 
+    action = Path(".github/actions/upload-private-artifact/action.yml")
+    (repository / action).parent.mkdir(parents=True)
+    (repository / action).write_text("name: private transfer fixture\n")
+    git("add", str(action))
     (repository / "history.txt").write_text("past\n", encoding="utf-8")
     git("commit", "--quiet", "-am", "past main commit")
     past = git("rev-parse", "HEAD")
@@ -413,7 +420,7 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     git("commit", "--quiet", "-am", "current main commit")
     main = git("rev-parse", "HEAD")
 
-    git("checkout", "--quiet", "--detach", root)
+    git("checkout", "--quiet", "--detach", past)
     (repository / "unmerged.txt").write_text("unmerged\n", encoding="utf-8")
     git("add", "unmerged.txt")
     git("commit", "--quiet", "-m", "unmerged branch commit")
@@ -431,6 +438,10 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
             capture_output=True,
             text=True,
         )
+
+    legacy = run_source_check(root)
+    assert legacy.returncode != 0
+    assert "private artifact transfer support" in legacy.stderr
 
     valid = run_source_check(past)
     assert valid.returncode == 0, valid.stderr
@@ -534,7 +545,17 @@ def test_workflow_actions_are_immutable_sha_pins() -> None:
     )
     assert references
     assert all(re.fullmatch(r"[0-9a-f]{40}", revision) for _, revision in references)
-    assert all("#" in line for line in WORKFLOW.splitlines() if "uses:" in line)
+    for line in WORKFLOW.splitlines():
+        if "uses:" not in line:
+            continue
+        action = line.split("uses: ", 1)[1].split()[0]
+        if action.startswith("./"):
+            assert action in {
+                "./.github/actions/upload-private-artifact",
+                "./.github/workflows/private-transfer-key.yaml",
+            }
+            continue
+        assert "#" in line and re.fullmatch(r"[^@]+@[a-f0-9]{40}", action)
 
 
 def test_workflow_does_not_fabricate_approval_references() -> None:

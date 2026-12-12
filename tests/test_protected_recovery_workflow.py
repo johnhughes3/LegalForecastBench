@@ -56,6 +56,12 @@ def test_recovery_persists_plan_and_result_before_dispatch() -> None:
     dispatch = RECOVERY.index("Dispatch canonical resumed benchmark")
 
     assert plan < apply < result < dispatch
+    for section, kind in [
+        (RECOVERY[plan:apply], "plan"),
+        (RECOVERY[result:dispatch], "result"),
+    ]:
+        assert "uses: ./.github/actions/upload-private-artifact" in section
+        assert f"path: /tmp/lfb-protected-recovery-{kind}.private.json" in section
     # Apply refreshes source-job cancellation proof before mutating spend state.
     assert "GH_TOKEN: ${{ github.token }}" in RECOVERY[apply:result]
     assert "protected-benchmark-recovery.py" in RECOVERY
@@ -115,7 +121,7 @@ def test_result_artifacts_request_github_maximum_retention() -> None:
         text = (workflows / name).read_text(encoding="utf-8")
         start = text.index("      artifact_retention_days:\n")
         assert '        default: "90"\n' in text[start : start + 200], name
-    assert RECOVERY.count("retention-days: 90\n") == 4
+    assert RECOVERY.count("retention-days: 90\n") == 6
     assert "retention-days: 1\n" not in RECOVERY
     assert "retention-days: 14" not in RECOVERY
     assert '"artifact_retention_days": "90",' in RECOVERY

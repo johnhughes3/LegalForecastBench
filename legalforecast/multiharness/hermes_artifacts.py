@@ -40,7 +40,17 @@ def build_result(
         raise ValueError("Hermes returned an invalid forecast")
     output_bytes = output.encode("utf-8")
     output_digest = release_bytes_sha256(output_bytes)
-    transcript: dict[str, object] = {"execution": dict(execution)}
+    # The host gateway's raw result can contain the complete conversation.
+    # Keep the private trajectory on disk and bind it by digest for scoring.
+    paid_release = (
+        is_release_task(request) and provenance.get("auth_mode") == "host-gateway"
+    )
+    trajectory_digest = release_bytes_sha256(raw)
+    transcript: dict[str, object] = (
+        {"trajectory_sha256": trajectory_digest}
+        if paid_release
+        else {"execution": dict(execution)}
+    )
     if is_release_task(request):
         transcript.update(
             request_sha256=request.request_sha256,
@@ -71,16 +81,17 @@ def build_result(
                 size_bytes=len(payload),
             )
         )
-    artifacts.append(
-        ArtifactRecord(
-            artifact_id="hermes-private-trajectory",
-            path=trajectory.relative_to(workspace.absolute()).as_posix(),
-            sha256=release_bytes_sha256(raw),
-            media_type="application/json",
-            public=False,
-            size_bytes=len(raw),
+    if not paid_release:
+        artifacts.append(
+            ArtifactRecord(
+                artifact_id="hermes-private-trajectory",
+                path=trajectory.relative_to(workspace.absolute()).as_posix(),
+                sha256=trajectory_digest,
+                media_type="application/json",
+                public=False,
+                size_bytes=len(raw),
+            )
         )
-    )
     host_document_tools = provenance.get("auth_mode") in {
         "host-gateway",
         "contributor-subscription",
@@ -96,7 +107,7 @@ def build_result(
         else "host_read_canonical_task_only",
         "transcript_sha256": transcript_digest,
         "forecast_sha256": output_digest,
-        "trajectory_sha256": release_bytes_sha256(raw),
+        "trajectory_sha256": trajectory_digest,
         "session_sha256": release_bytes_sha256(session_id.encode()),
     }
     validate_public_record(summary, "hermes.public_summary")

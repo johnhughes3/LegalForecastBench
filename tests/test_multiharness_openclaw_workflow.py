@@ -109,7 +109,9 @@ def test_unknown_runtime_never_invokes_docker(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("mode", ["claude-code-terminal", "openclaw", "hermes-agent"])
-def test_descriptor_and_execution_receive_same_explicit_harness(mode: str) -> None:
+def test_descriptor_and_execution_receive_same_explicit_harness(
+    mode: str, tmp_path: Path
+) -> None:
     stub = "uv() { printf '%s\\n' \"$@\"; }\nmkdir() { :; }\n"
     environment = {
         "EXECUTION_MODE": mode,
@@ -124,6 +126,7 @@ def test_descriptor_and_execution_receive_same_explicit_harness(mode: str) -> No
         "GITHUB_RUN_ID": "123",
         "GITHUB_RUN_ATTEMPT": "1",
         "GITHUB_WORKSPACE": "/checkout with spaces",
+        "RUNNER_TEMP": str(tmp_path),
     }
     for step in (
         "Issue protected paid gateway descriptor",
@@ -131,7 +134,12 @@ def test_descriptor_and_execution_receive_same_explicit_harness(mode: str) -> No
     ):
         result = _bash(stub + _script(step), **environment)
         assert result.returncode == 0, result.stderr
-        args = result.stdout.splitlines()
+        if step.startswith("Execute"):
+            assert result.stdout == result.stderr == ""
+            args = (tmp_path / "terminal-execution.log").read_text().splitlines()
+            assert "release-execute" in args
+        else:
+            args = result.stdout.splitlines()
         assert args[args.index("--harness") + 1] == mode
         assert args.count("--harness") == 1
         assert args[args.index("--model-key") + 1] == "anthropic:model"

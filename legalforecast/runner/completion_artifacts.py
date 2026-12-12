@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,6 +12,26 @@ from zipfile import BadZipFile
 from legalforecast.artifact_archive import extract_artifact
 from legalforecast.runner.recovery import RecoveryClient
 from legalforecast.runner.recovery_client import RecoveryError, recovery_object
+
+
+def recovery_transfer_amount(record: Mapping[str, object]) -> int | None:
+    """Recognize only the numeric transfer and its matching original owner."""
+    reference = record.get("cap_amendment_reference")
+    identity = record.get("run_identity_sha256")
+    if not isinstance(reference, str) or not isinstance(identity, str):
+        return None
+    transfer = re.fullmatch(
+        r"transfer:[1-9][0-9]*:[1-9][0-9]*:([1-9][0-9]*):([1-9][0-9]*):([1-9][0-9]*)",
+        reference,
+    )
+    if (
+        not transfer
+        or not re.fullmatch(r"[a-f0-9]{64}", identity)
+        or record.get("cap_amendment_owner_reference")
+        != f"recover-run-{transfer[1]}-attempt-{transfer[2]}"
+    ):
+        return None
+    return int(transfer[3])
 
 
 def exact_artifact(client: RecoveryClient, repo: str, run_id: int, name: str) -> bytes:

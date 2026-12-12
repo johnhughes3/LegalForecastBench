@@ -11,6 +11,7 @@ from legalforecast.runner.completion_artifacts import (
     artifact_record,
     dispatched_run_id,
     exact_artifact,
+    recovery_transfer_amount,
 )
 from legalforecast.runner.completion_scoring import save_scored_artifact, scoring_inputs
 from legalforecast.runner.recovery import (
@@ -63,17 +64,9 @@ def _recovery_cap(result: Mapping[str, object], plan: RecoveryPlan) -> int:
 
     # A later recovery can have a different source workflow ID. The run
     # identity and original transfer stay on the same ledger across retries.
-    reference = result.get("cap_amendment_reference")
-    transfer = re.fullmatch(
-        r"transfer:[1-9][0-9]*:[1-9][0-9]*:([1-9][0-9]*):([1-9][0-9]*):([1-9][0-9]*)",
-        reference if isinstance(reference, str) else "",
-    )
     if (
-        not transfer
-        or result.get("run_identity_sha256") != frozen.run_identity_sha256
-        or result.get("cap_amendment_owner_reference")
-        != f"recover-run-{transfer[1]}-attempt-{transfer[2]}"
-        or str(cap - frozen.ceiling_microusd) != transfer[3]
+        result.get("run_identity_sha256") != frozen.run_identity_sha256
+        or recovery_transfer_amount(result) != cap - frozen.ceiling_microusd
     ):
         raise RecoveryError("protected recovery lacks a matching budget transfer")
     return cap

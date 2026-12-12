@@ -9,10 +9,11 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from legalforecast.artifact_archive import (
+    readback_archive_object,
     upload_archive_object,
     validate_archive_request,
 )
-from legalforecast.retained_package import download_draft_asset, readback_archive_object
+from legalforecast.retained_package import download_draft_asset
 
 
 def validate_experiment_zip(target: Path, digest: str) -> None:

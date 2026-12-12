@@ -37,7 +37,14 @@ def test_every_result_producing_workflow_triggers_an_archive() -> None:
     ):
         source = (ROOT / ".github/workflows" / path).read_text()
         name = source.split("\n", 1)[0].removeprefix("name: ")
-        assert "upload-artifact@" in source
+        if path in {
+            "run-benchmark.yaml",
+            "prepare-jev-summaries.yaml",
+            "recover-benchmark.yaml",
+        }:
+            assert "uses: ./.github/actions/upload-private-artifact" in source
+        else:
+            assert "actions/upload-artifact@" in source
         assert f"      - {name}\n" in triggers
     assert "types: [completed]" in WORKFLOW
     # Per-source-run groups: a shared group would replace pending archives.

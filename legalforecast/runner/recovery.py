@@ -29,6 +29,7 @@ from legalforecast.contracts.schemas import (
     RESUME_DISPATCH_V1,
 )
 from legalforecast.evals.output_parser import parsed_output_from_public_record
+from legalforecast.private_artifacts.envelope import planning_record
 from legalforecast.runner.ledger import RunBinding, RunnerLedger, RunValidationError
 from legalforecast.runner.recovery_client import (
     GhRecoveryClient as GhRecoveryClient,
@@ -38,6 +39,15 @@ from legalforecast.runner.recovery_client import (
 )
 from legalforecast.runner.recovery_client import (
     recovery_object as _object,
+)
+from legalforecast.runner.recovery_identity import (
+    ArtifactCensus as ArtifactCensus,
+)
+from legalforecast.runner.recovery_identity import (
+    FrozenRunIdentity as FrozenRunIdentity,
+)
+from legalforecast.runner.recovery_identity import (
+    preview_identity,
 )
 
 SOURCE_WORKFLOW = ".github/workflows/run-benchmark.yaml"
@@ -99,64 +109,6 @@ class ArtifactLocator:
             "created_at": self.created_at,
             "expires_at": self.expires_at,
             "archive_available": self.archive_available,
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class ArtifactCensus:
-    """Counts from the source run's final artifact."""
-
-    member_count: int
-    document_member_count: int
-    receipt_member_count: int
-    transcript_member_count: int
-    declared_state_count: int
-
-    def to_record(self) -> dict[str, int]:
-        return {
-            "member_count": self.member_count,
-            "document_member_count": self.document_member_count,
-            "receipt_member_count": self.receipt_member_count,
-            "transcript_member_count": self.transcript_member_count,
-            "declared_state_count": self.declared_state_count,
-        }
-
-
-@dataclass(frozen=True, slots=True)
-class FrozenRunIdentity:
-    """Original inputs reconstructed from frozen artifacts and a cell ledger."""
-
-    release_sha: str
-    manifest_uri: str
-    forecast_release_uri: str
-    artifact_root_uri: str
-    model_registry_uri: str
-    model_key: str
-    model_registry_sha256: str
-    run_identity_sha256: str
-    repeat_count: int
-    account: str
-    ceiling_microusd: int
-    artifact_retention_days: int
-    jev_summaries_uri: str | None = None
-    terminal_case_id: str = ""
-
-    def to_record(self) -> dict[str, object]:
-        return {
-            "release_sha": self.release_sha,
-            "manifest_uri": self.manifest_uri,
-            "forecast_release_uri": self.forecast_release_uri,
-            "artifact_root_uri": self.artifact_root_uri,
-            "model_registry_uri": self.model_registry_uri,
-            "model_key": self.model_key,
-            "model_registry_sha256": self.model_registry_sha256,
-            "run_identity_sha256": self.run_identity_sha256,
-            "repeat_count": self.repeat_count,
-            "account": self.account,
-            "ceiling_microusd": self.ceiling_microusd,
-            "artifact_retention_days": self.artifact_retention_days,
-            "jev_summaries_uri": self.jev_summaries_uri or "",
-            "terminal_case_id": self.terminal_case_id,
         }
 
 
@@ -277,76 +229,38 @@ def build_recovery_plan(
     locked_inputs = inputs_by_attempt[identity_attempt]
 
     final_payload = client.download_artifact(repo, final_artifact.artifact_id)
-    input_payload = client.download_artifact(repo, locked_inputs.artifact_id)
-    locked_registry_bytes, jev_summaries_uri = _read_locked_inputs(input_payload)
-    binding, account, identity_repeat_count = _find_cell_binding(
-        client,
-        repo=repo,
-        artifacts=state_by_attempt[identity_attempt],
-    )
     try:
-        census, export, summary, final_registry_bytes = _read_final_artifact(
-            final_payload, run_id=run_id, run_attempt=identity_attempt
+        preview = planning_record(
+            final_payload, repo, run_id, identity_attempt, final_artifact.name
         )
-    except _MissingFinalMetadata:
-        census, export, summary, final_registry_bytes = _read_empty_final_artifact(
-            final_payload,
-            input_payload,
-            binding=binding,
-            account=account,
-            repeat_count=identity_repeat_count,
-            run_id=run_id,
-            run_attempt=identity_attempt,
-        )
-    if locked_registry_bytes != final_registry_bytes:
-        raise RecoveryError("final artifact changed the frozen model-registry bytes")
-    expected_registry_sha = _digest(
-        export.get("model_registry_sha256"),
-        "model registry SHA-256",
-        lengths=(64,),
-    )
-    if hashlib.sha256(locked_registry_bytes).hexdigest() != expected_registry_sha:
-        raise RecoveryError("frozen model-registry bytes differ from source identity")
-
-    model_key = _text(export.get("model_key"), "model_key")
-    run_identity = _digest(
-        export.get("run_identity_sha256"), "run identity SHA-256", lengths=(64,)
-    )
-    repeat_count = _positive_int(export.get("repeat_count"), "repeat_count")
-    if binding.identity_sha256 != run_identity:
-        raise RecoveryError("cell ledger run identity differs from fan-in export")
-    if binding.model_key != model_key:
-        raise RecoveryError("cell ledger model key differs from fan-in export")
-    if binding.model_registry_sha256 != expected_registry_sha:
-        raise RecoveryError("cell ledger model registry differs from frozen inputs")
-    if identity_repeat_count != repeat_count:
-        raise RecoveryError("cell ledger repeat count differs from fan-in export")
-
-    frozen_identity = FrozenRunIdentity(
-        release_sha=_digest(export.get("release_sha"), "release SHA", lengths=(40,)),
-        manifest_uri=_text(export.get("manifest_uri"), "manifest_uri"),
-        forecast_release_uri=_text(
-            export.get("forecast_release_uri"), "forecast_release_uri"
-        ),
-        artifact_root_uri=_text(export.get("artifact_root_uri"), "artifact_root_uri"),
-        model_registry_uri=_text(
-            export.get("model_registry_uri"), "model_registry_uri"
-        ),
-        model_key=model_key,
-        model_registry_sha256=expected_registry_sha,
-        run_identity_sha256=run_identity,
-        repeat_count=repeat_count,
-        account=account,
-        ceiling_microusd=binding.ceiling_microusd,
-        artifact_retention_days=_artifact_retention_days(locked_inputs),
-        jev_summaries_uri=jev_summaries_uri,
-        terminal_case_id=_recovery_case_selector(input_payload, export, case_id),
-    )
-    summary_completed = _nonnegative_int(
-        summary.get("completed_cells"), "completed_cells"
-    )
-    if summary_completed not in {0, census.receipt_member_count}:
-        raise RecoveryError("source summary completed count differs from receipts")
+        if preview is not None:
+            if os.environ.get("LFB_RECOVERY_ARCHIVE_DIR"):
+                raise RecoveryError("protected recovery must open the full evidence")
+            frozen_identity, census, missing_allowed = preview_identity(
+                preview, _artifact_retention_days(locked_inputs), case_id
+            )
+        else:
+            input_payload = client.download_artifact(repo, locked_inputs.artifact_id)
+            ledger = _find_cell_binding(
+                client, repo=repo, artifacts=state_by_attempt[identity_attempt]
+            )
+            frozen_identity, census, missing_allowed = inspect_frozen_artifacts(
+                final_payload,
+                input_payload,
+                ledger,
+                run_id=run_id,
+                identity_attempt=identity_attempt,
+                retention_days=_artifact_retention_days(locked_inputs),
+                case_id=case_id,
+            )
+    except RecoveryError:
+        raise
+    except (ValueError, BadZipFile) as exc:
+        raise RecoveryError(
+            "recovery summary is invalid or unavailable. Check the case selector "
+            "or use protected read-only recovery to inspect the original evidence. "
+            "Repair invalid predictions in a new run before resuming."
+        ) from exc
     completed_cells = census.receipt_member_count
     incomplete_cells = max(0, census.declared_state_count - completed_cells)
 
@@ -373,6 +287,9 @@ def build_recovery_plan(
             artifact.name.startswith("restored-forecast-state-")
             and not artifact.expired
         ):
+            if preview is not None:
+                state_count += preview.restored_count
+                continue
             with _open_zip(
                 client.download_artifact(repo, artifact.artifact_id), "restored states"
             ) as bundle:
@@ -387,7 +304,6 @@ def build_recovery_plan(
                 state_count += len(names)
         else:
             state_count += 1
-    missing_allowed = "expected_cell_count" in summary
     if state_count > census.declared_state_count or (
         not missing_allowed and state_count != census.declared_state_count
     ):
@@ -449,6 +365,85 @@ def build_recovery_plan(
         blocked_reasons=tuple(blocked),
         dispatch_inputs=dispatch_inputs,
     )
+
+
+def inspect_frozen_artifacts(
+    final_payload: bytes,
+    input_payload: bytes,
+    ledger: tuple[RunBinding, str, int],
+    *,
+    run_id: int,
+    identity_attempt: int,
+    retention_days: int,
+    case_id: str | None,
+) -> tuple[FrozenRunIdentity, ArtifactCensus, bool]:
+    """Validate actual frozen bytes at upload and again in protected recovery."""
+    locked_registry_bytes, jev_summaries_uri = read_locked_inputs(input_payload)
+    binding, account, identity_repeat_count = ledger
+    try:
+        census, export, summary, final_registry_bytes = _read_final_artifact(
+            final_payload, run_id=run_id, run_attempt=identity_attempt
+        )
+    except _MissingFinalMetadata:
+        census, export, summary, final_registry_bytes = _read_empty_final_artifact(
+            final_payload,
+            input_payload,
+            binding=binding,
+            account=account,
+            repeat_count=identity_repeat_count,
+            run_id=run_id,
+            run_attempt=identity_attempt,
+        )
+    if locked_registry_bytes != final_registry_bytes:
+        raise RecoveryError("final artifact changed the frozen model-registry bytes")
+    expected_registry_sha = _digest(
+        export.get("model_registry_sha256"),
+        "model registry SHA-256",
+        lengths=(64,),
+    )
+    if hashlib.sha256(locked_registry_bytes).hexdigest() != expected_registry_sha:
+        raise RecoveryError("frozen model-registry bytes differ from source identity")
+
+    model_key = _text(export.get("model_key"), "model_key")
+    run_identity = _digest(
+        export.get("run_identity_sha256"), "run identity SHA-256", lengths=(64,)
+    )
+    repeat_count = _positive_int(export.get("repeat_count"), "repeat_count")
+    if binding.identity_sha256 != run_identity:
+        raise RecoveryError("cell ledger run identity differs from fan-in export")
+    if binding.model_key != model_key:
+        raise RecoveryError("cell ledger model key differs from fan-in export")
+    if binding.model_registry_sha256 != expected_registry_sha:
+        raise RecoveryError("cell ledger model registry differs from frozen inputs")
+    if identity_repeat_count != repeat_count:
+        raise RecoveryError("cell ledger repeat count differs from fan-in export")
+
+    frozen_identity = FrozenRunIdentity(
+        release_sha=_digest(export.get("release_sha"), "release SHA", lengths=(40,)),
+        manifest_uri=_text(export.get("manifest_uri"), "manifest_uri"),
+        forecast_release_uri=_text(
+            export.get("forecast_release_uri"), "forecast_release_uri"
+        ),
+        artifact_root_uri=_text(export.get("artifact_root_uri"), "artifact_root_uri"),
+        model_registry_uri=_text(
+            export.get("model_registry_uri"), "model_registry_uri"
+        ),
+        model_key=model_key,
+        model_registry_sha256=expected_registry_sha,
+        run_identity_sha256=run_identity,
+        repeat_count=repeat_count,
+        account=account,
+        ceiling_microusd=binding.ceiling_microusd,
+        artifact_retention_days=retention_days,
+        jev_summaries_uri=jev_summaries_uri,
+        terminal_case_id=_recovery_case_selector(input_payload, export, case_id),
+    )
+    summary_completed = _nonnegative_int(
+        summary.get("completed_cells"), "completed_cells"
+    )
+    if summary_completed not in {0, census.receipt_member_count}:
+        raise RecoveryError("source summary completed count differs from receipts")
+    return frozen_identity, census, "expected_cell_count" in summary
 
 
 def _recovery_case_selector(
@@ -726,7 +721,7 @@ def _read_empty_final_artifact(
         release = _read_json_member(inputs, "forecast-release.json")
         if release.get("release_digest") != binding.release_digest:
             raise RecoveryError("locked release differs from the cell ledger")
-        # _read_locked_inputs has already checked this record's schema/fields.
+        # read_locked_inputs has already checked this record's schema/fields.
         dispatch = _read_json_member(inputs, "resume-dispatch.json")
         for field, expected in (
             ("source_run_id", run_id),
@@ -785,7 +780,7 @@ def _read_empty_final_artifact(
         )
 
 
-def _read_locked_inputs(payload: bytes) -> tuple[bytes, str | None]:
+def read_locked_inputs(payload: bytes) -> tuple[bytes, str | None]:
     with _open_zip(payload, "locked forecast inputs artifact") as archive:
         names = tuple(archive.namelist())
         _validate_member_names(names)
@@ -849,7 +844,7 @@ def _find_cell_binding(
     failures = 0
     for artifact in artifacts:
         try:
-            return _read_cell_ledger(
+            return read_cell_ledger(
                 client.download_artifact(repo, artifact.artifact_id)
             )
         except RecoveryError:
@@ -859,7 +854,7 @@ def _find_cell_binding(
     )
 
 
-def _read_cell_ledger(payload: bytes) -> tuple[RunBinding, str, int]:
+def read_cell_ledger(payload: bytes) -> tuple[RunBinding, str, int]:
     with _open_zip(payload, "cell-state artifact") as archive:
         names = tuple(archive.namelist())
         _validate_member_names(names)
@@ -869,7 +864,7 @@ def _read_cell_ledger(payload: bytes) -> tuple[RunBinding, str, int]:
             with _open_zip(archive.read(names[0]), "bundled cell state") as cell:
                 if "ledger.sqlite3" not in cell.namelist():
                     raise RecoveryError("bundled state lacks a cell ledger")
-            return _read_cell_ledger(archive.read(names[0]))
+            return read_cell_ledger(archive.read(names[0]))
         ledger_names = [
             name for name in names if PurePosixPath(name).name == "ledger.sqlite3"
         ]

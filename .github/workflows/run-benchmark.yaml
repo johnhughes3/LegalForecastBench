@@ -100,7 +100,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  transfer-key:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/private-transfer-key.yaml
+
   prepare-inputs:
+    needs: transfer-key
     name: Validate releases and materialize allowlisted forecast inputs
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -110,6 +117,10 @@ jobs:
       contents: read
       id-token: write
     outputs:
+      wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+      attempt: ${{ needs.transfer-key.outputs.attempt }}
+      locked_name: ${{ steps.upload-inputs.outputs.artifact-name }}
+      restored_name: ${{ steps.upload-restored.outputs.artifact-name }}
       restored_artifact_id: ${{ steps.upload-restored.outputs.artifact-id }}
       pending_count: ${{ steps.matrix.outputs.pending_count }}
       locked_inputs_artifact_id: ${{ steps.upload-inputs.outputs.artifact-id }}
@@ -142,10 +153,16 @@ jobs:
           test "$(git rev-parse HEAD)" = "${RELEASE_SHA:-$(git rev-parse HEAD)}"
           git merge-base --is-ancestor HEAD origin/main
           test -n "$(git rev-parse origin/main)"
+          test -f .github/actions/upload-private-artifact/action.yml || {
+            echo "Select a revision with private artifact transfer support." >&2
+            exit 1
+          }
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Validate dispatch identity and bounded values
         shell: bash
         env:
@@ -229,7 +246,6 @@ jobs:
           PY
           fi
       - name: Configure read-only public object access
-        if: ${{ startsWith(inputs.manifest_uri, 's3://') || startsWith(inputs.forecast_release_uri, 's3://') || startsWith(inputs.artifact_root_uri, 's3://') || startsWith(inputs.model_registry_uri, 's3://') || startsWith(inputs.jev_summaries_uri, 's3://') || startsWith(inputs.manifest_uri, 'manifests/') || startsWith(inputs.forecast_release_uri, 'manifests/') || startsWith(inputs.artifact_root_uri, 'manifests/') || startsWith(inputs.model_registry_uri, 'manifests/') || startsWith(inputs.jev_summaries_uri, 'manifests/') }}
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
@@ -276,7 +292,11 @@ jobs:
 
           archive_path, destination = map(Path, sys.argv[1:3])
           expected = sys.argv[3]
-          with zipfile.ZipFile(archive_path) as archive:
+          import io
+          import os
+          from legalforecast.private_artifacts.envelope import open_archive
+          payload = open_archive(archive_path.read_bytes(), os.environ["GITHUB_REPOSITORY"])
+          with zipfile.ZipFile(io.BytesIO(payload)) as archive:
               candidates = []
               allowed = (
                   {"jev-summaries.json", "summary-spend.sqlite3"}
@@ -535,8 +555,10 @@ jobs:
           PY
       - name: Preserve restored completed cells
         id: upload-restored
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+          issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
           name: restored-forecast-state-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-restored-bundle/*.zip
           if-no-files-found: ignore
@@ -605,8 +627,10 @@ jobs:
           PY
       - name: Upload outcome-blinded forecast inputs
         id: upload-inputs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.transfer-key.outputs.wrapped }}
+          issuer-attempt: ${{ needs.transfer-key.outputs.attempt }}
           name: locked-forecast-inputs-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: /tmp/lfb-locked-inputs
           if-no-files-found: error
@@ -651,6 +675,8 @@ jobs:
           enable-cache: true
       - name: Install locked project environment
         run: uv sync --locked
+      - name: Require scoring handoff support before paid execution
+        run: uv run python -c 'from legalforecast.multiharness.terminal_release_handoff import stage_terminal_release_run, stage_terminal_accounting'
       - name: Checkout pinned Hermes runtime
         if: ${{ inputs.execution_mode == 'hermes-agent' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -680,7 +706,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-terminal-inputs
+          path: /tmp/encoded-lfb-terminal-inputs
+      - name: Open protected terminal inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-terminal-inputs /tmp/lfb-terminal-inputs "${EXPECTED_ARTIFACT}"
       - name: Configure rootless Docker for terminal runtime and gateway
         shell: bash
         run: .github/scripts/setup-rootless-docker.sh
@@ -760,6 +791,7 @@ jobs:
             --account "${ACCOUNT}" \
             --output /tmp/lfb-terminal-paid/paid-gateway.json
       - name: Execute scoreless terminal release
+        id: execute
         shell: bash
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -789,13 +821,22 @@ jobs:
             --model-registry /tmp/lfb-terminal-inputs/model-registry.json \
             --gateway-upstream-base-url https://api.anthropic.com:443 \
             --timeout-seconds 900 \
-            --run-id "${LFB_TERMINAL_RUN_PREFIX}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-      - name: Preserve locked scoreless package inputs
+            --run-id "${LFB_TERMINAL_RUN_PREFIX}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            >"${RUNNER_TEMP}/terminal-execution.log" 2>&1
+      - name: Preserve locked scoreless package inputs and stage scoring evidence
+        id: handoff
         if: ${{ always() }}
         shell: bash
         run: |
           set -euo pipefail
-          input_root=/tmp/lfb-terminal-paid/release/inputs
+          uv run python - <<'PYTHON'
+          from pathlib import Path
+          from legalforecast.multiharness.terminal_release_handoff import stage_terminal_release_run
+
+          root = Path("/tmp/lfb-terminal-paid")
+          stage_terminal_release_run(root / "release", root / "handoff")
+          PYTHON
+          input_root=/tmp/lfb-terminal-paid/handoff/inputs
           mkdir -p "${input_root}"
           for name in run-manifest.json forecast-release.json model-registry.json; do
             test -f "/tmp/lfb-terminal-inputs/${name}"
@@ -809,13 +850,52 @@ jobs:
             echo "scoreless package inputs must not contain symlinks" >&2
             exit 1
           fi
-      - name: Upload outcome-blinded terminal forecast package
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+      - name: Recover gateway counts if the scoring package could not be staged
+        id: accounting
+        if: ${{ always() && steps.handoff.outcome != 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from legalforecast.multiharness.terminal_release_handoff import stage_terminal_accounting
+
+          root = Path("/tmp/lfb-terminal-paid")
+          if stage_terminal_accounting(root / "release", root / "accounting"):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  print("recovered=true", file=output)
+          PYTHON
+      - name: Preserve incomplete terminal accounting separately from scoring
+        if: ${{ always() && steps.accounting.outcome == 'success' && steps.accounting.outputs.recovered == 'true' }}
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
+          name: official-terminal-accounting-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: /tmp/lfb-terminal-paid/accounting
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
+      - name: Upload outcome-blinded terminal forecast package
+        if: ${{ always() && steps.handoff.outcome == 'success' }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: official-terminal-forecast-results-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: /tmp/lfb-terminal-paid/release
-          if-no-files-found: ignore
+          path: /tmp/lfb-terminal-paid/handoff
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
+
+      - name: Preserve failed terminal diagnostics outside the replay package
+        if: ${{ always() && (steps.execute.outcome == 'failure' || steps.execute.outcome == 'cancelled') }}
+        uses: ./.github/actions/upload-private-artifact
+        with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
+          name: terminal-failure-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/terminal-execution.log
+          if-no-files-found: warn
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-openai:
@@ -857,6 +937,8 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure shared provider spend authority access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -883,7 +965,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-forecast-inputs
+          path: /tmp/encoded-lfb-forecast-inputs
+      - name: Open protected forecast inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-forecast-inputs /tmp/lfb-forecast-inputs "${EXPECTED_ARTIFACT}"
       - name: Restore prior completed cell state
         shell: bash
         env:
@@ -972,8 +1059,10 @@ jobs:
           exit "${status}"
       - name: Persist OpenAI ledger, receipts, and structured state
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1053,7 +1142,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-forecast-inputs
+          path: /tmp/encoded-lfb-forecast-inputs
+      - name: Open protected forecast inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-forecast-inputs /tmp/lfb-forecast-inputs "${EXPECTED_ARTIFACT}"
       - name: Restore prior completed cell state
         shell: bash
         env:
@@ -1143,8 +1237,10 @@ jobs:
           exit "${status}"
       - name: Persist Anthropic ledger, receipts, and structured state
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1196,6 +1292,8 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure shared provider spend authority access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -1222,7 +1320,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-forecast-inputs
+          path: /tmp/encoded-lfb-forecast-inputs
+      - name: Open protected forecast inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-forecast-inputs /tmp/lfb-forecast-inputs "${EXPECTED_ARTIFACT}"
       - name: Restore prior completed cell state
         shell: bash
         env:
@@ -1310,8 +1413,10 @@ jobs:
           exit "${status}"
       - name: Persist Google ledger, receipts, and structured state
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1364,6 +1469,8 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
       - name: Configure shared provider spend authority access
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
@@ -1390,7 +1497,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-forecast-inputs
+          path: /tmp/encoded-lfb-forecast-inputs
+      - name: Open protected forecast inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-forecast-inputs /tmp/lfb-forecast-inputs "${EXPECTED_ARTIFACT}"
       - name: Restore prior completed cell state
         shell: bash
         env:
@@ -1505,8 +1617,10 @@ jobs:
           exit "${status}"
       - name: Persist Vercel AI Gateway ledger, receipts, and structured state
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: locked-run-state-${{ matrix.provider }}-${{ matrix.cell_id_slug }}-attempt-${{ github.run_attempt }}
           path: |
             /tmp/lfb-run/state.json
@@ -1525,7 +1639,9 @@ jobs:
     needs: [prepare-inputs, run-openai, run-anthropic, run-gemini, run-gateway]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: legalforecastbench-official-eval-prepare-inputs
     permissions:
+      id-token: write
       actions: read
       contents: read
     steps:
@@ -1547,24 +1663,53 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+      - name: Install locked transfer dependencies
+        run: uv sync --locked
+      - name: Open encrypted transfers with a KMS-only session
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ vars.LFB_AWS_REGION }}
+          role-to-assume: ${{ vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
+          role-session-name: lfb-open-${{ github.run_id }}
+          role-duration-seconds: 900
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
+               "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}"}}}
+            ]}
       - name: Download validated forecast inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.locked_inputs_artifact_id }}
-          path: /tmp/lfb-forecast-inputs
+          path: /tmp/encoded-lfb-forecast-inputs
+      - name: Open protected forecast inputs
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.locked_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-forecast-inputs /tmp/lfb-forecast-inputs "${EXPECTED_ARTIFACT}"
       - name: Download restored completed cells
         if: ${{ needs.prepare-inputs.outputs.restored_artifact_id != '' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.prepare-inputs.outputs.restored_artifact_id }}
-          path: /tmp/lfb-restored-bundle
+          path: /tmp/encoded-lfb-restored-bundle
+      - name: Open protected restored bundle
+        if: ${{ needs.prepare-inputs.outputs.restored_artifact_id != '' }}
+        shell: bash
+        env:
+          EXPECTED_ARTIFACT: ${{ needs.prepare-inputs.outputs.restored_name }}
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore /tmp/encoded-lfb-restored-bundle /tmp/lfb-restored-bundle "${EXPECTED_ARTIFACT}"
       - name: Download per-cell durable state
         if: ${{ needs.prepare-inputs.outputs.pending_count != '0' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: locked-run-state-*-attempt-*
-          path: /tmp/lfb-state-artifacts
+          path: /tmp/encoded-lfb-state-artifacts
           merge-multiple: false
+      - name: Open protected state artifacts
+        if: ${{ needs.prepare-inputs.outputs.pending_count != '0' }}
+        shell: bash
+        run: uv run --locked python -m legalforecast.private_artifacts.transfer restore-cells /tmp/encoded-lfb-state-artifacts /tmp/lfb-state-artifacts
       - name: Assemble exact protected fan-in source artifact
         shell: bash
         env:
@@ -1628,10 +1773,8 @@ jobs:
 
           import runpy
           recovery = runpy.run_path(".github/scripts/restore-forecast-state.py")
-          # download-artifact extracts a single match directly into the target,
-          # even with merge-multiple=false. Multiple matches get subdirectories.
-          # Keep carried cells separate so their expansion cannot change which
-          # of those two layouts the downloaded worker artifacts use.
+          # The protected reader normalizes single and multiple downloads.
+          # Keep carried cells separate from newly downloaded worker states.
           restored_root = Path("/tmp/lfb-restored-states")
           recovery["expand_bundle"](Path("/tmp/lfb-restored-bundle"), restored_root)
           expected_cells = json.loads((inputs / "expected-cells.json").read_text())
@@ -1845,8 +1988,10 @@ jobs:
           PY
       - name: Persist exact combined forecast result
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        uses: ./.github/actions/upload-private-artifact
         with:
+          wrapped: ${{ needs.prepare-inputs.outputs.wrapped }}
+          issuer-attempt: ${{ needs.prepare-inputs.outputs.attempt }}
           name: official-forecast-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             /tmp/lfb-forecast-results/forecast-run.json

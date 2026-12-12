@@ -22,8 +22,20 @@ def test_jev_workflow_is_manual_bounded_and_uses_the_protected_environment() -> 
     assert "environment: legalforecastbench-official-eval" in WORKFLOW
     assert "permissions:\n  actions: read\n  contents: read" in WORKFLOW
     preparation = WORKFLOW.split("  prepare:\n", 1)[1]
-    assert "id-token:" not in preparation
-    assert "role-to-assume:" not in preparation
+    assert "id-token: write" in preparation
+    assert preparation.count("role-to-assume:") == 1
+    assert "role-to-assume: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}" in preparation
+    assert "inline-session-policy:" in preparation
+    assert '"Action":"kms:Decrypt"' in preparation
+    assert "LFB_GITHUB_FAN_IN_ROLE_ARN" not in preparation
+    assert "PROVIDER_AUTHORITY_TABLE" not in preparation
+    assert (
+        "unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN" in preparation
+    )
+    assert (
+        "unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+        in preparation
+    )
     assert "environment: legalforecastbench-official-eval-fan-in" in WORKFLOW
     assert "run: uv sync --locked" in WORKFLOW
 
@@ -114,7 +126,7 @@ def test_jev_workflow_restores_the_latest_prior_attempt_without_repolling() -> N
     assert "jev-summary-cache-{re.escape(run_id)}-attempt-" in WORKFLOW
     assert "attempt >= int(current_attempt)" in WORKFLOW
     assert (
-        "gh api \\\n"
+        "gh api --allow-escape-sequences \\\n"
         '            "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip"'
         in WORKFLOW
     )
@@ -122,6 +134,9 @@ def test_jev_workflow_restores_the_latest_prior_attempt_without_repolling() -> N
     assert "actions/artifacts/${ARTIFACT_ID}/zip" in WORKFLOW
     assert "steps.discover-automatic-resume.outputs.found == 'true'" in WORKFLOW
     assert "set(names) != allowed" in WORKFLOW
+    assert "steps.discover-automatic-resume.outputs.attempt" in WORKFLOW
+    assert 'name=os.environ["EXPECTED_CACHE"]' in WORKFLOW
+    assert "allow_legacy=False" in WORKFLOW
 
 
 def test_jev_workflow_uploads_resume_state_always_and_registry_only_on_success() -> (
@@ -132,7 +147,7 @@ def test_jev_workflow_uploads_resume_state_always_and_registry_only_on_success()
     assert "PRAGMA wal_checkpoint(TRUNCATE)" in WORKFLOW
     assert "int(result[0]) != 0" in WORKFLOW
     assert "steps.checkpoint-summary-ledger.outcome == 'success'" in WORKFLOW
-    assert WORKFLOW.count("retention-days: 90") == 2
+    assert WORKFLOW.count("retention-days: 90") == 3
     cache_upload = WORKFLOW.index("name: jev-summary-cache-")
     registry_upload = WORKFLOW.index("name: jev-model-registry-")
     assert WORKFLOW.rfind("if: ${{ always() }}", 0, cache_upload) != -1
@@ -276,3 +291,51 @@ def test_interrupted_source_accepts_only_exact_unsuccessful_terminal_workflow() 
             pass
         else:
             raise AssertionError(f"accepted mismatched or live source: {changes}")
+
+
+def test_failed_summary_exposes_only_one_valid_unresolved_reference(
+    tmp_path: Path,
+) -> None:
+    from legalforecast.jev.interrupted_source import retry_notice
+
+    assert "retry_notice(" in WORKFLOW
+    ledger = tmp_path / "checkpoint.sqlite3"
+    private = "PRIVATE_API_KEY=CANARY33"
+    assert retry_notice(ledger) is None
+    assert not ledger.exists()
+    with sqlite3.connect(ledger) as db:
+        db.executescript("""
+        CREATE TABLE provider_attempts(
+            account, stage, logical_call_key, attempt_ordinal, attempt_id, status, raw
+        );
+        CREATE TABLE provider_failure_events(attempt_id);
+        """)
+
+        def add(logical: str, ordinal: int, ident: str, status: str) -> None:
+            db.execute(
+                "INSERT INTO provider_attempts VALUES "
+                "('jev-summaries', 'document_summary', ?, ?, ?, ?, ?)",
+                (logical, ordinal, ident, status, private),
+            )
+            db.commit()
+
+        add("first", 1, "a" * 64, "ambiguous")
+        assert retry_notice(ledger) is None
+        db.execute("INSERT INTO provider_failure_events VALUES (?)", ("a" * 64,))
+        db.commit()
+        assert (
+            retry_notice(ledger) == "Unresolved summary attempt (ambiguous) " + "a" * 64
+        )
+        add("first", 2, "b" * 64, "settled")
+        assert retry_notice(ledger) is None
+        add("second", 1, "c" * 64, "reserved")
+        assert (
+            retry_notice(ledger) == "Unresolved summary attempt (reserved) " + "c" * 64
+        )
+        add("third", 1, private, "reserved")
+        assert retry_notice(ledger) is None
+        add("second", 2, "d" * 64, "ambiguous")
+        assert retry_notice(ledger) is None
+        db.execute("DROP TABLE provider_attempts")
+        db.commit()
+        assert retry_notice(ledger) is None

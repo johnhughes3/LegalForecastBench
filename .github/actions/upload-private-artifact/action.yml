@@ -1,0 +1,54 @@
+name: Upload a private benchmark artifact
+description: Package job files in one authenticated encrypted envelope before upload.
+inputs:
+  name:
+    description: Stable artifact name for exact lookup and source verification
+    required: true
+  path:
+    description: Absolute input files or directories, one per line
+    required: true
+  if-no-files-found:
+    description: Ignore, warn or fail on an empty selection
+    required: true
+  retention-days:
+    description: GitHub retention for the encrypted copy
+    required: true
+  wrapped:
+    description: Verified public recipient and KMS ciphertext for this workflow run
+    required: true
+  issuer-attempt:
+    description: Attempt that issued the key, including on partial reruns
+    required: true
+outputs:
+  artifact-id:
+    description: Exact GitHub ID of the encrypted artifact
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact-name:
+    description: Original artifact name on reruns of downstream jobs
+    value: ${{ inputs.name }}
+runs:
+  using: composite
+  steps:
+    # Seal locally with the issuer's public key. A long provider call can
+    # outlive the original cloud session, including during an outage.
+    - name: Seal the complete package
+      id: seal
+      if: ${{ always() }}
+      shell: bash
+      env:
+        LFB_ARTIFACT_NAME: ${{ inputs.name }}
+        LFB_PATHS: ${{ inputs.path }}
+        LFB_MISSING: ${{ inputs.if-no-files-found }}
+        LFB_WRAPPED_KEY: ${{ inputs.wrapped }}
+        LFB_KEY_ATTEMPT: ${{ inputs.issuer-attempt }}
+      run: uv run --no-sync python -m legalforecast.private_artifacts.transfer stage
+    - name: Upload only the sealed file
+      id: upload
+      if: ${{ always() && steps.seal.outcome == 'success' && steps.seal.outputs.file != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ steps.seal.outputs.file }}
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: ${{ inputs.retention-days }}

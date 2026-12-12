@@ -37,8 +37,15 @@ def load_terminal_release_run(run_dir: Path) -> MultiHarnessRun:
     row request/result files are resolved below ``run_dir/rows/<row_id>``.
     """
 
-    if not run_dir.is_dir() or run_dir.is_symlink():
-        raise ValueError("--run-dir must be an existing run directory")
+    run, _ = load_terminal_release_with_index(run_dir)
+    return run
+
+
+def load_terminal_release_with_index(
+    run_dir: Path,
+) -> tuple[MultiHarnessRun, dict[str, ArtifactRecord]]:
+    """Return the portable run and the same verified index used to load it."""
+
     artifacts = _load_artifact_index(run_dir)
     manifest = RunManifest.from_record(
         _read_indexed_object(run_dir, "run-manifest.json", artifacts)
@@ -133,7 +140,7 @@ def load_terminal_release_run(run_dir: Path) -> MultiHarnessRun:
         rows=tuple(rows),
         output_dir=run_dir,
         interrupted=interrupted,
-    )
+    ), artifacts
 
 
 def _selection_from_record(
@@ -361,6 +368,8 @@ def _read_object(path: Path) -> dict[str, Any]:
 def _load_artifact_index(run_dir: Path) -> dict[str, ArtifactRecord]:
     """Verify every indexed package file before consuming any run records."""
 
+    if not run_dir.is_dir() or run_dir.is_symlink():
+        raise ValueError("--run-dir must be an existing run directory")
     index_record = _read_object(run_dir / "artifact-index.json")
     raw_artifacts = index_record.get("artifacts")
     if not isinstance(raw_artifacts, list):

@@ -1,9 +1,11 @@
+# pyright: reportPrivateUsage=false
 """Exercise two distinct authority partitions using the transactional DynamoDB fake."""
 
 from __future__ import annotations
 
 import hashlib
 import io
+import json
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import replace
@@ -30,6 +32,7 @@ from tests.test_provider_spend_dynamodb import (
     _recovery_run,
     _s,
 )
+from tests.test_recovery_artifact_loader import _recovery
 
 TARGET = _recovery_run(cap_microusd=100)
 DONOR = replace(
@@ -205,7 +208,6 @@ def test_donor_must_match_protected_plan_and_release(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from tests.test_native_completion import plan
-    from tests.test_recovery_artifact_loader import _recovery
 
     original_plan = plan(TARGET.source_run_id, 1)
     original = replace(
@@ -273,7 +275,6 @@ def test_donor_uses_its_own_archive_when_github_artifacts_have_expired(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from legalforecast import artifact_restore
-    from tests.test_recovery_artifact_loader import _recovery
     from tests.test_resume_cli import RUN_ID, FakeRecoveryClient, _receipt
 
     repo = "owner/bench"
@@ -282,7 +283,7 @@ def test_donor_uses_its_own_archive_when_github_artifacts_have_expired(
     with ZipFile(final, "a") as bundle:
         bundle.writestr("receipts/cell-c.json", _receipt())
     source.payloads[10] = final.getvalue()
-    pointers = [
+    pointers: list[dict[str, object]] = [
         {
             "name": item["name"],
             "artifact_id": artifact_id,
@@ -293,26 +294,33 @@ def test_donor_uses_its_own_archive_when_github_artifacts_have_expired(
         for item in source.list_artifacts(repo, RUN_ID)
         for artifact_id in [cast(int, item["id"])]
     ]
+
+    def archived(*args: object) -> list[dict[str, object]]:
+        return pointers
+
+    def download(bucket: str, key: str) -> bytes:
+        return source.payloads[int(key)]
+
+    def expired(*args: object) -> tuple[dict[str, object], ...]:
+        return ({"artifacts": []},)
+
+    def completed(
+        client: GhRecoveryClient, repo: str, run_id: int
+    ) -> Mapping[str, object]:
+        return {**source.get_run(repo, run_id), "conclusion": "success"}
+
+    def no_active_runs(*args: object) -> tuple[()]:
+        return ()
+
     root = tmp_path / "archive"
-    monkeypatch.setattr(artifact_restore, "archived_artifacts", lambda *args: pointers)
-    monkeypatch.setattr(
-        artifact_restore, "_get_s3", lambda bucket, key: source.payloads[int(key)]
-    )
+    monkeypatch.setattr(artifact_restore, "archived_artifacts", archived)
+    monkeypatch.setattr(artifact_restore, "_get_s3", download)
     artifact_restore.materialize_recovery_cache(repo, RUN_ID, "bucket", root / "donor")
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("LFB_RECOVERY_ARCHIVE_DIR", str(root))
-    monkeypatch.setattr(
-        GhRecoveryClient, "_json_pages", lambda *args: ({"artifacts": []},)
-    )
-    monkeypatch.setattr(
-        GhRecoveryClient,
-        "get_run",
-        lambda self, repo, run_id: {
-            **source.get_run(repo, run_id),
-            "conclusion": "success",
-        },
-    )
-    monkeypatch.setattr(GhRecoveryClient, "list_active_recovery_runs", lambda *args: ())
+    monkeypatch.setattr(GhRecoveryClient, "_json_pages", expired)
+    monkeypatch.setattr(GhRecoveryClient, "get_run", completed)
+    monkeypatch.setattr(GhRecoveryClient, "list_active_recovery_runs", no_active_runs)
     metadata = {
         "repo": repo,
         "frozen_identity": {
@@ -346,6 +354,7 @@ def test_donor_uses_its_own_archive_when_github_artifacts_have_expired(
 )
 def test_completion_rechecks_transferred_cap_on_subsequent_recovery(
     change: Mapping[str, object],
+    tmp_path: Path,
 ) -> None:
     from legalforecast.runner.completion import _protected_child
     from legalforecast.runner.recovery_client import RecoveryError
@@ -368,7 +377,12 @@ def test_completion_rechecks_transferred_cap_on_subsequent_recovery(
         reservation_microusd=50,
         runner=runner,
     )
-    record = ordinary.to_record()
+    path = tmp_path / "lfb-protected-recovery-result.json"
+    _recovery.write_recovery_record(
+        path, ordinary.to_record() | {"execute_requested": True}
+    )
+    record = json.loads(path.read_bytes())
+    assert "operations" not in record and "authority_key" not in record
     assert record["projected_committed_microusd"] == 110
     client = Client(recovery=True)
     plan = client.plans[10]

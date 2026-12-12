@@ -164,20 +164,9 @@ def _validate_paid_budget(config: ProtectedPaidGatewayConfig) -> None:
         )
 
 
-def read_model_gateway_evidence(
-    path: Path,
-    spec: ContainerHarnessSpec,
-) -> tuple[AccountedEgress, Mapping[str, object]]:
-    """Translate bounded gateway usage into the publication egress contract."""
+def validate_gateway_usage(payload: object) -> dict[str, object]:
+    """Check the numeric snapshot, including reservations left by failed runs."""
 
-    if spec.model_gateway is None:
-        raise ContainerHarnessError("gateway evidence requires model_gateway")
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise ContainerHarnessError(
-            "model gateway usage evidence is missing or unreadable"
-        ) from exc
     if not isinstance(payload, dict):
         raise ContainerHarnessError("model gateway usage evidence is not an object")
     payload = cast(dict[str, object], payload)
@@ -195,6 +184,7 @@ def read_model_gateway_evidence(
     if set(payload) != required or payload.get("schema_version") != 1:
         raise ContainerHarnessError("model gateway usage evidence schema is invalid")
     integer_fields = (
+        "schema_version",
         "request_count",
         "rejected_count",
         "accounted_input_tokens",
@@ -208,15 +198,6 @@ def read_model_gateway_evidence(
             raise ContainerHarnessError(
                 f"model gateway usage evidence field {field} is invalid"
             )
-    request_count = payload["request_count"]
-    if not isinstance(request_count, int) or isinstance(request_count, bool):
-        raise ContainerHarnessError("model gateway request_count is invalid")
-    if request_count <= 0:
-        raise ContainerHarnessError("model gateway recorded no accepted model request")
-    if payload["reserved_input_tokens"] or payload["reserved_output_tokens"]:
-        raise ContainerHarnessError(
-            "model gateway retained an unsettled usage reservation"
-        )
     for field in ("observed_input_tokens", "observed_output_tokens"):
         value = payload[field]
         if value is not None and (
@@ -225,6 +206,30 @@ def read_model_gateway_evidence(
             raise ContainerHarnessError(
                 f"model gateway usage evidence field {field} is invalid"
             )
+    return payload
+
+
+def read_model_gateway_evidence(
+    path: Path,
+    spec: ContainerHarnessSpec,
+) -> tuple[AccountedEgress, Mapping[str, object]]:
+    """Translate settled gateway usage into the publication egress contract."""
+
+    if spec.model_gateway is None:
+        raise ContainerHarnessError("gateway evidence requires model_gateway")
+    try:
+        payload = validate_gateway_usage(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        raise ContainerHarnessError(
+            "model gateway usage evidence is missing or unreadable"
+        ) from exc
+    request_count = cast(int, payload["request_count"])
+    if request_count <= 0:
+        raise ContainerHarnessError("model gateway recorded no accepted model request")
+    if payload["reserved_input_tokens"] or payload["reserved_output_tokens"]:
+        raise ContainerHarnessError(
+            "model gateway retained an unsettled usage reservation"
+        )
     upstream_host = urlsplit(spec.model_gateway.upstream_base_url).hostname
     if upstream_host is None or upstream_host not in spec.allowlist().hosts:
         raise ContainerHarnessError(
@@ -259,4 +264,5 @@ __all__ = [
     "preserve_model_gateway_evidence",
     "read_model_gateway_evidence",
     "stage_model_gateway",
+    "validate_gateway_usage",
 ]
