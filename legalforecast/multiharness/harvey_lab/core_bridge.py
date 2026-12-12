@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-import hashlib
-import math
 import re
 import shutil
-from dataclasses import dataclass
+from contextlib import nullcontext
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from legalforecast._canonical import canonical_json, sha256_file
+from legalforecast._canonical import sha256_file
 from legalforecast._json_io import read_json_object, write_json_object
+from legalforecast.multiharness.harvey_lab.core_request import (
+    LabCoreRequest as LabCoreRequest,
+)
 from legalforecast.multiharness.harvey_lab.core_runtime import (
     EVALUATE_MODULE,
     RUN_MODULE,
@@ -22,70 +23,18 @@ from legalforecast.multiharness.harvey_lab.core_runtime import (
 from legalforecast.multiharness.validation import (
     validate_no_secret_values,
     validate_public_record,
-    validate_safe_relative_path,
 )
 
-_PROVIDER_NAMES = frozenset(
-    {
-        "ANTHROPIC_API_KEY",
-        "OPENAI_API_KEY",
-        "GOOGLE_API_KEY",
-        "MISTRAL_API_KEY",
-        "FIREWORKS_API_KEY",
-        "BASETEN_API_KEY",
-    }
-)
-
-
-@dataclass(frozen=True)
-class LabCoreRequest:
-    """An explicit solver and single-judge measurement, never an implicit pair."""
-
-    task_id: str
-    model: str
-    judge_model: str
-    run_id: str
-    max_turns: int
-    sandbox_image: str
-    provider_env: tuple[str, ...] = ()
-    reasoning_effort: str | None = None
-    timeout_seconds: float = 3600
-
-    def __post_init__(self) -> None:
-        validate_safe_relative_path(self.upstream_task_id, "LAB task ID")
-        if len(Path(self.upstream_task_id).parts) < 2:
-            raise LabCoreError("LAB task ID must include its category")
-        for value in (self.model, self.judge_model, self.run_id, self.sandbox_image):
-            if not value or value != value.strip() or any(ord(c) < 32 for c in value):
-                raise LabCoreError("model, judge, run ID, and image must be explicit")
-        if (
-            type(self.max_turns) is not int
-            or self.max_turns <= 0
-            or not math.isfinite(self.timeout_seconds)
-            or self.timeout_seconds <= 0
-        ):
-            raise LabCoreError("LAB turn and time limits must be positive")
-        if not set(self.provider_env).issubset(_PROVIDER_NAMES):
-            raise LabCoreError("only named model-provider variables may reach LAB")
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", self.judge_model):
-            raise LabCoreError("LAB judge must be one unqualified upstream model ID")
-        if not re.fullmatch(r"sha256:[0-9a-f]{64}", self.sandbox_image):
-            raise LabCoreError("LAB sandbox image must be an immutable local image ID")
-
-    @property
-    def upstream_task_id(self) -> str:
-        """Return the upstream path behind the canonical family-prefixed ID."""
-        return self.task_id.removeprefix("harvey_lab:")
-
-    @property
-    def upstream_run_id(self) -> str:
-        """Map task/model/measurement identity to one safe, deterministic run ID."""
-        payload = canonical_json([self.upstream_task_id, self.model, self.run_id])
-        return "lfb-" + hashlib.sha256(payload.encode()).hexdigest()[:32]
+if TYPE_CHECKING:
+    from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
 
 
 def run_lab_core(
-    runtime: LabCoreRuntime, request: LabCoreRequest, output_dir: Path
+    runtime: LabCoreRuntime,
+    request: LabCoreRequest,
+    output_dir: Path,
+    *,
+    gateway: LabCoreGateway | None = None,
 ) -> dict[str, object]:
     """Run the pinned native harness and judge, publishing only normalized scores.
 
@@ -101,10 +50,13 @@ def run_lab_core(
     output.mkdir(parents=True, mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
+    meter = gateway.start(request, private) if gateway is not None else None
     identity = runtime.probe(private)
     lab_root = private / "lab"
     task_record, input_hashes = _materialize_task(source, lab_root, request)
     criteria_ids = _criterion_ids(task_record)
+    if gateway is not None:
+        gateway.check_capacity(len(criteria_ids))
     runtime.prepare_sandbox(private, request.sandbox_image)
     native_id = request.upstream_run_id
     run_root = lab_root / "results" / native_id
@@ -123,15 +75,17 @@ def run_lab_core(
     if request.reasoning_effort is not None:
         argv += ("--reasoning-effort", request.reasoning_effort)
     _verify_unchanged(runtime, private, identity, input_hashes)
-    runtime.invoke(
-        RUN_MODULE,
-        argv,
-        private_root=private,
-        lab_root=lab_root,
-        phase="solve",
-        timeout=request.timeout_seconds,
-        provider_env=request.provider_env,
-    )
+    with meter.phase("solve") if meter else nullcontext() as route:
+        runtime.invoke(
+            RUN_MODULE,
+            argv,
+            private_root=private,
+            lab_root=lab_root,
+            phase="solve",
+            timeout=request.timeout_seconds,
+            provider_env=request.provider_env,
+            route=route,
+        )
     _verify_unchanged(runtime, private, identity, input_hashes)
     if run_root.resolve(strict=True) != run_root:
         raise LabCoreError("LAB run root must not traverse symlinks")
@@ -153,25 +107,36 @@ def run_lab_core(
         raise LabCoreError(
             "LAB solver did not finish cleanly; no evaluation was launched"
         )
+    if meter is not None:
+        turns = metrics.get("turn_count")
+        if (
+            type(turns) is not int
+            or not 1 <= turns <= meter.evidence["solve"]["requests"]
+        ):
+            raise LabCoreError(
+                "LAB solver turn count is missing or exceeds metered requests"
+            )
     deliverables = _discover_outputs(run_root, task_record)
-    runtime.invoke(
-        EVALUATE_MODULE,
-        (
-            "--task",
-            request.upstream_task_id,
-            "--run-id",
-            native_id,
-            "--judges",
-            request.judge_model,
-            "--parallel",
-            "1",
-        ),
-        private_root=private,
-        lab_root=lab_root,
-        phase="evaluate",
-        timeout=request.timeout_seconds,
-        provider_env=request.provider_env,
-    )
+    with meter.phase("evaluate") if meter else nullcontext() as route:
+        runtime.invoke(
+            EVALUATE_MODULE,
+            (
+                "--task",
+                request.upstream_task_id,
+                "--run-id",
+                native_id,
+                "--judges",
+                request.judge_model,
+                "--parallel",
+                "1",
+            ),
+            private_root=private,
+            lab_root=lab_root,
+            phase="evaluate",
+            timeout=request.timeout_seconds,
+            provider_env=request.provider_env,
+            route=route,
+        )
     _verify_unchanged(runtime, private, identity, {**input_hashes, **deliverables})
     if _discover_outputs(run_root, task_record) != deliverables:
         raise LabCoreError("LAB output membership changed during evaluation")
@@ -188,9 +153,18 @@ def run_lab_core(
         for path, digest in sorted(deliverables.items())
     }
     values = runtime.environment(private, request.provider_env)
+    secrets = tuple(values[name] for name in request.provider_env)
+    if meter is not None:
+        # Pinned run_eval calls the judge at least once per criterion. Retries
+        # may add requests and remain part of the charge.
+        if meter.evidence["evaluate"]["requests"] < len(criteria_ids):
+            raise LabCoreError("LAB made fewer judge requests than graded criteria")
+        normalized["gateway"] = meter.evidence
+        policy = meter.gateway.policy
+        secrets += (policy.upstream_api_key, policy.capability_token)
     validate_no_secret_values(
         normalized,
-        tuple(values[name] for name in request.provider_env),
+        secrets,
         "LAB public results",
     )
     validate_public_record(normalized, "LAB public results")

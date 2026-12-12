@@ -36,6 +36,14 @@ LAB_IMAGE_ID="sha256:${LAB_IMAGE_ID#sha256:}"
 
 Podman must find that image through the contributor's normal `XDG_DATA_HOME` storage (or its default). The bridge preserves that data path and the validated local runtime directory, but isolates home/config directories. Custom Podman configuration or remote Podman services are not supported by this bridge. A missing image fails before provider execution; the bridge does not authorize an implicit pull/build during a run. Install upstream evaluator system dependencies such as Pandoc before a DOCX evaluation.
 
+## Accounting for both phases
+
+The Python entry point `run_lab_core(..., gateway=...)` accepts a `LabCoreGateway` with a host-owned policy and a fresh spend controller. This integration currently covers `claude-sonnet-4-6` for both phases, with reasoning effort unset. Each native SDK process gets its own loopback endpoint and the run capability. The provider key stays with the gateway. The two processes share the same request limits and reservation authority.
+
+Upstream LAB’s metrics cover the solver. The additional `gateway` field in the public scores gives request counts, cache-inclusive input tokens, output tokens and settled microdollars for each phase and for the entire run. The gateway needs both cache dimensions even when they are zero. Incomplete usage leaves the charge ambiguous. Publication requires at least one settled request per solver turn and per graded criterion, with matching gateway and journal counts. Every forwarded request counts, including additional calls the SDK makes after successful responses. A failed reservation, interrupted stream, upstream error or unresolved settlement stops further forwarding. The host must provide room for at least one solver request, its 64,000-token output reservation and one request per criterion. Additional turns and actual charges can still exhaust the approved limits.
+
+This library path does not enable the protected native-thin experiment. The native tool container has no network, but the SDK processes run outside it. A loopback base URL routes their requests without restricting their other network access. The protected worker still needs a supported way to run the upstream Podman sandbox without granting access to a host control socket. The existing standalone command below uses direct provider access and does not supply this metering or containment.
+
 ## Contributor-funded run
 
 Obtain an explicit fresh approval covering both solver and judge costs before running. Use provider-side spending limits for the approved exposure: LAB's `--max-turns` and the command timeout are not dollar caps. This bridge does not implement its own model loop, retry purchases, or obtain credentials. Model IDs are passed unchanged to upstream; the judge must be one supported upstream judge ID, not a comma-separated pair.
