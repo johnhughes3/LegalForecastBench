@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import shutil
-import stat
 import subprocess
 import sys
 import tempfile
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from contextlib import nullcontext
 from pathlib import Path
 from typing import cast
 from urllib.parse import urlsplit
@@ -23,14 +20,26 @@ from legalforecast.contracts import (
     RAW_BYTES_PREFIXED_SHA256_V1,
 )
 from legalforecast.immutable_io import ensure_private_directory
-from legalforecast.multiharness.adapters import AdapterPreparation, ToolExecutor
+from legalforecast.multiharness.artifacts import (
+    SUBSCRIPTION_COST_BASIS,
+    SUBSCRIPTION_COST_REASON,
+)
 from legalforecast.multiharness.auth_profiles import (
     CONTRIBUTOR_SUBSCRIPTION,
     LOCAL_CLI_SUBSCRIPTION_CATEGORY,
     PUBLISHED_API_KEY,
 )
-from legalforecast.multiharness.command_adapter import CommandAdapter
 from legalforecast.multiharness.hermes_artifacts import build_result
+from legalforecast.multiharness.hermes_auth import (
+    HERMES_CODEX_PROVIDER,
+    subscription_profile,
+)
+from legalforecast.multiharness.hermes_auth import (
+    HermesAdapterError as HermesAdapterError,
+)
+from legalforecast.multiharness.hermes_auth import (
+    validate_subscription_config_dir as validate_subscription_config_dir,
+)
 from legalforecast.multiharness.host_environment import (
     build_host_subprocess_environment,
 )
@@ -40,7 +49,6 @@ from legalforecast.multiharness.spec import (
     TOOL_REQUEST_SCHEMA_VERSION,
     TOOL_RESPONSE_SCHEMA_VERSION,
     AdapterCapabilities,
-    AdapterManifest,
     RunRequest,
     RunResult,
 )
@@ -50,22 +58,20 @@ ADAPTER_VERSION = "1.0.0"
 HERMES_TAG = "v2026.9.24"
 HERMES_COMMIT = "f97608f178d1ffeca59860195ab7da295f7c8e5f"
 HERMES_VERSION = "0.21.5"
-HERMES_CODEX_PROVIDER = "openai-codex"
-SUBSCRIPTION_AUTH_MODE = "contributor-subscription"
-SUBSCRIPTION_COST_BASIS = "subscription_unallocable"
-SUBSCRIPTION_COST_REASON = "flat_subscription_has_no_per_call_allocation"
-
-
-class HermesAdapterError(RuntimeError):
-    """A runtime or output violated the pinned bridge contract."""
 
 
 def adapter_bundle_sha256() -> str:
-    """Bind resume and public provenance to all three bridge modules."""
+    """Bind resume and public provenance to the bridge and its auth policy."""
 
     payload = b"".join(
         name.encode() + b"\0" + Path(__file__).with_name(name).read_bytes()
-        for name in ("hermes_agent.py", "hermes_runtime.py", "hermes_artifacts.py")
+        for name in (
+            "hermes_agent.py",
+            "hermes_runtime.py",
+            "hermes_artifacts.py",
+            "hermes_auth.py",
+            "hermes_subscription.py",
+        )
     )
     return str(
         RAW_BYTES_PREFIXED_SHA256_V1.commit(
@@ -118,118 +124,6 @@ def validate_checkout(checkout: Path) -> Path:
             "install the pinned Hermes lock with Python 3.13 first"
         )
     return interpreter
-
-
-def validate_subscription_config_dir(config_dir: Path) -> Path:
-    """Require one owner-private Hermes role root with one native Codex grant."""
-
-    if config_dir.is_symlink():
-        raise HermesAdapterError("Hermes config directory must not be a symlink")
-    try:
-        resolved = config_dir.resolve(strict=True)
-        metadata = resolved.stat()
-    except OSError as exc:
-        raise HermesAdapterError("Hermes subscription config is unavailable") from exc
-    if not stat.S_ISDIR(metadata.st_mode):
-        raise HermesAdapterError("Hermes config directory must be a directory")
-    if metadata.st_uid != os.geteuid() or stat.S_IMODE(metadata.st_mode) & 0o077:
-        raise HermesAdapterError("Hermes config directory must be owner-private")
-
-    allowed_entries = {"auth.json", "profiles"}
-    try:
-        entries = {entry.name: entry for entry in resolved.iterdir()}
-    except OSError as exc:
-        raise HermesAdapterError("Hermes subscription config is unreadable") from exc
-    if set(entries).difference(allowed_entries):
-        raise HermesAdapterError(
-            "Hermes subscription config contains unsupported state"
-        )
-    profiles = entries.get("profiles")
-    if profiles is not None:
-        if (
-            profiles.is_symlink()
-            or not profiles.is_dir()
-            or profiles.stat().st_uid != os.geteuid()
-            or stat.S_IMODE(profiles.stat().st_mode) & 0o077
-        ):
-            raise HermesAdapterError("Hermes profile root must be a real directory")
-        try:
-            if any(profiles.iterdir()):
-                raise HermesAdapterError(
-                    "Hermes subscription config contains an existing profile"
-                )
-        except OSError as exc:
-            raise HermesAdapterError("Hermes profile root is unreadable") from exc
-
-    auth_path = entries.get("auth.json")
-    if (
-        auth_path is None
-        or auth_path.is_symlink()
-        or not auth_path.is_file()
-        or stat.S_IMODE(auth_path.stat().st_mode) & 0o077
-    ):
-        raise HermesAdapterError("Hermes subscription auth.json is unavailable")
-    try:
-        store_value: object = json.loads(auth_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise HermesAdapterError("Hermes subscription auth.json is invalid") from exc
-    if not isinstance(store_value, dict):
-        raise HermesAdapterError("Hermes subscription auth.json is invalid")
-    store = cast(dict[str, object], store_value)
-    if set(store).difference({"version", "providers", "active_provider"}):
-        raise HermesAdapterError("Hermes subscription auth.json has unsupported state")
-    if store.get("version") != 1:
-        raise HermesAdapterError("Hermes subscription auth.json version is unsupported")
-    if store.get("active_provider") not in {None, HERMES_CODEX_PROVIDER}:
-        raise HermesAdapterError("Hermes subscription auth selects another provider")
-    providers_value = store.get("providers")
-    if not isinstance(providers_value, dict):
-        raise HermesAdapterError(
-            "Hermes subscription auth must contain exactly one Codex provider"
-        )
-    provider_record = cast(dict[object, object], providers_value)
-    if set(provider_record) != {HERMES_CODEX_PROVIDER}:
-        raise HermesAdapterError(
-            "Hermes subscription auth must contain exactly one Codex provider"
-        )
-    providers = cast(dict[str, object], provider_record)
-    state_value = providers[HERMES_CODEX_PROVIDER]
-    if not isinstance(state_value, dict):
-        raise HermesAdapterError("Hermes Codex auth state is unsupported")
-    state = cast(dict[object, object], state_value)
-    if set(state).difference({"tokens", "last_refresh", "auth_mode"}):
-        raise HermesAdapterError("Hermes Codex auth state is unsupported")
-    if state.get("auth_mode") not in {None, "chatgpt"}:
-        raise HermesAdapterError("Hermes Codex auth is not ChatGPT-native")
-    tokens_value = state.get("tokens")
-    if not isinstance(tokens_value, dict):
-        raise HermesAdapterError("Hermes Codex auth must contain one native token pair")
-    token_record = cast(dict[object, object], tokens_value)
-    if set(token_record) != {"access_token", "refresh_token"}:
-        raise HermesAdapterError("Hermes Codex auth must contain one native token pair")
-    tokens = cast(dict[str, object], token_record)
-    if any(type(value) is not str or not value for value in tokens.values()):
-        raise HermesAdapterError("Hermes Codex auth token pair is incomplete")
-    return resolved
-
-
-def _fresh_subscription_profile(config_dir: Path) -> Path:
-    """Create an ephemeral profile below a validated subscription role root."""
-
-    profiles = config_dir / "profiles"
-    ensure_private_directory(profiles)
-    profile = profiles / f"lfb-{uuid.uuid4().hex}"
-    ensure_private_directory(profile)
-    return profile
-
-
-def _remove_fresh_subscription_profile(profile: Path, config_dir: Path) -> None:
-    """Remove only the profile this invocation created, never the role root."""
-
-    profiles = config_dir / "profiles"
-    if profile.parent != profiles or profile.is_symlink() or not profile.is_dir():
-        return
-    shutil.rmtree(profile)
 
 
 def run(
@@ -332,23 +226,22 @@ def run(
     private_logs = ensure_private_directory(workspace.absolute() / "private-logs")
     attempt = Path(tempfile.mkdtemp(prefix="hermes-", dir=private_logs))
     environment = build_host_subprocess_environment(attempt)
-    hermes_home = (
-        _fresh_subscription_profile(config_dir)
-        if config_dir is not None
-        else attempt / "profile"
-    )
-    if config_dir is None:
-        ensure_private_directory(hermes_home)
-    environment["HERMES_HOME"] = str(hermes_home)
     environment["HERMES_GUEST_ONBOARDING"] = "0"
     environment["HERMES_IGNORE_RULES"] = "1"
     environment["HERMES_SAFE_MODE"] = "1"
-    try:
+    profile = (
+        subscription_profile(config_dir)
+        if config_dir is not None
+        else nullcontext(ensure_private_directory(attempt / "profile"))
+    )
+    with profile as hermes_home:
+        environment["HERMES_HOME"] = str(hermes_home)
         # JSON is valid YAML. A fresh profile has no plugins, MCP, or saved auth.
         write_json_object_safe(
             hermes_home / "config.yaml",
             {
                 "memory": {"memory_enabled": False, "user_profile_enabled": False},
+                **({"agent": {"api_max_retries": 1}} if config_dir is not None else {}),
                 "plugins": {"enabled": []},
                 "mcp_servers": {},
                 "platform_toolsets": {"cli": ["legalforecast"]},
@@ -373,14 +266,8 @@ def run(
                 "tool_response_schema": TOOL_RESPONSE_SCHEMA_VERSION,
             },
         )
-    except BaseException:
-        if config_dir is not None:
-            _remove_fresh_subscription_profile(hermes_home, config_dir)
-        raise
-    trajectory = attempt / "trajectory.json"
-    # Inherit the command adapter's JSONL channel. Hermes' tool handler is the
-    # sole writer; runtime diagnostics go to the parent's private stderr log.
-    try:
+        trajectory = attempt / "trajectory.json"
+        # The tool handler is the sole writer on the command adapter's channel.
         with tempfile.TemporaryFile(dir=attempt) as output_file:
             process = subprocess.run(
                 [
@@ -399,9 +286,6 @@ def run(
                 raise HermesAdapterError("Hermes managed runtime failed")
             output_file.seek(0)
             raw = output_file.read(16_777_217)
-    finally:
-        if config_dir is not None:
-            _remove_fresh_subscription_profile(hermes_home, config_dir)
     if not raw or len(raw) > 16_777_216:
         raise HermesAdapterError("missing or oversized Hermes trajectory")
     write_release_create_only(trajectory, raw, mode=0o600)
@@ -423,16 +307,17 @@ def run(
         or result.get("error")
         or execution.get("session_id") != session_id
         or execution.get("model") != model
-        or (gateway is None and execution.get("auth_profile") != auth_profile)
-        or execution.get("tool_call_count") != 1 + document_calls
         or (
             gateway is None
-            and auth_profile != CONTRIBUTOR_SUBSCRIPTION
-            and document_calls != 0
+            and (
+                execution.get("auth_profile") != auth_profile
+                or execution.get("provider") != HERMES_CODEX_PROVIDER
+                or execution.get("reasoning_effort") != "high"
+            )
         )
+        or execution.get("tool_call_count") != 1 + document_calls
         or execution.get("hermes_version") != HERMES_VERSION
-        or not str(execution.get("python_version", "")).startswith("3.13.")
-        or (gateway is not None and execution.get("python_version") != "3.13.15")
+        or execution.get("python_version") != "3.13.15"
     ):
         raise HermesAdapterError("Hermes completion or provenance does not match")
     output = result.get("final_response")
@@ -460,7 +345,8 @@ def run(
     if gateway is None:
         provenance.update(
             {
-                "auth_mode": SUBSCRIPTION_AUTH_MODE,
+                "auth_mode": CONTRIBUTOR_SUBSCRIPTION,
+                "reasoning_effort": execution["reasoning_effort"],
                 "auth_profile": auth_profile,
                 "auth_category": LOCAL_CLI_SUBSCRIPTION_CATEGORY,
                 "cost_basis": SUBSCRIPTION_COST_BASIS,
@@ -468,11 +354,11 @@ def run(
                 "estimated_cost": None,
             }
         )
+        usage = execution.get("usage")
+        if isinstance(usage, dict):
+            provenance.update(cast(dict[str, object], usage))
     else:
         provenance["auth_mode"] = "host-gateway"
-    usage = execution.get("usage")
-    if isinstance(usage, dict):
-        provenance.update(cast(dict[str, object], usage))
     served_model = execution.get("served_model")
     if isinstance(served_model, str) and served_model:
         provenance["served_model"] = served_model
@@ -490,88 +376,6 @@ def run(
         )
     except ValueError as exc:
         raise HermesAdapterError("Hermes forecast evidence is invalid") from exc
-
-
-@dataclass(frozen=True, slots=True)
-class HermesSubscriptionAdapter:
-    """Community Hermes adapter using native Codex OAuth and host-owned tools."""
-
-    checkout: Path
-    hermes_config_dir: Path
-    model_key: str
-    timeout_seconds: int
-
-    @property
-    def manifest(self) -> AdapterManifest:
-        return AdapterManifest(
-            adapter_id=ADAPTER_ID,
-            adapter_version=ADAPTER_VERSION,
-            display_name="Pinned Hermes Agent Contributor Subscription",
-            command=(
-                sys.executable,
-                "-m",
-                "legalforecast.multiharness.hermes_agent",
-                "--hermes-checkout",
-                str(self.checkout),
-                "--auth-profile",
-                CONTRIBUTOR_SUBSCRIPTION,
-                "--hermes-config-dir",
-                str(self.hermes_config_dir),
-            ),
-        )
-
-    def capabilities(self, workspace: Path) -> AdapterCapabilities:
-        del workspace
-        validate_subscription_config_dir(self.hermes_config_dir)
-        return capabilities()
-
-    def prepare(self, request: RunRequest, workspace: Path) -> AdapterPreparation:
-        if (
-            request.adapter != self.manifest
-            or request.model_key != self.model_key
-            or request.sandbox_policy.allowed_provider_env_vars
-            or request.task.family != "legalforecast_mtd"
-            or request.task.scoring_mode != "lfb_brier"
-        ):
-            raise HermesAdapterError("Hermes subscription request does not match")
-        provider, separator, model = request.model_key.partition(":")
-        if provider != HERMES_CODEX_PROVIDER or not separator or not model:
-            raise HermesAdapterError("Hermes subscription requires openai-codex")
-        validate_checkout(self.checkout)
-        validate_subscription_config_dir(self.hermes_config_dir)
-        return AdapterPreparation(
-            self.manifest, self.capabilities(workspace), workspace
-        )
-
-    def run(self, request: RunRequest, workspace: Path) -> RunResult:
-        raise HermesAdapterError("Hermes requires the host-owned live tool channel")
-
-    def run_with_tools(
-        self, request: RunRequest, workspace: Path, tool_executor: ToolExecutor
-    ) -> RunResult:
-        command = CommandAdapter(
-            manifest=self.manifest,
-            timeout_seconds=self.timeout_seconds,
-        )
-        return command.run_with_tools(request, workspace, tool_executor)
-
-
-def build_hermes_subscription_adapter(
-    *, checkout: Path, hermes_config_dir: Path, model_key: str, timeout_seconds: int
-) -> HermesSubscriptionAdapter:
-    """Validate native subscription inputs before constructing the live adapter."""
-
-    provider, separator, model = model_key.partition(":")
-    if provider != HERMES_CODEX_PROVIDER or not separator or not model:
-        raise HermesAdapterError("Hermes subscription requires openai-codex:<model>")
-    validate_checkout(checkout)
-    validate_subscription_config_dir(hermes_config_dir)
-    return HermesSubscriptionAdapter(
-        checkout=checkout.resolve(),
-        hermes_config_dir=hermes_config_dir.resolve(),
-        model_key=model_key,
-        timeout_seconds=timeout_seconds,
-    )
 
 
 def _read_record(path: Path) -> dict[str, object]:

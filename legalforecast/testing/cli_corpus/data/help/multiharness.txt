@@ -10,9 +10,9 @@ positional arguments:
     tier0            Execute the hash-bound paired Harvey LAB Tier-0 smoke.
     report           Summarize a multi-harness run directory as public JSON.
     community        Community submission packaging and aggregation commands.
-    release-run      Run Claude Code on a blinded release and score every
-                     selected unit.
-    release-execute  Execute Claude Code on a blinded release without loading
+    release-run      Run a harness on a blinded release and score selected
+                     units.
+    release-execute  Run a harness on a blinded release without loading
                      labels.
     release-score    Score a saved scoreless terminal-release package.
 

@@ -2,32 +2,47 @@
 
 The community bridge uses Hermes' managed Python library, `AIAgent.run_conversation`, with the upstream tool registry. It pins release `v2026.9.24`, commit `f97608f178d1ffeca59860195ab7da295f7c8e5f`, package version `0.21.5`, and Python 3.13.15. The older API-key and OpenRouter community route is not supported.
 
-Install Hermes separately because its supported Python range excludes the benchmark's Python 3.14:
+Install Hermes in its own environment with the exact interpreter used by the bridge.
 
 ```bash
 git clone --branch v2026.9.24 https://github.com/NousResearch/hermes-agent.git hermes-agent
-uv sync --project hermes-agent --frozen --no-dev --python 3.13
+uv sync --project hermes-agent --frozen --no-dev --python 3.13.15
 ```
 
 The checkout must be clean, must have the exact tag and commit, must contain no `.env` or untracked credentials, and its locked environment must report Hermes `0.21.5`. The benchmark validates these conditions before launching the child runtime.
 
-Hermes community access is subscription-native only. An operator provisions a dedicated owner-private role root with the pinned Hermes native login command, `hermes auth add openai-codex`; the benchmark never runs that login flow. The role root contains only `auth.json` and, optionally, an empty `profiles/` directory. `auth.json` must contain exactly one `openai-codex` provider in ChatGPT OAuth mode with one native access/refresh token pair. Do not put API keys, `base_url` values, credential-pool rows, extra providers, extra accounts, or durable profiles in this role root. ChatGPT-plan eligibility and quota semantics remain provider-account facts, not benchmark claims.
+Use a dedicated ChatGPT subscription account and a new private role directory. The [pinned CLI](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/hermes_cli/auth_commands.py#L447-L464) warns that a second login to the same account can invalidate an older grant. Do not copy another program’s credentials. The account owner completes the device flow and checks entitlement and available quota.
 
-The worker receives the role-root path, not credential values. For every attempt it creates a fresh owner-private child under `profiles/`, sets `HERMES_HOME` to that child, writes a profile with memory, plugins, MCP, and tool search disabled, and removes the child after the process exits. The child gets no provider environment variables, no `CODEX_HOME`, and no fallback model. The native Hermes resolver therefore reads only the explicitly admitted role-root grant; missing, ambiguous, pooled, or unsupported auth fails closed.
+```bash
+(
+    umask 077
+    role=/path/to/new-hermes-role
+    mkdir -m 700 "$role" || exit 1
+    clean_home=$(mktemp -d) || exit 1
+    env -i PATH="$PATH" HOME="$clean_home" HERMES_HOME="$role" \
+      HERMES_SAFE_MODE=1 HERMES_GUEST_ONBOARDING=0 HERMES_IGNORE_RULES=1 \
+      hermes-agent/.venv/bin/hermes auth add openai-codex
+)
+```
 
-The supported operator path is one explicit case from an issued outcome-blinded forecast release. Use the existing release workflow and host-owned `live_tools` channel:
+The pinned CLI creates an `auth.json` store, a lock file and some local bookkeeping. It saves exactly one `manual:device_code` OAuth entry in `credential_pool.openai-codex` with the standard ChatGPT Codex endpoint. Leave this store in its native format. The bridge rejects extra grants, other endpoints, API credentials, additional providers and existing child profiles.
+
+Every attempt uses a new private directory under `profiles/` with memory, plugins, MCP and tool search disabled. The runtime can refresh the admitted grant in the role root. A normal exit removes the temporary profile. If an interrupted run leaves a profile behind, check for a running process and preserve any needed private evidence before removing that profile. The adapter never logs in or copies the grant into the child profile. The task container receives neither credentials nor access to the role directory.
+
+Use `release-execute` with one explicit case and the local digest of the task worker image. Run `release-score` separately with the matching labels, after execution ends. Use a new run ID and output directory for each attempt.
 
 ```bash
 uv run legalforecast multiharness release-execute \
   --forecast-release /path/to/forecast-release.json \
   --artifact-root /path/to/release-artifacts \
   --output-dir /path/to/new-hermes-run \
+  --run-id hermes-subscription-one-case \
   --model-key openai-codex:gpt-5.6-sol \
   --image sha256:PINNED_TOOL_IMAGE_DIGEST \
   --harness hermes-agent \
   --auth-profile contributor-subscription \
   --hermes-checkout /path/to/hermes-agent \
-  --hermes-config-dir /path/to/hermes-role \
+  --hermes-config-dir /path/to/new-hermes-role \
   --case-id CASE_ID
 uv run legalforecast multiharness release-score \
   --run-dir /path/to/new-hermes-run \
@@ -36,18 +51,18 @@ uv run legalforecast multiharness release-score \
   --artifact-root /path/to/release-artifacts
 ```
 
-The contributor path rejects omitted or multiple-case scope, paid budgets and descriptors, fixture endpoints, gateway URLs, provider environment grants, unsupported model providers, and the protected gateway image. It uses the same release execution, host tool protocol, scoreless package, resume records, and later `release-score` boundary as the other terminal routes. The model's requested identity and Hermes' served model are recorded separately; Hermes usage counters are retained when exposed, and per-call cost is `null` with `cost_basis=subscription_unallocable` and `cost_unknown_reason=flat_subscription_has_no_per_call_allocation`.
+The contributor route rejects paid budgets, fixture routing, protected gateway options and provider environment grants. The saved request omits local checkout and login paths. Keep the entire run directory private because it includes raw task and model text. Publish only reviewed public outputs.
 
-Hermes owns the conversation loop. The only exposed tools are `read_canonical_task` and `read_release_document`, both dispatched through the existing host channel. The host authenticates release paths and returns bounded pages; the agent cannot read the role root or obtain credentials through tools. Forecast output must pass the normal strict parser, and incomplete, ambiguous, malformed, failed, or mismatched responses are rejected.
+The adapter requests high reasoning and checks that Hermes selects `openai-codex`, the native `codex_responses` transport, the expected endpoint and an empty fallback chain. The requested model remains distinct from any served identity Hermes reports. A missing response header leaves that identity unknown. The library still controls its own recovery from empty responses. The managed agent can request only `read_canonical_task` and `read_release_document` over the host channel. It must finish reading the prompt, one chunk per turn.
 
-The pinned native transport contract is explicit: the runtime passes `provider="openai-codex"`, no API key, no base URL, and `fallback_model=None`; Hermes resolves `api_mode=codex_responses` from its own OAuth state. The profile sets `tools.tool_search.enabled: off` so Hermes cannot add tool-search or bridge tools to the exact allowlist. These details are version-bound to the pin above and must be re-probed before changing the pin.
+Input totals include the reported cache reads and writes. Hermes accumulates the counters it receives, so missing usage for an individual call can leave a partial total. If Hermes reports no usage, token counts in the scoring record remain unknown. A flat subscription provides no per-call charge. The cost stays `null` with `cost_basis=subscription_unallocable` and `cost_unknown_reason=flat_subscription_has_no_per_call_allocation`.
 
-Credential-free local verification does not establish provider access. The focused tests validate admission, profile cleanup, host-tool framing, output provenance, and the pinned source's real `AIAgent` constructor and conversation loop with a synthetic OAuth token and a local streaming transport stub. The optional probe is:
+To check the pinned CLI and managed agent offline, run the following from the benchmark checkout.
 
 ```bash
-LEGALFORECAST_HERMES_CHECKOUT=/path/to/hermes-agent uv run pytest tests/test_multiharness_hermes_agent.py -q
+LEGALFORECAST_HERMES_CHECKOUT=/path/to/hermes-agent uv run --locked pytest tests/test_hermes_runtime.py -q
 ```
 
-That probe blocks HTTP and never contacts ChatGPT. A real contributor smoke requires the operator's own native login and account entitlement; it is intentionally outside automated tests and this implementation task.
+The test substitutes a device grant, a token refresh and streaming responses. It checks the on-disk grant after rotation, two fresh profiles, the reasoning setting on actual SDK requests, both tools and rejection of batched reads. Network access is blocked during the test. This verifies the bridge’s interaction with the pinned package. Only a live session can establish account eligibility and the actual served model.
 
-Upstream contracts: [Python library architecture](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/developer-guide/architecture.md), [provider login](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/integrations/providers.md#L93-L96), and [tool-search controls](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/user-guide/features/tool-search.md).
+See the pinned upstream documentation for [Python library architecture](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/developer-guide/architecture.md), [provider login](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/integrations/providers.md#L93-L96), and [tool-search controls](https://github.com/NousResearch/hermes-agent/blob/f97608f178d1ffeca59860195ab7da295f7c8e5f/website/docs/user-guide/features/tool-search.md).

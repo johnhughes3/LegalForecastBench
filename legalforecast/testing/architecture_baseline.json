@@ -155,11 +155,11 @@
         ],
         "lane_owner": "other",
         "largest_symbol": "statistics",
-        "largest_symbol_lines": 69,
+        "largest_symbol_lines": 67,
         "layer": "application",
-        "line_count": 463,
-        "nonblank_line_count": 415,
-        "top_level_definition_count": 12
+        "line_count": 342,
+        "nonblank_line_count": 302,
+        "top_level_definition_count": 10
       },
       "docs/papers/lab-audit/analysis/lrb_review.py": {
         "cycle_id": "",
@@ -172,11 +172,11 @@
           "watch"
         ],
         "lane_owner": "other",
-        "largest_symbol": "statistics",
-        "largest_symbol_lines": 71,
+        "largest_symbol": "main",
+        "largest_symbol_lines": 68,
         "layer": "application",
-        "line_count": 638,
-        "nonblank_line_count": 572,
+        "line_count": 633,
+        "nonblank_line_count": 567,
         "top_level_definition_count": 21
       },
       "docs/papers/legalforecastbench/analysis/clustering.py": {
@@ -228,8 +228,8 @@
         "largest_symbol": "score",
         "largest_symbol_lines": 115,
         "layer": "application",
-        "line_count": 612,
-        "nonblank_line_count": 553,
+        "line_count": 597,
+        "nonblank_line_count": 538,
         "top_level_definition_count": 18
       },
       "examples/adapters/claude-agent-sdk/adapter.py": {
@@ -434,8 +434,8 @@
         "largest_symbol": "ModelRegistryEntry",
         "largest_symbol_lines": 268,
         "layer": "application",
-        "line_count": 870,
-        "nonblank_line_count": 744,
+        "line_count": 868,
+        "nonblank_line_count": 742,
         "top_level_definition_count": 41
       },
       "legalforecast/evals/output_parser.py": {
@@ -769,7 +769,7 @@
         "cycle_id": "",
         "disposition_kind": "planned-seam",
         "disposition_owner": "legalforecastbench-m1pv.6",
-        "fan_in": 9,
+        "fan_in": 8,
         "fan_out": 9,
         "flags": [
           "oversized"
@@ -1090,21 +1090,20 @@
       },
       "legalforecast/multiharness/hermes_agent.py": {
         "cycle_id": "",
-        "disposition_kind": "watch",
+        "disposition_kind": "below-watch",
         "disposition_owner": "multiharness",
-        "fan_in": 2,
-        "fan_out": 11,
+        "fan_in": 1,
+        "fan_out": 8,
         "flags": [
-          "relative-path",
-          "watch"
+          "relative-path"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "run",
-        "largest_symbol_lines": 258,
+        "largest_symbol_lines": 201,
         "layer": "application",
-        "line_count": 656,
-        "nonblank_line_count": 607,
-        "top_level_definition_count": 12
+        "line_count": 368,
+        "nonblank_line_count": 341,
+        "top_level_definition_count": 7
       },
       "legalforecast/multiharness/hermes_paid.py": {
         "cycle_id": "",
@@ -1144,7 +1143,7 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 20,
+        "fan_in": 19,
         "fan_out": 2,
         "flags": [
           "watch"
@@ -1220,10 +1219,10 @@
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "_run_contained_cli",
-        "largest_symbol_lines": 295,
+        "largest_symbol_lines": 303,
         "layer": "application",
-        "line_count": 1234,
-        "nonblank_line_count": 1145,
+        "line_count": 1242,
+        "nonblank_line_count": 1153,
         "top_level_definition_count": 23
       },
       "legalforecast/multiharness/material_separation.py": {
@@ -1377,8 +1376,8 @@
         "largest_symbol": "_release_receipt_evidence",
         "largest_symbol_lines": 102,
         "layer": "application",
-        "line_count": 987,
-        "nonblank_line_count": 882,
+        "line_count": 974,
+        "nonblank_line_count": 869,
         "top_level_definition_count": 39
       },
       "legalforecast/multiharness/release_scoring.py": {
@@ -1409,10 +1408,10 @@
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "prepare_rootless_podman_boundary",
-        "largest_symbol_lines": 149,
+        "largest_symbol_lines": 173,
         "layer": "application",
-        "line_count": 608,
-        "nonblank_line_count": 556,
+        "line_count": 531,
+        "nonblank_line_count": 485,
         "top_level_definition_count": 12
       },
       "legalforecast/multiharness/runner.py": {
@@ -1470,7 +1469,7 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 54,
+        "fan_in": 53,
         "fan_out": 1,
         "flags": [
           "watch"
@@ -1769,10 +1768,10 @@
         ],
         "lane_owner": "root",
         "largest_symbol": "complete_managed_tool_cell",
-        "largest_symbol_lines": 321,
+        "largest_symbol_lines": 320,
         "layer": "application",
-        "line_count": 1230,
-        "nonblank_line_count": 1135,
+        "line_count": 1234,
+        "nonblank_line_count": 1139,
         "top_level_definition_count": 23
       },
       "legalforecast/runner/managed_transcript_recovery.py": {
@@ -1786,10 +1785,10 @@
         ],
         "lane_owner": "root",
         "largest_symbol": "managed_result_from_transcript",
-        "largest_symbol_lines": 224,
+        "largest_symbol_lines": 203,
         "layer": "application",
-        "line_count": 786,
-        "nonblank_line_count": 739,
+        "line_count": 765,
+        "nonblank_line_count": 718,
         "top_level_definition_count": 14
       },
       "legalforecast/runner/protected_recovery.py": {
@@ -2025,10 +2024,10 @@
         ],
         "lane_owner": "scripts",
         "largest_symbol": "_Visible",
-        "largest_symbol_lines": 93,
+        "largest_symbol_lines": 75,
         "layer": "entrypoint",
-        "line_count": 403,
-        "nonblank_line_count": 366,
+        "line_count": 370,
+        "nonblank_line_count": 335,
         "top_level_definition_count": 8
       },
       "scripts/probe_openai_compatible_provider.py": {
@@ -2393,8 +2392,8 @@
         "largest_symbol": "test_paid_wrapper_requires_durable_settlement",
         "largest_symbol_lines": 119,
         "layer": "test",
-        "line_count": 524,
-        "nonblank_line_count": 479,
+        "line_count": 518,
+        "nonblank_line_count": 473,
         "top_level_definition_count": 10
       },
       "tests/test_integrated_fixture_pipeline.py": {
@@ -2533,9 +2532,9 @@
         "largest_symbol": "test_fable_native_anthropic_request_uses_adaptive_thinking_and_auto_tools",
         "largest_symbol_lines": 193,
         "layer": "test",
-        "line_count": 1895,
-        "nonblank_line_count": 1748,
-        "top_level_definition_count": 34
+        "line_count": 1912,
+        "nonblank_line_count": 1761,
+        "top_level_definition_count": 35
       },
       "tests/test_managed_transcript_recovery.py": {
         "cycle_id": "",
@@ -2550,9 +2549,9 @@
         "largest_symbol": "test_successful_transcript_restores_typed_replay_payload_without_transport",
         "largest_symbol_lines": 296,
         "layer": "test",
-        "line_count": 988,
-        "nonblank_line_count": 929,
-        "top_level_definition_count": 21
+        "line_count": 975,
+        "nonblank_line_count": 918,
+        "top_level_definition_count": 20
       },
       "tests/test_model_registry.py": {
         "cycle_id": "",
@@ -2744,24 +2743,6 @@
         "line_count": 1190,
         "nonblank_line_count": 1032,
         "top_level_definition_count": 42
-      },
-      "tests/test_multiharness_hermes_agent.py": {
-        "cycle_id": "",
-        "disposition_kind": "watch",
-        "disposition_owner": "tests",
-        "fan_in": 0,
-        "fan_out": 0,
-        "flags": [
-          "relative-path",
-          "watch"
-        ],
-        "lane_owner": "tests",
-        "largest_symbol": "test_release_runner_scores_and_resumes_hermes_evidence",
-        "largest_symbol_lines": 103,
-        "layer": "test",
-        "line_count": 650,
-        "nonblank_line_count": 590,
-        "top_level_definition_count": 17
       },
       "tests/test_multiharness_interrupt_resume.py": {
         "cycle_id": "",

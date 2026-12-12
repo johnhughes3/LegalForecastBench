@@ -177,6 +177,10 @@ class TerminalReleaseOptions:
                 )
             gateway_upstream_base_url = MODEL_GATEWAY_PROTECTED_UPSTREAM_BASE_URL
         elif profile == CONTRIBUTOR_SUBSCRIPTION:
+            if getattr(args, "labels_release", None) is not None:
+                raise ValueError(
+                    "use release-execute and score subscription runs separately"
+                )
             provider, separator, model = model_key.partition(":")
             if harness != "hermes-agent":
                 raise ValueError(
@@ -251,7 +255,7 @@ def add_terminal_release_parser(
 
     parser = commands.add_parser(
         "release-run",
-        help="Run Claude Code on a blinded release and score every selected unit.",
+        help="Run a harness on a blinded release and score selected units.",
         description=(
             "Execute one supported harness forecast per case with tools enabled, "
             "then score the complete selected unit set. The output is a local "
@@ -263,7 +267,7 @@ def add_terminal_release_parser(
 
     execute = commands.add_parser(
         "release-execute",
-        help="Execute Claude Code on a blinded release without loading labels.",
+        help="Run a harness on a blinded release without loading labels.",
         description=(
             "Execute one supported harness forecast per case and save the private run "
             "package. This command never accepts or reads labels."
@@ -356,7 +360,7 @@ def _add_release_execution_arguments(
     parser.add_argument(
         "--image",
         required=True,
-        help="Locally built Claude Code image pinned by its sha256 image ID.",
+        help="Local task image pinned by its sha256 image ID.",
     )
     parser.add_argument(
         "--auth-profile",
