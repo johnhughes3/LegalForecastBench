@@ -6,8 +6,10 @@ minimumReleaseAgeExclude:
   # Deliberate latest-stable renderer refresh; exception binds one version.
   - satori@0.52.0
 overrides:
+  # SVGO and css-select both request 7.x. The patched parser requires Node 20.19+.
+  'css-what@<8.1.0': 8.1.0
   'fflate@<0.7.5': 0.7.5
-  # Keep Astro and the React and Tailwind plugins on the same patched Vite.
+  # Vite releases before 8.3.3 have advisories. Keep Astro and its plugins on one patched version.
   'vite@<8.4.2': 8.4.2
   # @tailwindcss/typography pins a vulnerable 6.x; 7.1.6 builds identical CSS.
   'postcss-selector-parser@<7.1.6': ^7.1.6
