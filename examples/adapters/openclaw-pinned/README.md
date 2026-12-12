@@ -2,11 +2,13 @@
 
 This source-checkout adapter runs a LegalForecastBench forecast through OpenClaw. OpenClaw manages the agent session. The original host and protected API routes use `agent exec`. The contributor subscription route uses OpenClaw’s embedded agent with Claude Code as its CLI backend. All three routes expose `lfb_read_task` for acknowledged prompt pages. Both forecast-release routes also expose `lfb_read_release_document` for the catalog and document pages. Use `legalforecast_mtd` and `lfb_brier` for forecasting and scoring.
 
-The runtime is pinned to [OpenClaw v2026.9.6](https://github.com/openclaw/openclaw/releases/tag/v2026.9.6), commit `eb377ac59e6c9fd6c7705028034812becf00271b`. Its separate pnpm lockfile pins the distribution and dependency graph. Before each run, the adapter checks the installed package version and distribution build revision and refuses a mismatch or missing installation. These checks identify an installed distribution; they do not attest a hostile machine.
+The runtime is pinned to [OpenClaw v2026.12.8](https://github.com/openclaw/openclaw/releases/tag/v2026.12.8), commit `d62c5728597f6dd708ac856b25befb3f62b1fca1`. Its separate pnpm lockfile pins the distribution and dependency graph. Before each run, the adapter checks the installed package version and distribution build revision and refuses a mismatch or missing installation. These checks identify an installed distribution; they do not attest a hostile machine.
 
 ## Install and check
 
-Use Node 24.16+ within major 24, or Node 26.1+, plus pnpm. From the repository root:
+Use Node 24.16 or later in the 24 series (the image uses 24.24.0), or Node 26.1+, with pnpm 12.11.2. OpenClaw needs at least 512 MiB free in the temporary directory when it loads the plugin. The protected container gives `/tmp` 640 MiB under the existing 4 GiB memory limit.
+
+From the repository root, install the runtime and run the checks below.
 
 ```sh
 pnpm --dir examples/adapters/openclaw-pinned install --frozen-lockfile
@@ -15,7 +17,11 @@ uv run pytest tests/test_multiharness_openclaw*.py -q
 LEGALFORECAST_OPENCLAW_E2E=1 uv run pytest tests/test_multiharness_openclaw*.py -q
 ```
 
-The isolated pnpm package disables dependency lifecycle scripts. OpenClaw's launcher completes its own deferred distribution lifecycle on first invocation; the container build performs that step without networking before making the runtime read-only. Installation does not register interactive logins or modify an existing OpenClaw profile. Runtime tests are opt-in because installing OpenClaw is a substantial optional dependency.
+Leave OpenClaw’s agent skills unapproved if pnpm prompts. Forecasts use the repository’s release plugin. This installation omits OpenClaw’s private npm installer and its bundled archive dependencies. Use a separate installation for other plugins or self-updates.
+
+OpenClaw bundles browser tools with their own dependency copies outside the pnpm lockfile. The protected image omits Playwright Core and Chrome DevTools MCP. Both remain in a local host installation. None of the forecast routes enables browser tools.
+
+The isolated pnpm package disables dependency lifecycle scripts. OpenClaw's launcher completes its own deferred distribution lifecycle on first invocation. The container build performs that step without networking and copies Node and the installed runtime into a separate image without the package managers. Installation does not register interactive logins or modify an existing OpenClaw profile. Runtime tests are opt-in because installing OpenClaw is a substantial optional dependency.
 
 The ordinary `run` phase is a credential-free conformance fixture. It accepts only the conformance task marker and reports `offline_protocol_fixture: true` and zero provider requests. The historical `../openclaw/adapter-manifest.json` remains explicitly a fixture; use this directory's manifest for the pinned bridge.
 

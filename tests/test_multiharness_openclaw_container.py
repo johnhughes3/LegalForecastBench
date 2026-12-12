@@ -36,6 +36,28 @@ def test_pinned_worker_gateway_and_real_container_isolation(tmp_path: Path) -> N
         os.environ.get("LFB_OPENCLAW_TEST_IMAGE", "lfb-openclaw:issue46-gateway"),
         environment,
     )
+    # The installer and browser bundles ship code a lockfile audit cannot see.
+    unused_packages = _run(
+        backend,
+        [
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "--read-only",
+            "--entrypoint",
+            "/usr/bin/find",
+            image,
+            "/opt",
+            "/usr/local",
+            "-regextype",
+            "posix-extended",
+            "-regex",
+            r".*/(npm|tar|playwright-core|chrome-devtools-mcp)/package\.json",
+        ],
+        environment,
+    )
+    assert not unused_packages.stdout
     token = secrets.token_hex(5)
     network, fixture = f"lfb-openclaw-{token}-fixture", f"lfb-openclaw-{token}-provider"
     run_id = f"openclaw-{token}"

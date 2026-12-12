@@ -3,6 +3,6 @@
   "private": true,
   "version": "1.0.0",
   "dependencies": {
-    "openclaw": "2026.9.6"
+    "openclaw": "2026.12.8"
   }
 }

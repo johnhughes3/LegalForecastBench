@@ -22,7 +22,7 @@ from legalforecast.multiharness.task_worker import document_page
 from legalforecast.multiharness.tool_protocol import ToolRequest, ToolResponse
 
 CAPABILITY_ENV = "LFB_OPENCLAW_GATEWAY_CAPABILITY"
-# OpenClaw 2026.9.6 caps one result at 64,000 weighted characters for the
+# OpenClaw 2026.12.8 caps one result at 64,000 weighted characters for the
 # protected route's 200,000-token context. The native plugin projects ASCII
 # JSON, avoiding its larger CJK weights while preserving exact text.
 DOCUMENT_PAGE_RESULT_CHAR_BUDGET = 64_000

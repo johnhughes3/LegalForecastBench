@@ -325,6 +325,22 @@ def test_plan_mounts_credentials_read_only_and_home_as_tmpfs(
     assert f"type=bind,src={fence},dst={FENCE_BIN_DIR}/claude,readonly" in mounts
 
 
+@pytest.mark.parametrize(("cli", "size"), [("claude", "512m"), ("openclaw", "640m")])
+def test_allow_space_for_openclaw_plugin_loading(
+    tmp_path: Path, cli: str, size: str
+) -> None:
+    spec = _spec(tmp_path, harness_argv=(cli, "run"))
+    argv = build_harness_run_argv(
+        _BACKEND,
+        spec,
+        build_run_names(spec.run_id, _TOKEN),
+        credential_home=tmp_path / "home",
+        cidfile=tmp_path / "harness.cid",
+    )
+    assert f"/tmp:rw,nosuid,nodev,size={size}" in _flag_values(argv, "--tmpfs")
+    assert _flag_values(argv, "--memory") == [spec.memory_limit]
+
+
 def test_outer_container_marker_is_a_read_only_mount(
     tmp_path: Path,
 ) -> None:

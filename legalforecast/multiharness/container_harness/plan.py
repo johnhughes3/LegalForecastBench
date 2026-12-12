@@ -540,6 +540,9 @@ def build_harness_run_argv(
 
     fence = fence_binary if fence_binary is not None else cli_fence_source_path()
     cli = fenced_cli_name(spec)
+    # OpenClaw needs 512 MiB free after startup to load the release plugin.
+    # This tmpfs is still charged against the container's memory limit.
+    tmp_size = "640m" if cli == "openclaw" else "512m"
     argv: list[str] = [
         str(backend_path),
         "run",
@@ -588,7 +591,7 @@ def build_harness_run_argv(
             "--mount",
             f"type=bind,src={fence},dst={FENCE_BIN_DIR}/{cli},readonly",
             "--tmpfs",
-            "/tmp:rw,nosuid,nodev,size=512m",
+            f"/tmp:rw,nosuid,nodev,size={tmp_size}",
             "--tmpfs",
             f"{spec.container_home}:rw,nosuid,nodev,size=64m",
             "--entrypoint",

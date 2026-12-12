@@ -23,8 +23,8 @@ from legalforecast.multiharness.validation import validate_public_record
 
 ADAPTER_ID = "openclaw-pinned-bridge"
 ADAPTER_VERSION = "1.0.0"
-OPENCLAW_VERSION = "2026.9.6"
-OPENCLAW_COMMIT = "eb377ac59e6c9fd6c7705028034812becf00271b"
+OPENCLAW_VERSION = "2026.12.8"
+OPENCLAW_COMMIT = "d62c5728597f6dd708ac856b25befb3f62b1fca1"
 GATEWAY_HARNESS_ID = f"{ADAPTER_ID}/{OPENCLAW_VERSION}/{OPENCLAW_COMMIT}"
 TOOL_NAME = "lfb_read_task"
 DOCUMENT_TOOL_NAME = "lfb_read_release_document"

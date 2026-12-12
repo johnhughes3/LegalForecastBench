@@ -2,12 +2,13 @@ packages: []
 allowBuilds:
   '@google/genai': false
   koffi: false
+  esbuild: false
   openclaw: false
   protobufjs: false
 overrides:
+  # This runtime never installs plugins or self-updates. Omit the bundled npm CLI and its own archive stack.
+  "openclaw@2026.12.8>npm": "-"
   '@modelcontextprotocol/sdk@<1.31.0': ^1.31.0
-  # OpenClaw 2026.9.6 depends on the Node stream behavior of tar 7.
-  'tar@<7.5.24': 7.5.24
   'undici@<8.12.2': 8.14.1
   'ws@<8.23.0': 8.23.2
   'zod@<4.6.6': 4.6.7

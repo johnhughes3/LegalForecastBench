@@ -1,22 +1,32 @@
 FROM ghcr.io/astral-sh/uv:0.12.0@sha256:606e70c71c852d03f611b1e56a195d08648507018a7057fab82c4974c4eae105 AS uv
-FROM node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS openclaw
+WORKDIR /opt/legalforecast/examples/adapters/openclaw-pinned
+COPY examples/adapters/openclaw-pinned/package.json examples/adapters/openclaw-pinned/pnpm-lock.yaml examples/adapters/openclaw-pinned/pnpm-workspace.yaml ./
+RUN corepack enable pnpm && corepack prepare pnpm@12.11.2 --activate && pnpm install --frozen-lockfile
+# Complete the distribution's deferred lifecycle before the runtime becomes read-only.
+RUN --network=none node node_modules/openclaw/openclaw.mjs --version
+# The forecast worker cannot use a browser. The upstream tarball embeds these
+# tools with their own dependency copies, outside pnpm's override graph.
+RUN --network=none cd node_modules/openclaw/node_modules \
+    && rm -rf chrome-devtools-mcp playwright-core \
+    && rm -f .bin/chrome-devtools .bin/chrome-devtools-mcp .bin/playwright-core
 
+# Forecasting needs Node and the installed package, including its private dependencies.
+# Keep npm, Corepack, pnpm and their bundled archive readers in the build stage.
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+COPY --from=openclaw /usr/local/bin/node /usr/local/bin/node
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /opt/legalforecast
 ENV UV_PROJECT_ENVIRONMENT=/opt/legalforecast/.venv \
     UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_LINK_MODE=copy \
     PYTHONDONTWRITEBYTECODE=1
-RUN apt-get update && apt-get install --no-install-recommends --yes python3 ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install --no-install-recommends --yes python3 ca-certificates libstdc++6 && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --locked --no-dev --no-install-project --python 3.14
 COPY legalforecast ./legalforecast
 RUN uv sync --locked --no-dev --python 3.14
-COPY examples/adapters/openclaw-pinned/package.json examples/adapters/openclaw-pinned/pnpm-lock.yaml examples/adapters/openclaw-pinned/pnpm-workspace.yaml ./examples/adapters/openclaw-pinned/
-RUN corepack enable pnpm && corepack prepare pnpm@10.33.0 --activate && pnpm --dir examples/adapters/openclaw-pinned install --frozen-lockfile
-# Complete the pinned distribution's own deferred lifecycle before the runtime
-# filesystem becomes read-only; this probe has no network or provider access.
-RUN --network=none node examples/adapters/openclaw-pinned/node_modules/openclaw/openclaw.mjs --version
+COPY --from=openclaw /opt/legalforecast/examples/adapters/openclaw-pinned/ ./examples/adapters/openclaw-pinned/
 COPY examples/adapters/openclaw-pinned/adapter-manifest.json ./examples/adapters/openclaw-pinned/
 COPY infra/openclaw-runtime/launcher /opt/legalforecast/libexec/openclaw
 RUN chmod 0755 /opt/legalforecast/libexec/openclaw && mkdir -p /workspace /home/harness
