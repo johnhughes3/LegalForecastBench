@@ -35,6 +35,14 @@ USAGE = {
 
 
 class _Journal(_FakeSpendController):
+    _claimed = False
+
+    def claim_fresh_journal(self) -> bool:
+        if self._claimed or self.authorize_calls:
+            return False
+        self._claimed = True
+        return True
+
     def settlement_totals(self) -> tuple[int, int]:
         return len(self.settle_calls), 29 * len(self.settle_calls)
 
@@ -65,6 +73,7 @@ def _message(
     *,
     temperature: object = 0.0,
     version: str = "2023-06-01",
+    retries: int = 0,
     **extra: object,
 ) -> int:
     conn = HTTPConnection("127.0.0.1", route.port, timeout=3)
@@ -81,7 +90,11 @@ def _message(
                     **extra,
                 }
             ),
-            headers={"x-api-key": route.token, "anthropic-version": version},
+            headers={
+                "x-api-key": route.token,
+                "anthropic-version": version,
+                "x-stainless-retry-count": str(retries),
+            },
         )
         response = conn.getresponse()
         response.read()
@@ -298,6 +311,8 @@ def test_failed_request_prevents_later_charges(
             assert _message(route) == 400
     assert len(journal.authorize_calls) == 1
     assert len(upstream.requests) == (0 if failure == "authorization" else 1)
+    with pytest.raises(LabCoreError, match="fresh"):
+        _gateway(upstream, journal).start(REQUEST, tmp_path / "another-run")
     if failure == "upstream":
         assert journal.failure_calls[0][1:] == ("gateway_upstream_error", True)
 
@@ -362,3 +377,17 @@ def test_impossible_policy_fails_before_first_solver_call(
         )
     assert not journal.authorize_calls
     assert not upstream.requests
+
+
+def test_lab_sdk_retry_after_slow_success_cannot_charge_twice(
+    tmp_path: Path, upstream: _FakeUpstream
+) -> None:
+    journal = _Journal()
+    run = _gateway(upstream, journal).start(REQUEST, tmp_path)
+    with pytest.raises(LabCoreError, match="unsettled"):
+        with run.phase("solve") as route:
+            assert _message(route) == 200
+            assert _message(route, retries=1) == 503
+            assert _message(route, retries=2) == 400
+    assert len(upstream.requests) == len(journal.authorize_calls) == 1
+    assert journal.settlement_totals() == (1, 29)

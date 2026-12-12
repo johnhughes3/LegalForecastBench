@@ -500,6 +500,14 @@ def test_gateway_controller_allocates_and_settles_each_recursive_request() -> No
     assert authority.failures[0]["ambiguous"] is True
 
 
+def test_gateway_controller_journal_claim_is_single_use() -> None:
+    controller = ProviderGatewaySpendController(
+        _FakeAuthority(), _config(), 25, lambda *_: None
+    )
+    assert controller.claim_fresh_journal() is True
+    assert controller.claim_fresh_journal() is False
+
+
 def test_gateway_controller_retains_unknown_charge() -> None:
     authority = _FakeAuthority()
     controller = ProviderGatewaySpendController(
@@ -528,6 +536,7 @@ def test_gateway_controller_retains_unknown_charge() -> None:
     )
     assert authority.responses == []
     assert authority.failures[0]["failure_type"] == "gateway_charge_missing"
+    assert controller.claim_fresh_journal() is False
     assert authority.failures[0]["ambiguous"] is True
 
 
