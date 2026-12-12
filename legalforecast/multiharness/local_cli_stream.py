@@ -158,5 +158,10 @@ def _drain_pipe(pipe: IO[bytes], drain: StreamDrain) -> None:
         # a read that raised leaves bytes unread, and the thread it kills is
         # indistinguishable from a clean one by liveness alone (GitHub #771).
         drain.mark_completed()
+    except (OSError, ValueError):
+        # A failed or closed pipe can leave a short capture even if the thread
+        # joins on time and its last bytes form a valid JSON record.
+        drain.mark_truncated()
+        raise
     finally:
         pipe.close()

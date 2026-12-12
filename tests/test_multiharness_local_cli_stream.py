@@ -134,7 +134,8 @@ def test_unfinished_drain_join_is_recorded_as_truncation(
     ) -> bool:
         # Simulate the last drain exiting between timeout and attribution.
         # Leaving either real thread alive would instead exercise a single miss.
-        assert join_pipe_drains(threads, timeout_seconds=timeout_seconds)
+        joined = join_pipe_drains(threads, timeout_seconds=timeout_seconds)
+        assert joined
         return False
 
     monkeypatch.setattr(
@@ -182,10 +183,8 @@ def test_drain_pipe_signals_completion_at_end_of_file() -> None:
 def test_read_error_leaves_the_stream_incomplete_though_the_tail_parses() -> None:
     """A drain that died mid-read is not a stream that was drained.
 
-    ``_drain_pipe`` has no ``except`` around the read, so an ``OSError``
-    propagates and kills the thread after ``finally: pipe.close()``. What it
-    leaves behind can still parse as a cost envelope while the stream is
-    short, which is why only the explicit end-of-file signal unlocks the tail.
+    An ``OSError`` propagates after the drain records truncation and closes
+    the pipe. Only the explicit end-of-file signal unlocks the tail.
     """
 
     drain = StreamDrain(max_capture_bytes=256, tail_bytes=256)
@@ -194,8 +193,10 @@ def test_read_error_leaves_the_stream_incomplete_though_the_tail_parses() -> Non
         _drain_pipe(cast("IO[bytes]", pipe), drain)
     assert pipe.closed is True
     assert drain.completed_tail() is None
-    captured, _ = drain.finish()
+    captured, truncated = drain.finish()
     assert _COST_ENVELOPE in captured
+    assert truncated is True
+    assert captured.endswith(b"\n[truncated]\n")
 
 
 def test_missed_stdout_drain_join_publishes_no_cost(
@@ -271,32 +272,34 @@ def test_missed_stderr_drain_join_keeps_the_stdout_cost(
     assert result.stdout_truncated is False
 
 
-def test_stdout_drain_read_error_suppresses_a_parsable_cost(
+@pytest.mark.parametrize(
+    ("stream", "expected_cost"), [(_STDOUT_STREAM, None), (_STDERR_STREAM, 1.25)]
+)
+def test_read_error_marks_only_the_affected_stream_truncated(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    stream: int,
+    expected_cost: float | None,
 ) -> None:
-    """A finished thread is not proof the stdout stream reached its end.
-
-    The drain here runs the real read loop against a pipe that fails the read
-    that would have returned end of file. Every byte it already fed is in the
-    capture, so the cost envelope parses -- and is still refused, because the
-    same dead-thread state can hide a short read (GitHub #771).
-    """
+    """A read can fail after a parseable cost but before verified EOF (#771)."""
 
     monkeypatch.setattr(
         "legalforecast.multiharness.local_cli_runtime.start_pipe_drain",
-        _replace_drain_for_stream(_STDOUT_STREAM, _drain_until_read_error),
+        _replace_drain_for_stream(stream, _drain_until_read_error),
     )
     result = execute_local_cli(
-        _cost_spec("stdout-read-error"),
+        _cost_spec("pipe-read-error"),
         tmp_path / "read-error",
         parent_env=_CANARY_ENV,
         max_capture_bytes=4 * 1024 * 1024,
     )
     assert result.status == "completed"
     assert _COST_ENVELOPE in result.stdout
-    assert result.cost_usd is None
-    assert result.to_public_record()["cost_usd"] is None
+    assert result.cost_usd == expected_cost
+    public = result.to_public_record()
+    assert public["cost_usd"] == expected_cost
+    assert public["stdout_truncated"] is (stream == _STDOUT_STREAM)
+    assert public["stderr_truncated"] is (stream == _STDERR_STREAM)
 
 
 class _RaiseAtEofPipe:
