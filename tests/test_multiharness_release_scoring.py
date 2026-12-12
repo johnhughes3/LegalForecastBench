@@ -442,6 +442,8 @@ def test_release_scoring_groups_preprojection_failure_with_known_track(
             public_summary={
                 "error_type": "TimeoutError",
                 "error_message": "fixture timeout before projection",
+                "provider_request_count": 3,
+                "requests_with_usage": 1,
                 "input_tokens": 4,
                 "output_tokens": 2,
                 "estimated_cost": 0.001,
@@ -458,6 +460,8 @@ def test_release_scoring_groups_preprojection_failure_with_known_track(
     assert model["micro_brier"] == model["equal_case_brier"] == 0.53125
     assert model["failures"][0]["failure_kind"] == "TimeoutError"
     assert model["failures"][0]["usage"] == {
+        "provider_request_count": 3,
+        "requests_with_usage": 1,
         "input_tokens": 4,
         "output_tokens": 2,
         "estimated_cost": 0.001,

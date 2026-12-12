@@ -50,6 +50,7 @@ class TerminalReleaseOptions:
     harness: str = "claude-code-terminal"
     hermes_checkout: Path | None = None
     hermes_config_dir: Path | None = None
+    claude_config_dir: Path | None = None
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> TerminalReleaseOptions:
@@ -64,6 +65,11 @@ class TerminalReleaseOptions:
         harness = str(getattr(args, "harness", "claude-code-terminal"))
         hermes_checkout_arg = getattr(args, "hermes_checkout", None)
         hermes_config_dir_arg = getattr(args, "hermes_config_dir", None)
+        claude_config = getattr(args, "claude_config_dir", None)
+        if claude_config is not None and (
+            harness != "openclaw" or profile != CONTRIBUTOR_SUBSCRIPTION
+        ):
+            raise ValueError("--claude-config-dir requires an OpenClaw subscription")
         if harness not in {
             "claude-code",
             "claude-code-terminal",
@@ -181,17 +187,27 @@ class TerminalReleaseOptions:
                 raise ValueError(
                     "use release-execute and score subscription runs separately"
                 )
-            provider, separator, model = model_key.partition(":")
-            if harness != "hermes-agent":
+            if harness == "hermes-agent":
+                provider, separator, model = model_key.partition(":")
+                if provider != "openai-codex" or not separator or not model:
+                    raise ValueError(
+                        "Hermes subscription requires openai-codex:<model>"
+                    )
+            elif harness == "openclaw":
+                from legalforecast.multiharness.openclaw_claude import MODEL_KEY
+
+                if model_key != MODEL_KEY:
+                    raise ValueError(f"OpenClaw subscription requires {MODEL_KEY}")
+                if claude_config is None or not Path(claude_config).is_absolute():
+                    raise ValueError(
+                        "OpenClaw requires an absolute --claude-config-dir"
+                    )
+            else:
                 raise ValueError(
-                    "contributor-subscription is supported here only by Hermes"
+                    "Choose Hermes or OpenClaw for a contributor subscription"
                 )
-            if provider != "openai-codex" or not separator or not model:
-                raise ValueError("Hermes subscription requires openai-codex:<model>")
             if case_id is None:
-                raise ValueError(
-                    "Hermes subscription release requires exactly one --case-id"
-                )
+                raise ValueError("Subscription release requires exactly one --case-id")
             if (
                 amount is not None
                 or approval is not None
@@ -235,6 +251,9 @@ class TerminalReleaseOptions:
             gateway_upstream_base_url=gateway_upstream_base_url,
             gateway_image_digest=gateway_image_digest,
             harness=harness,
+            claude_config_dir=Path(claude_config)
+            if claude_config is not None
+            else None,
             hermes_checkout=Path(hermes_checkout_arg)
             if hermes_checkout_arg is not None
             else None,
@@ -308,9 +327,18 @@ def _add_release_execution_arguments(
         choices=("claude-code-terminal", "claude-code", "hermes-agent", "openclaw"),
         default="claude-code-terminal",
         help=(
-            "Release runtime; Hermes uses its protected gateway or explicit "
-            "contributor subscription. "
+            "Hermes and OpenClaw support either protected API execution or one "
+            "contributor subscription case with release-execute. "
             "claude-code is an alias for claude-code-terminal."
+        ),
+    )
+    parser.add_argument(
+        "--claude-config-dir",
+        type=Path,
+        help=(
+            "Absolute path to a dedicated Claude Code solver login. Use only with "
+            "OpenClaw, contributor-subscription, anthropic:claude-opus-5-5 "
+            "and one --case-id. Score the saved run separately with release-score."
         ),
     )
     parser.add_argument(
@@ -367,9 +395,9 @@ def _add_release_execution_arguments(
         choices=(FIXTURE_NONE, PUBLISHED_API_KEY, CONTRIBUTOR_SUBSCRIPTION),
         default=FIXTURE_NONE,
         help=(
-            "Fixture uses no provider credential; API-key mode requires spend "
-            "authority; Hermes contributor-subscription uses an explicit local "
-            "native OAuth role."
+            "Fixture runs use no provider credential. API-key mode requires spend "
+            "authority. Contributor subscriptions require a dedicated Hermes or "
+            "Claude Code login for the selected harness."
         ),
     )
     parser.add_argument(
@@ -416,7 +444,7 @@ def _add_release_execution_arguments(
         "--case-id",
         help=(
             "Execute only this exact release case, retaining all its prediction "
-            "units. Omit for the full release."
+            "units. Required for contributor subscriptions."
         ),
     )
     parser.add_argument("--timeout-seconds", type=int, default=900)

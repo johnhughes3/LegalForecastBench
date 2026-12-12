@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from legalforecast.multiharness.adapters import AdapterPreparation
@@ -42,28 +42,23 @@ from legalforecast.multiharness.openclaw import (
     TOOL_NAME,
     OpenClawError,
     capabilities,
-    record_digest,
     validate_request,
 )
+from legalforecast.multiharness.openclaw_release import bind_release_artifacts
 from legalforecast.multiharness.openclaw_worker import CAPABILITY_ENV
 from legalforecast.multiharness.protected_terminal_paid import (
     PROTECTED_AUTHORITY_REGION_ENV,
 )
 from legalforecast.multiharness.release_harness import (
-    RELEASE_FORECAST_OUTPUT_ARTIFACT_ID,
-    RELEASE_HARNESS_TRANSCRIPT_ARTIFACT_ID,
     read_release_object,
     read_release_regular_file,
     release_bytes_sha256,
-    release_canonical_bytes,
     require_release_metadata_str,
-    write_release_create_only,
 )
 from legalforecast.multiharness.release_runtime import write_release_json_create_only
 from legalforecast.multiharness.spec import (
     AdapterCapabilities,
     AdapterManifest,
-    ArtifactRecord,
     RunRequest,
     RunResult,
 )
@@ -284,59 +279,8 @@ class OpenClawContainerAdapter:
                 or summary.get("served_model") != summary.get("requested_model")
             ):
                 raise OpenClawError("OpenClaw worker result/provenance mismatch")
-            forecast = read_release_regular_file(
-                workspace / "private-logs/openclaw-forecast.json"
-            )
-            transcript = release_canonical_bytes(
-                {
-                    "request_sha256": request.request_sha256,
-                    "packet_sha256": require_release_metadata_str(
-                        request.task.metadata, "packet_sha256"
-                    ),
-                    "prompt_sha256": prompt_digest,
-                    "response_sha256": release_bytes_sha256(forecast),
-                    "container": container.to_record(),
-                }
-            )
-            transcript_path = "private-logs/release-harness-transcript.json"
-            write_release_create_only(
-                workspace / transcript_path, transcript, mode=0o600
-            )
-            output_artifact = ArtifactRecord(
-                artifact_id=RELEASE_FORECAST_OUTPUT_ARTIFACT_ID,
-                path="private-logs/openclaw-forecast.json",
-                sha256=release_bytes_sha256(forecast),
-                media_type="application/json",
-                public=False,
-                size_bytes=len(forecast),
-            )
-            transcript_artifact = ArtifactRecord(
-                artifact_id=RELEASE_HARNESS_TRANSCRIPT_ARTIFACT_ID,
-                path=transcript_path,
-                sha256=release_bytes_sha256(transcript),
-                media_type="application/json",
-                public=False,
-                size_bytes=len(transcript),
-            )
-            public = dict(
-                summary,
-                harness_track="native",
-                allowed_tools=[TOOL_NAME, DOCUMENT_TOOL_NAME],
-                tool_policy="host-container-solver-prompt-and-release-document-pages",
-                transcript_sha256=transcript_artifact.sha256,
-                gateway_usage=dict(container.gateway_usage),
-            )
-            return replace(
-                result,
-                artifacts=(output_artifact, transcript_artifact),
-                public_summary=public,
-                result_sha256=record_digest(
-                    {
-                        "request": request.request_sha256,
-                        "summary": public,
-                        "forecast": output_artifact.sha256,
-                    }
-                ),
+            return bind_release_artifacts(
+                request, workspace, result, container=container
             )
         finally:
             for path, _payload in reversed(staged_files):

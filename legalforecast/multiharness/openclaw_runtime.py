@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+import legalforecast.multiharness.openclaw_claude as openclaw_claude
 from legalforecast._json_io import write_json_object
 from legalforecast.multiharness.host_environment import (
     build_host_subprocess_environment,
@@ -95,12 +96,23 @@ def build_config(
     *,
     gateway: GatewayRuntimeConfig | None = None,
     document_descriptor: int | None = None,
+    subscription: Mapping[str, object] | None = None,
 ) -> dict[str, Any]:
     """Select the built-in managed runtime and host-owned release tools."""
     provider = "openai" if gateway is None else "anthropic"
-    if gateway is None and document_descriptor is not None:
+    if subscription is not None:
+        if (
+            gateway is not None
+            or model != openclaw_claude.MODEL
+            or document_descriptor is None
+        ):
+            raise OpenClawError(
+                "OpenClaw subscription requires the pinned model and both tools"
+            )
+        provider = openclaw_claude.BACKEND
+    elif gateway is None and document_descriptor is not None:
         raise OpenClawError("release document access requires the protected gateway")
-    plugin_config: dict[str, int] = {"descriptor": descriptor}
+    plugin_config: dict[str, object] = {"descriptor": descriptor}
     if document_descriptor is not None:
         plugin_config["documentDescriptor"] = document_descriptor
     allowed_tools = [TOOL_NAME]
@@ -132,6 +144,19 @@ def build_config(
         },
         "env": {"shellEnv": {"enabled": False}},
     }
+    if subscription is not None:
+        # No OpenClaw provider plugin or credential store is needed. Only
+        # the registered Claude Code backend receives a login directory.
+        plugin_config["subscription"] = subscription
+        config["plugins"]["allow"] = ["lfb-container-tool"]
+        defaults = config["agents"]["defaults"]
+        defaults["models"][f"{provider}/{model}"]["agentRuntime"]["id"] = provider
+        # On this OpenClaw pin an empty allowBundled list permits every skill.
+        defaults.update(thinkingDefault="high", skipBootstrap=True, skills=[])
+        del config["tools"]["profile"]
+        del config["tools"]["alsoAllow"]
+        config["tools"]["allow"] = allowed_tools
+        config["agents"]["entries"] = {"main": {"tools": {"allow": allowed_tools}}}
     if gateway is not None:
         config["agents"]["defaults"]["thinkingDefault"] = gateway.reasoning_effort
         config["models"] = {
@@ -163,10 +188,20 @@ def run_openclaw(
     *,
     gateway: GatewayRuntimeConfig | None = None,
     documents_enabled: bool = False,
+    claude_config_dir: Path | None = None,
 ) -> RunResult:
     """Run one managed OpenClaw turn; model tools never receive provider keys."""
     validate_request(request)
-    expected_grant = ("OPENAI_API_KEY",) if gateway is None else ()
+    subscription_auth = claude_config_dir is not None
+    if subscription_auth and (
+        not documents_enabled
+        or gateway is not None
+        or request.model_key != openclaw_claude.MODEL_KEY
+        or request.sandbox_policy.allowed_provider_env_vars
+    ):
+        raise OpenClawError("Invalid OpenClaw subscription model, tools or credentials")
+    host_api = gateway is None and not subscription_auth
+    expected_grant = ("OPENAI_API_KEY",) if host_api else ()
     if request.sandbox_policy.allowed_provider_env_vars != expected_grant:
         raise OpenClawError(
             "OpenClaw provider grant must be exactly OPENAI_API_KEY"
@@ -176,9 +211,9 @@ def run_openclaw(
     if request.sandbox_policy.network_policy != PROVIDER_EGRESS_HOST_ONLY:
         raise OpenClawError(f"OpenClaw requires {PROVIDER_EGRESS_HOST_ONLY} policy")
     provider, separator, model = request.model_key.partition(":")
-    if documents_enabled and gateway is None:
+    if documents_enabled and host_api:
         raise OpenClawError("release document access requires the protected gateway")
-    expected_provider = "openai" if gateway is None else "anthropic"
+    expected_provider = "openai" if host_api else "anthropic"
     if provider != expected_provider or not separator or not model.strip():
         raise OpenClawError(f"OpenClaw model must use {expected_provider}:<model>")
     required = unit_ids(request)
@@ -191,11 +226,22 @@ def run_openclaw(
     private = workspace / "private-logs"
     build_host_subprocess_environment(private)
     private = private.resolve()
-    with tempfile.TemporaryDirectory(prefix="openclaw-", dir=private) as temporary:
+    # Claude Code includes its working directory in the model context. Keep
+    # contributor-chosen run names out of that path, even when Git is absent.
+    runtime_parent = None if subscription_auth else private
+    with tempfile.TemporaryDirectory(
+        prefix="openclaw-", dir=runtime_parent
+    ) as temporary:
         root = Path(temporary)
         environment = build_host_subprocess_environment(root, expected_grant)
         work = root / "work"
         work.mkdir(mode=0o700)
+        if subscription_auth:
+            # OpenClaw prints its absolute package path in the model prompt
+            # unless it finds a workspace-local documentation index first.
+            docs = work / "docs"
+            docs.mkdir(mode=0o700)
+            (docs / "docs.json").write_text("{}", encoding="utf-8")
         state = root / "state"
         state.mkdir(mode=0o700)
         environment.update(
@@ -212,6 +258,17 @@ def run_openclaw(
         # seconds each for child cleanup and outer-container result collection.
         child_timeout = max(1, request.sandbox_policy.timeout_seconds - 5)
         native_timeout = max(1, request.sandbox_policy.timeout_seconds - 10)
+        subscription = None
+        if claude_config_dir is not None:
+            command = openclaw_claude.resolve_login(
+                claude_config_dir, environment.get("PATH", "/usr/bin")
+            )
+            subscription = {
+                "command": command,
+                "configDir": str(claude_config_dir),
+                "model": model,
+                "timeoutMs": native_timeout * 1000,
+            }
         host, child = socket.socketpair()
         host.settimeout(child_timeout)
         document_host: socket.socket | None = None
@@ -226,6 +283,7 @@ def run_openclaw(
         worker = threading.Thread(
             target=bridge_read,
             args=(host, transport, request.request_id, delivery, failures),
+            kwargs={"release_worker": subscription_auth},
             daemon=True,
         )
         document_worker: threading.Thread | None = None
@@ -247,14 +305,16 @@ def run_openclaw(
                 model,
                 child.fileno(),
                 gateway=gateway,
+                subscription=subscription,
                 document_descriptor=(
                     document_child.fileno() if document_child is not None else None
                 ),
             )
-            write_json_object(
-                config_path,
-                config,
-            )
+            if subscription_auth:
+                agent_dir = state / "agent"
+                agent_dir.mkdir(mode=0o700)
+                config["agents"]["entries"]["main"]["agentDir"] = str(agent_dir)
+            write_json_object(config_path, config)
             config_path.chmod(0o600)
             prompt_path = root / "prompt.txt"
             prompt_path.write_text(
@@ -290,6 +350,12 @@ def run_openclaw(
                 os.chmod(stderr.name, 0o600)
                 completed = subprocess.run(
                     [
+                        node,
+                        str(entry.with_name("dist") / "entry.js"),
+                        "lfb-subscription",
+                    ]
+                    if subscription_auth
+                    else [
                         node,
                         str(entry),
                         "agent",
@@ -338,7 +404,13 @@ def run_openclaw(
                 or (document_worker is not None and document_worker.is_alive())
             ):
                 raise OpenClawError("OpenClaw managed run or host tool channel failed")
-            payload = (private / "openclaw-stdout.json").read_bytes()
+            result_path = (
+                root / "subscription-result.json"
+                if subscription_auth
+                else private / "openclaw-stdout.json"
+            )
+            with result_path.open("rb") as stream:
+                payload = stream.read(1_048_577)
             if len(payload) > 1_048_576:
                 raise OpenClawError("OpenClaw result exceeds size limit")
             envelope: object = json.loads(payload)
@@ -353,6 +425,7 @@ def run_openclaw(
                 document_reads=document_delivery.tool_calls,
                 documents_complete=document_delivery.complete,
                 gateway_auth=gateway is not None,
+                subscription_auth=subscription_auth,
             )
         except subprocess.TimeoutExpired:
             raise OpenClawError("OpenClaw managed run timed out") from None

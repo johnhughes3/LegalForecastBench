@@ -6,6 +6,7 @@ import shutil
 import socket
 import subprocess
 import threading
+from collections.abc import Mapping
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +25,7 @@ from legalforecast.multiharness.openclaw import (
     offline_fixture,
 )
 from legalforecast.multiharness.openclaw_runtime import (
+    GatewayRuntimeConfig,
     build_config,
     run_openclaw,
     runtime_root,
@@ -613,14 +615,17 @@ def test_real_openclaw_turn_with_local_provider_double(
         model: str,
         descriptor: int,
         *,
-        gateway: object = None,
+        gateway: GatewayRuntimeConfig | None = None,
         document_descriptor: int | None = None,
+        subscription: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
+        assert subscription is None
         config = original_config(
             model,
             descriptor,
             gateway=gateway,
             document_descriptor=document_descriptor,
+            subscription=subscription,
         )
         config["models"] = {
             "providers": {

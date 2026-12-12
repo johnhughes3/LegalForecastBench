@@ -53,6 +53,8 @@ def bridge_read(
     request_id: str,
     delivery: PromptDelivery,
     failures: list[BaseException],
+    *,
+    release_worker: bool = False,
 ) -> None:
     """Read the fixed staged path once, then deliver every page in order.
 
@@ -71,10 +73,14 @@ def bridge_read(
                 if message != {"page": expected, "receipt": receipt}:
                     raise OpenClawError("OpenClaw prompt page or receipt mismatch")
                 if pages is None:
+                    # The networkless release worker reads only its staged UTF-8
+                    # prompt. The original embedded worker uses the Harvey read API.
                     request = ToolRequest(
                         request_id=f"{request_id}:openclaw:read",
-                        operation="read",
-                        arguments={"file_path": SOLVER_INPUT_ENTRY_PATH},
+                        operation="read_text" if release_worker else "read",
+                        arguments={"encoding": "utf-8"}
+                        if release_worker
+                        else {"file_path": SOLVER_INPUT_ENTRY_PATH},
                         input_paths=(SOLVER_INPUT_ENTRY_PATH,),
                     )
                     response = transport.execute(request)
@@ -85,7 +91,9 @@ def bridge_read(
                         raise OpenClawError(
                             "OpenClaw host tool response failed or mismatched"
                         )
-                    content = response.output.get("content")
+                    content = response.output.get(
+                        "text" if release_worker else "content"
+                    )
                     if not isinstance(content, str):
                         raise OpenClawError("OpenClaw host read content is missing")
                     pages = prompt_pages(content)
