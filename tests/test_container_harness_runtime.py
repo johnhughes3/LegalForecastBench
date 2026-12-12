@@ -254,6 +254,8 @@ def test_model_gateway_argv_uses_internal_network_and_name_only_env(
     assert argv[-2:] == ("--config", MODEL_GATEWAY_CONFIG_TARGET)
     assert "run-capability" not in argv
     assert "fixture-upstream-dummy-key" not in argv
+    assert "run-capability" not in repr(request)
+    assert "fixture-upstream-dummy-key" not in repr(request)
 
     relay_argv = build_proxy_run_argv(
         _BACKEND,

@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
@@ -46,7 +46,7 @@ GATEWAY_BASE_URL = "http://lfb-model-gateway:8080"
 class GatewayRuntimeConfig:
     """Non-provider capability and frozen model limits for the contained worker."""
 
-    capability: str
+    capability: str = field(repr=False)
     context_limit: int
     max_output_tokens: int
     reasoning_effort: str = "high"
