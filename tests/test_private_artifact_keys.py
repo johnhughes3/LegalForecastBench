@@ -104,10 +104,11 @@ def test_aws_errors_disclose_no_returned_key_or_diagnostic(
     assert capsys.readouterr() == ("", "")
 
 
-def test_key_issuer_has_no_storage_writes_or_provider_secrets() -> None:
+def test_key_issuer_has_no_storage_writes_or_provider_secrets(
+    pytestconfig: pytest.Config,
+) -> None:
     workflow = (
-        Path(__file__).resolve().parents[1]
-        / ".github/workflows/private-transfer-key.yaml"
+        pytestconfig.rootpath / ".github/workflows/private-transfer-key.yaml"
     ).read_text()
     assert "github.ref == 'refs/heads/main'" in workflow
     assert "workflow_call:" in workflow and "workflow_dispatch:" in workflow
