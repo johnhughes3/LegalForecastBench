@@ -46,6 +46,9 @@ class GatewayUsage:
     _rejected_count: int = 0
     _observed_input_tokens: int = 0
     _observed_output_tokens: int = 0
+    _cache_reads: int = 0
+    _cache_writes: int = 0
+    _cache_complete: bool = True
     _observed_input_known: bool = True
     _observed_output_known: bool = True
     _observed_input_seen: bool = False
@@ -113,6 +116,17 @@ class GatewayUsage:
             self._reserved_output_tokens -= reservation.output_tokens
             self._input_tokens += input_tokens
             self._output_tokens += output_tokens
+            # Cache reads and writes are already included in input. Preserve
+            # their breakdown only when every response supplied both counts.
+            if (
+                observed is None
+                or observed.cache_read_tokens is None
+                or observed.cache_write_tokens is None
+            ):
+                self._cache_complete = False
+            else:
+                self._cache_reads += observed.cache_read_tokens
+                self._cache_writes += observed.cache_write_tokens
             if observed is None:
                 self._observed_input_seen = True
                 self._observed_output_seen = True
@@ -194,6 +208,7 @@ class GatewayUsage:
                     pass
 
     def _snapshot_locked(self) -> GatewayUsageSnapshot:
+        cache_known = self._observed_input_seen and self._cache_complete
         return GatewayUsageSnapshot(
             request_count=self._request_count,
             input_tokens=self._input_tokens,
@@ -211,6 +226,8 @@ class GatewayUsage:
                 if self._observed_output_seen and self._observed_output_known
                 else None
             ),
+            observed_cache_read_tokens=self._cache_reads if cache_known else None,
+            observed_cache_write_tokens=self._cache_writes if cache_known else None,
         )
 
 

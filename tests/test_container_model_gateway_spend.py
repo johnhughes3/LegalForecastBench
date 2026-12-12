@@ -41,7 +41,7 @@ class _FakeUpstream:
                 length = len(body) + (10 if owner.incomplete else 0)
                 self.send_header("content-length", str(length))
                 self.end_headers()
-                self.wfile.write(body)
+                owner.write_body(self, body)
 
             def log_message(self, format: str, *args: object) -> None:
                 del format, args
@@ -49,6 +49,9 @@ class _FakeUpstream:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
+
+    def write_body(self, handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        handler.wfile.write(body)
 
     def reply(self) -> tuple[str, bytes]:
         return self.content_type, self._body

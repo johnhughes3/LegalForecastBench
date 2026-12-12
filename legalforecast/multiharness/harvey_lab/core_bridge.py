@@ -6,6 +6,7 @@ import re
 import shutil
 from contextlib import nullcontext
 from pathlib import Path
+from time import monotonic_ns
 from typing import TYPE_CHECKING, cast
 
 from legalforecast._canonical import sha256_file
@@ -41,6 +42,7 @@ def run_lab_core(
     The caller owns spending approval. This function never retries or supplies
     credentials implicitly, and the upstream runtime owns its agent loop.
     """
+    start_ns = monotonic_ns()
     if output_dir.exists() or output_dir.is_symlink():
         raise LabCoreError("LAB output directory must be fresh")
     source = runtime.source_root.resolve(strict=True)
@@ -160,6 +162,7 @@ def run_lab_core(
         if meter.evidence["evaluate"]["requests"] < len(criteria_ids):
             raise LabCoreError("LAB made fewer judge requests than graded criteria")
         normalized["gateway"] = meter.evidence
+        normalized["wall_elapsed_ms"] = (monotonic_ns() - start_ns) // 1_000_000
         policy = meter.gateway.policy
         secrets += (policy.upstream_api_key, policy.capability_token)
     validate_no_secret_values(

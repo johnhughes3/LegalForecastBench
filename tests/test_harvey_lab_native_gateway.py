@@ -13,7 +13,9 @@ from legalforecast.multiharness.harvey_lab.gateway import LabCoreGateway
 
 from test_container_model_gateway_spend import _FakeUpstream, _policy
 from test_harvey_lab_core import _real_runtime
-from test_harvey_lab_gateway import MODEL, REQUEST, _Journal
+from test_harvey_lab_gateway import MODEL, REQUEST
+from test_harvey_lab_settlement import lab_controller
+from test_provider_spend_dynamodb import InMemoryDynamoRunner
 
 # The sandbox writes a genuine DOCX and the native evaluator reads it.
 _WRITE_MEMO = """node -e 'const {Document,Paragraph,Packer}=require("docx");
@@ -95,7 +97,7 @@ def test_real_metered_lab_with_offline_provider(tmp_path: Path) -> None:
         sandbox_image=os.environ["LAB_CORE_SANDBOX_IMAGE"],
         timeout_seconds=180,
     )
-    journal = _Journal()
+    journal = lab_controller(InMemoryDynamoRunner())
     upstream = _LabMessages(b"")
     try:
         policy = _policy(
@@ -115,14 +117,24 @@ def test_real_metered_lab_with_offline_provider(tmp_path: Path) -> None:
     assert "Private fixture" not in public
     result = json.loads(public)
     assert (result["n_passed"], result["n_criteria"], result["score"]) == (22, 23, 0)
-    assert len(upstream.requests) == len(journal.authorize_calls) == 25
-    assert len(journal.transport_started_calls) == len(journal.settle_calls) == 25
-    assert not journal.failure_calls
+    journal_state = journal.authority.snapshot()
+    assert len(upstream.requests) == journal_state.attempt_count == 25
+    assert journal_state.settled_attempt_count == 25
+    assert (
+        journal_state.ambiguous_attempt_count
+        == journal_state.reserved_attempt_count
+        == 0
+    )
+    # Fixture rates per million: 11*5 + 2*0.5 + 1*6.25 + 7*25.
+    # Each call rounds up to 238 microdollars at settlement.
+    assert journal_state.committed_microusd == 25 * 238
     assert b"tool_result" in upstream.requests[1]
     for key, count in (("solve", 2), ("evaluate", 23), ("total", 25)):
         assert result["gateway"][key] == {
             "requests": count,
             "input_tokens": count * 14,
             "output_tokens": count * 7,
-            "settled_microusd": count * 29,
+            "cache_read_tokens": count * 2,
+            "cache_write_tokens": count,
+            "settled_microusd": count * 238,
         }

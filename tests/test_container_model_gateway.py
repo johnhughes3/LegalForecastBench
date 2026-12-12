@@ -552,6 +552,8 @@ def test_stream_usage_is_observed_without_changing_sse_body() -> None:
         assert usage.output_tokens == 2
         assert usage.observed_input_tokens == 3
         assert usage.observed_output_tokens == 2
+        assert usage.observed_cache_read_tokens is None
+        assert usage.observed_cache_write_tokens is None
 
 
 @pytest.mark.parametrize("stream", [False, True])
@@ -587,6 +589,8 @@ def test_cache_usage_shares_paid_normalization_and_counts_each_response_once(
         assert response == body
         assert observed.input_tokens == 21
         assert observed.observed_input_tokens == 21
+        assert observed.observed_cache_read_tokens == 11
+        assert observed.observed_cache_write_tokens == 7
         assert observed.output_tokens == 2
 
 

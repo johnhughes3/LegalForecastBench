@@ -24,12 +24,13 @@ processes sharing the container network.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
-from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 from typing import Any, Final, Protocol, cast
 from urllib.parse import SplitResult, urlsplit
 
@@ -53,6 +54,7 @@ MAX_HTTP_HEADER_BYTES: Final[int] = 16 * 1024
 DEFAULT_REQUEST_BYTES: Final[int] = 4 * 1024 * 1024
 DEFAULT_RESPONSE_BYTES: Final[int] = 16 * 1024 * 1024
 DEFAULT_UPSTREAM_TIMEOUT_SECONDS: Final[float] = 120.0
+LAB_KEEPALIVE_SECONDS: Final[float] = 30.0
 _WEB_TOOL_PREFIXES: Final[tuple[str, ...]] = (
     "web_search",
     "web_fetch",
@@ -283,6 +285,7 @@ class AnthropicModelGateway:
         api_key: str | None = None,
         headers: Mapping[str, str] | None = None,
         route: str = "/v1/messages",
+        keepalive: Callable[[], None] | None = None,
     ) -> GatewayResponse:
         """Handle one authenticated ``POST /v1/messages`` body.
 
@@ -299,7 +302,9 @@ class AnthropicModelGateway:
             if self._lab_stopped:
                 return error_response(HTTPStatus.BAD_REQUEST, "LAB gateway stopped")
             self._lab_stopped = True
-            result = self._handle(body, authorization, api_key, headers, route)
+            result = self._handle(
+                body, authorization, api_key, headers, route, keepalive
+            )
             self._lab_stopped = result.status_code >= HTTPStatus.TOO_MANY_REQUESTS
             return result
 
@@ -315,6 +320,7 @@ class AnthropicModelGateway:
         api_key: str | None,
         headers: Mapping[str, str] | None,
         route: str,
+        keepalive: Callable[[], None] | None = None,
     ) -> GatewayResponse:
         try:
             if not message_route_allowed(route):
@@ -401,6 +407,7 @@ class AnthropicModelGateway:
                 body,
                 headers or {},
                 route,
+                keepalive if payload.get("stream") is True else None,
             )
             if len(response_body) > self.policy.max_response_bytes:
                 raise GatewayUpstreamError("upstream response exceeds response limit")
@@ -523,6 +530,7 @@ class AnthropicModelGateway:
         body: bytes,
         headers: Mapping[str, str],
         route: str,
+        keepalive: Callable[[], None] | None,
     ) -> tuple[bytes, int, str | None]:
         connection: HTTPConnection | HTTPSConnection
         connection_host = self._upstream_host
@@ -567,18 +575,41 @@ class AnthropicModelGateway:
         try:
             connection.request("POST", route, body=body, headers=forwarded)
             response = connection.getresponse()
-            response_body = response.read(self.policy.max_response_bytes + 1)
+            content_type = _safe_content_type(response.getheader("content-type"))
+            limit = self.policy.max_response_bytes + 1
+            if (
+                keepalive is not None
+                and response.status == HTTPStatus.OK
+                and (content_type or "").lower().split(";", 1)[0].strip()
+                == "text/event-stream"
+            ):
+                response_body = _read_lab_stream(response, limit, keepalive)
+            else:
+                response_body = response.read(limit)
             # Bounded HTTPResponse.read can return a short, valid JSON prefix
             # without raising IncompleteRead for a Content-Length response.
             if response.length and len(response_body) <= self.policy.max_response_bytes:
                 raise GatewayUpstreamError("incomplete upstream response")
-            return (
-                response_body,
-                response.status,
-                _safe_content_type(response.getheader("content-type")),
-            )
+            return response_body, response.status, content_type
         finally:
             connection.close()
+
+
+def _read_lab_stream(
+    response: HTTPResponse, limit: int, keepalive: Callable[[], None]
+) -> bytes:
+    """Signal progress to the SDK while withholding the answer until settlement."""
+    body = bytearray()
+    next_ping = monotonic() + LAB_KEEPALIVE_SECONDS
+    while len(body) < limit:
+        chunk = response.read1(min(65_536, limit - len(body)))
+        if not chunk:
+            break
+        body.extend(chunk)
+        if monotonic() >= next_ping:
+            keepalive()
+            next_ping = monotonic() + LAB_KEEPALIVE_SECONDS
+    return bytes(body)
 
 
 def _safe_content_type(value: str | None) -> str | None:
@@ -810,7 +841,12 @@ def _usage_from_body(
     # cache buckets do not establish cache-adjusted paid settlement.
     usage = anthropic_gateway_usage(body, content_type, require_complete_stream=strict)
     if usage is not None:
-        return ObservedUsage(usage.input_tokens, usage.output_tokens)
+        return ObservedUsage(
+            usage.input_tokens,
+            usage.output_tokens,
+            usage.cache_read_tokens,
+            usage.cache_write_tokens,
+        )
     if strict:
         return None
     if content_type and content_type.lower().startswith("text/event-stream"):
