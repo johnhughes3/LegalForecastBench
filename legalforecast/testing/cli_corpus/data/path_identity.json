@@ -90,6 +90,7 @@
     "legalforecast/multiharness/container_harness/cli_fence.py",
     "legalforecast/multiharness/container_harness/model_gateway.py",
     "legalforecast/multiharness/contributor_boundary.py",
+    "legalforecast/multiharness/harvey_lab/core_process.py",
     "legalforecast/multiharness/hermes_agent.py",
     "legalforecast/multiharness/hermes_paid.py",
     "legalforecast/multiharness/local_cli_runtime.py",

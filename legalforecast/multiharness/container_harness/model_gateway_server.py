@@ -5,6 +5,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socket import socket
 from typing import cast
 
 from .model_gateway_protocol import (
@@ -29,9 +30,17 @@ class ModelGatewayHTTPServer(ThreadingHTTPServer):
         self,
         server_address: tuple[str, int],
         gateway: AnthropicModelGateway,
+        *,
+        listener: socket | None = None,
     ) -> None:
         self.gateway = gateway
-        super().__init__(server_address, _GatewayRequestHandler)
+        super().__init__(
+            server_address, _GatewayRequestHandler, bind_and_activate=listener is None
+        )
+        if listener is not None:
+            # The supplied socket already listens in a separate network namespace.
+            self.socket.close()
+            self.socket = listener
 
 
 class _GatewayRequestHandler(BaseHTTPRequestHandler):

@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from legalforecast._canonical import sha256_file
+from legalforecast.multiharness.harvey_lab.core_process import run_lab_process
 from legalforecast.multiharness.harvey_lab.core_request import (
     LabCoreError as LabCoreError,
 )
@@ -21,11 +21,6 @@ from legalforecast.multiharness.host_environment import (
     require_local_pinned_container_image,
     require_rootless_container_daemon,
 )
-from legalforecast.multiharness.process_containment import (
-    ProcessContainmentHandle,
-    cleanup_process_containment,
-)
-from legalforecast.multiharness.spec import POSIX_PROCESS_GROUP_CONTAINMENT
 
 if TYPE_CHECKING:
     from legalforecast.multiharness.harvey_lab.core_request import LabRoute
@@ -186,13 +181,12 @@ class LabCoreRuntime:
     ) -> None:
         """Execute one upstream command with shared process-group cleanup."""
         environment = self.environment(private_root, provider_env)
-        if module == RUN_MODULE and arguments != ("--help",):
+        if (module == RUN_MODULE and arguments != ("--help",)) or route is not None:
             environment.update(self.sandbox_environment(private_root))
         if route is not None:
             if provider_env:
                 raise LabCoreError("a LAB gateway route excludes direct credentials")
             environment["ANTHROPIC_API_KEY"] = route.token
-            environment["ANTHROPIC_BASE_URL"] = f"http://127.0.0.1:{route.port}"
         environment["LAB_ROOT"] = str(lab_root.resolve(strict=True))
         argv = [
             str(self.python.absolute()),
@@ -204,38 +198,14 @@ class LabCoreRuntime:
             module,
             *arguments,
         ]
-        with (
-            (private_root / f"{phase}.stdout").open("wb") as stdout,
-            (private_root / f"{phase}.stderr").open("wb") as stderr,
-        ):
-            process = subprocess.Popen(
-                argv,
-                cwd=private_root,
-                env=environment,
-                stdin=subprocess.DEVNULL,
-                stdout=stdout,
-                stderr=stderr,
-                start_new_session=True,
-            )
-            handle = ProcessContainmentHandle(
-                requested=POSIX_PROCESS_GROUP_CONTAINMENT, process_group_id=process.pid
-            )
-            try:
-                returncode = process.wait(timeout=timeout)
-            except subprocess.TimeoutExpired as exc:
-                # Let native LAB's finally/atexit handlers stop its container.
-                process.send_signal(signal.SIGINT)
-                try:
-                    process.wait(timeout=65)
-                except subprocess.TimeoutExpired:
-                    pass  # Shared process-group cleanup remains the backstop.
-                raise LabCoreError(
-                    f"LAB {phase} exceeded its timeout; inspect private logs"
-                ) from exc
-            finally:
-                cleanup_process_containment(handle, process, grace_seconds=3)
-        if returncode:
-            raise LabCoreError(f"LAB {phase} exited {returncode}; inspect private logs")
+        run_lab_process(
+            argv,
+            environment=environment,
+            private_root=private_root,
+            phase=phase,
+            timeout=timeout,
+            route=route,
+        )
 
     @staticmethod
     def _git(source: Path, environment: dict[str, str], *args: str) -> str:
