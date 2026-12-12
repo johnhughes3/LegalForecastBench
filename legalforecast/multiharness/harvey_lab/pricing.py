@@ -5,6 +5,9 @@ from __future__ import annotations
 import secrets
 from typing import Final
 
+from legalforecast.multiharness.container_harness.model_gateway_paid import (
+    worst_case_request_microusd,
+)
 from legalforecast.multiharness.container_harness.model_gateway_plan import (
     MODEL_GATEWAY_PROTECTED_UPSTREAM_BASE_URL,
 )
@@ -21,7 +24,7 @@ from legalforecast.multiharness.protected_terminal_paid import (
     anthropic_registry_charge_extractor,
     build_protected_gateway_spend_controller,
 )
-from legalforecast.multiharness.token_pricing import TokenRates, registry_cost_microusd
+from legalforecast.multiharness.token_pricing import ANTHROPIC_US_MULTIPLIER, TokenRates
 
 # The gateway preserves workspace routing and admits only five-minute cache writes.
 # LAB 1.1.0 requests at most 64k output, even on models that support more.
@@ -32,7 +35,7 @@ _SONNET: Final = TokenRates(
     max_output_tokens=64_000,
     pricing_source="https://platform.claude.com/docs/en/about-claude/pricing",
     pricing_as_of="2026-12-12",
-    us_inference_multiplier=1.1,
+    us_inference_multiplier=ANTHROPIC_US_MULTIPLIER,
     input_token_price=3.0,
     output_token_price=15.0,
     cache_read_token_price=0.30,
@@ -48,15 +51,7 @@ def build_protected_lab_gateway(
         raise LabCoreError("native LAB requires an Anthropic Sonnet 4.6 spend account")
     if type(max_requests) is not int or max_requests < 1:
         raise LabCoreError("max_requests must be a positive integer")
-    # Even a request without inference_geo can be routed US-only by the
-    # workspace. Five-minute cache writes are the most expensive input here.
-    hold = registry_cost_microusd(
-        _SONNET,
-        input_tokens=_SONNET.context_limit,
-        cache_write_tokens=_SONNET.context_limit,
-        output_tokens=_SONNET.max_output_tokens,
-        inference_geo="us",
-    )
+    hold = worst_case_request_microusd(_SONNET)
     if hold > config.ceiling_microusd:
         raise ProtectedTerminalPaidError("the LAB ceiling cannot fit a single request")
     upstream = GitHubEnvironmentGatewayCredentialSource().upstream_environment()

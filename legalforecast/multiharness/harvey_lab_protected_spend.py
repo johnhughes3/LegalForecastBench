@@ -71,11 +71,15 @@ class ProtectedHarveyLabJudgeBoundary(HarveyLabJudgeRequestBoundary):
     ) -> None:
         lease = self._matching_lease(request, reservation)
         usage = response.usage
-        actual_microusd = usage_cost_microusd(usage, self._config.registry_entry)
-        if usage.input_tokens is None or usage.output_tokens is None:
-            raise ProtectedHarveyLabSpendError(
-                "protected judge response omitted token usage"
-            )
+        try:
+            if usage.input_tokens is None or usage.output_tokens is None:
+                raise ProtectedHarveyLabSpendError(
+                    "protected judge response omitted token usage"
+                )
+            actual_microusd = usage_cost_microusd(usage, self._config.registry_entry)
+        except ProtectedHarveyLabSpendError:
+            self._record_failure(request, lease, "harvey_lab_judge_charge_missing")
+            raise
         self._authority.record_response(
             lease,
             input_tokens=usage.input_tokens,
@@ -101,12 +105,16 @@ class ProtectedHarveyLabJudgeBoundary(HarveyLabJudgeRequestBoundary):
         request: HarveyLabJudgeRequest,
         reservation: object,
     ) -> None:
-        lease = self._matching_lease(request, reservation)
-        self._authority.record_failure(
-            lease,
-            failure_type="harvey_lab_judge_transport_failed",
-            ambiguous=True,
+        self._record_failure(
+            request,
+            self._matching_lease(request, reservation),
+            "harvey_lab_judge_transport_failed",
         )
+
+    def _record_failure(
+        self, request: HarveyLabJudgeRequest, lease: AttemptLease, failure_type: str
+    ) -> None:
+        self._authority.record_failure(lease, failure_type=failure_type, ambiguous=True)
         self._leases.pop((request.ordinal, request.attempt_index))
 
     def _lease_for(self, request: HarveyLabJudgeRequest) -> AttemptLease:
@@ -140,11 +148,17 @@ def usage_cost_microusd(
         return math.ceil(Decimal(usage.reported_cost_usd) * Decimal(1_000_000))
     if usage.input_tokens is None or usage.output_tokens is None:
         raise ProtectedHarveyLabSpendError("protected judge usage cannot be priced")
-    return registry_cost_microusd(
-        entry,
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-    )
+    try:
+        return registry_cost_microusd(
+            entry,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+        )
+    except ValueError as exc:
+        # Legacy observations cannot establish a workspace routing premium.
+        raise ProtectedHarveyLabSpendError(
+            "protected judge usage cannot be priced"
+        ) from exc
 
 
 __all__ = [

@@ -33,6 +33,11 @@ from legalforecast.multiharness.protected_terminal_paid import (
     build_protected_gateway_spend_controller,
     protected_authority_environment,
 )
+from legalforecast.multiharness.token_pricing import (
+    TokenPriceSource,
+    registry_cost_microusd,
+    us_inference_multiplier,
+)
 
 PAID_GATEWAY_CONFIG_SCHEMA: Final[int] = 1
 CODEX_HARNESS_ID: Final[str] = "codex"
@@ -219,7 +224,7 @@ def build_paid_gateway_controller(
     )
 
 
-def worst_case_request_microusd(entry: ModelRegistryEntry) -> int:
+def worst_case_request_microusd(entry: TokenPriceSource) -> int:
     """Return the conservative cost hold for one frozen provider request.
 
     The hold covers the registry's maximum context and output sizes using the
@@ -245,19 +250,22 @@ def worst_case_request_microusd(entry: ModelRegistryEntry) -> int:
         raise ProtectedTerminalPaidError(
             "paid gateway registry pricing must be finite and positive"
         )
-    input_price = max(entry.input_token_price, cache_read, cache_write)
-    output_price = entry.output_token_price
-    surcharge = entry.long_context_surcharge
+    # Price the three extreme input mixes with the same cache, context,
+    # geography and rounding rules as settlement. The workspace can select
+    # US routing even when the request does not specify a geography.
     max_input = entry.context_limit
-    if surcharge is not None and max_input > surcharge.threshold_input_tokens:
-        input_price *= surcharge.input_price_multiplier
-        output_price *= surcharge.output_price_multiplier
-    worst_case = max_input * input_price + entry.max_output_tokens * output_price
-    if not math.isfinite(worst_case) or worst_case <= 0:
-        raise ProtectedTerminalPaidError(
-            "paid gateway worst-case request cost is invalid"
+    geo = "us" if us_inference_multiplier(entry) is not None else None
+    return max(
+        registry_cost_microusd(
+            entry,
+            input_tokens=max_input,
+            output_tokens=entry.max_output_tokens,
+            cache_read_tokens=reads,
+            cache_write_tokens=writes,
+            inference_geo=geo,
         )
-    return math.ceil(worst_case)
+        for reads, writes in ((0, 0), (max_input, 0), (0, max_input))
+    )
 
 
 def _read_object(path: Path, description: str) -> Mapping[str, Any]:

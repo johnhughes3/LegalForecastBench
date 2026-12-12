@@ -293,7 +293,7 @@ def test_sqlite_admission_and_settlement_of_native_gateway_usage(
     """Real accounting components; SQLite lacks the protected transport marker."""
     config = replace(_config(), ceiling_microusd=300)
     authority = _sqlite_authority(tmp_path, config)
-    usage = {"input_tokens": 10, "output_tokens": 2}
+    usage = {"input_tokens": 10, "output_tokens": 2, "inference_geo": "global"}
     if complete_usage:
         usage.update(cache_creation_input_tokens=4, cache_read_input_tokens=6)
     upstream = _FakeUpstream(json.dumps({"usage": usage}).encode())

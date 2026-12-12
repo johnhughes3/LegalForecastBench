@@ -434,7 +434,8 @@ def anthropic_registry_charge_extractor(
     The response must report input, output, cache-read, and cache-write token
     dimensions. Omitted or malformed dimensions return ``None`` so the caller
     retains the spend attempt as ambiguous. Pricing includes cache rates and
-    long-context surcharges. Explicit zero usage has a zero charge.
+    long-context surcharges. Models supporting workspace routing must also
+    report the inference geography. Explicit zero usage has a zero charge.
     """
 
     if entry.provider.strip().lower() != "anthropic":
