@@ -1,6 +1,7 @@
 """Workflow fences for protected benchmark recovery and native reruns."""
 
 import os
+import shlex
 import subprocess
 import textwrap
 from itertools import pairwise
@@ -143,13 +144,13 @@ def test_authority_planning_never_reports_success_without_output(
         "      - name: Build read-only provider authority plan", 1
     )[1].split("      - name: Persist protected recovery plan", 1)[0]
     script = textwrap.dedent(section.split("        run: |\n", 1)[1])
-    output_path = tmp_path / "plan.json"
-    script = script.replace("/tmp/lfb-protected-recovery-plan.json", str(output_path))
+    output_path = shlex.quote(str(tmp_path / "plan.json"))
+    script = script.replace("/tmp/lfb-protected-recovery-plan.json", output_path)
     fake_gh = tmp_path / "gh"
     fake_gh.write_text("#!/bin/sh\nprintf '%s\\n' 'gh version test'\n")
     fake_gh.chmod(0o755)
     fake_uv = tmp_path / "uv"
-    write = f"printf '%s' '{{}}' > '{output_path}'\n" if writes_plan else ""
+    write = f"printf '%s' '{{}}' > {output_path}\n" if writes_plan else ""
     fake_uv.write_text(f"#!/bin/sh\n{write}exit {status}\n")
     fake_uv.chmod(0o755)
     step_output = tmp_path / "outputs"

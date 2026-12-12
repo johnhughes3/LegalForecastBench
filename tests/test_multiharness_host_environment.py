@@ -34,9 +34,11 @@ def test_container_backend_environment_omits_provider_and_home_values(
     runtime_directory = tmp_path / "runtime"
     runtime_directory.mkdir(mode=0o700)
     socket_path = runtime_directory / "docker.sock"
-    backend_socket = socket.socket(socket.AF_UNIX)
-    backend_socket.bind(str(socket_path))
-    try:
+    with socket.socket(socket.AF_UNIX) as backend_socket:
+        # Only the name passed to bind must fit in sockaddr_un.sun_path.
+        with monkeypatch.context() as local:
+            local.chdir(runtime_directory)
+            backend_socket.bind(socket_path.name)
         monkeypatch.setenv("PATH", "/usr/bin")
         monkeypatch.setenv("LC_CTYPE", "C.UTF-8")
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime_directory))
@@ -45,8 +47,6 @@ def test_container_backend_environment_omits_provider_and_home_values(
         monkeypatch.setenv("HOME", "/private/operator-home")
 
         environment = host_environment_module.build_container_backend_environment()
-    finally:
-        backend_socket.close()
 
     assert environment == {
         "PATH": "/usr/bin",

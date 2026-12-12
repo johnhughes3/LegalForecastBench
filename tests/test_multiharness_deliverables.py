@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import stat
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -427,7 +428,7 @@ def test_validator_hashes_but_never_executes_contributor_content(
 ) -> None:
     source_root = tmp_path / "source"
     side_effect = tmp_path / "executed"
-    script = f"#!/bin/sh\ntouch {side_effect}\n".encode()
+    script = f"#!/bin/sh\ntouch {shlex.quote(str(side_effect))}\n".encode()
     _write(source_root / "answer.sh", script, mode=0o755)
     sealed_root = tmp_path / "sealed"
     projection = DeliverableArtifactProjection(
@@ -435,7 +436,7 @@ def test_validator_hashes_but_never_executes_contributor_content(
         source_path="answer.sh",
         path="answer.sh",
         media_type="application/x-sh",
-        max_size_bytes=128,
+        max_size_bytes=len(script),
     )
 
     manifest = _seal(source_root, sealed_root, projection)

@@ -252,14 +252,10 @@ if [[ " $* " == *" install "* ]]; then
   done
   cat >{quoted_fake_bin}/dockerd-rootless.sh <<'SCRIPT'
 #!/usr/bin/bash
-env | sort >__DAEMON_ENVIRONMENT__
-touch __DAEMON_READY__
+env | sort >{quoted_daemon_environment}
+touch {quoted_daemon_ready}
 exec /usr/bin/tail -f /dev/null
 SCRIPT
-  /usr/bin/sed -i \
-    -e 's|__DAEMON_ENVIRONMENT__|{quoted_daemon_environment}|g' \
-    -e 's|__DAEMON_READY__|{quoted_daemon_ready}|g' \
-    {quoted_fake_bin}/dockerd-rootless.sh
   /usr/bin/chmod 0755 {quoted_fake_bin}/dockerd-rootless.sh
 fi
 """,
