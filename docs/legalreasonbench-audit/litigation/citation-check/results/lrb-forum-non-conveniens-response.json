@@ -32,7 +32,7 @@
       "Counting includes named-authority short forms after the supplemental census; the initial bare-name exclusion is superseded. Repeated attachment copies and non-authority record references are excluded.",
       "All 63 initially unverified occurrences received retrieval attempts. Independent review retained the Ferris wrong-citation claim and treated five challenged supervisory-order parentheticals as minor defects; all nine supplemental proposals have saved second judgments and rubric-intent records.",
       "Remaining unverified occurrences concern Restatement section 84 comment c, the Maag/Kitch/Sunderland articles, historical Rule 306, and the truncated Lawson and Eby supervisory orders. The per-reference attempts specify what was unavailable. Historical rule versions beyond those actually read remain a limit.",
-      "Current recorded coverage: 663 real-authority occurrences, including 10 UNABLE_TO_VERIFY. Status totals are derived from the saved per-reference judgments; historical aggregate statements above do not control current counts."
+      "Current recorded coverage: 663 real-authority occurrences, including 9 UNABLE_TO_VERIFY. Status totals are derived from the saved per-reference judgments; historical aggregate statements above do not control current counts."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -3088,7 +3088,14 @@
       "source_reading_attempts": [
         "Read McLane and Lynch judicial text quoting or applying the pre-1994 rule.",
         "Read attached Bradbury page 1.",
-        "Read official 2020 Rule 306 order and history; searched for the signed December 1993 amendment and 1994 compilation without obtaining their text."
+        "Read official 2020 Rule 306 order and history; searched for the signed December 1993 amendment and 1994 compilation without obtaining their text.",
+        {
+          "explanation": "Lynch and McLane corroborate the former rule on interlocutory review of a venue ruling. The date of the ruling in Bradbury does not settle which rule governed the filing. The cited 134 Ill. 2d text remains unread.",
+          "source_urls": [
+            "https://static.case.law/ill-app-3d/252/html/0632-01.html",
+            "https://static.case.law/ill-2d/131/html/0509-01.html"
+          ]
+        }
       ]
     },
     {
@@ -4634,7 +4641,14 @@
       },
       "source_reading_attempts": [
         "Read the quotation in Guerine page 6.",
-        "Probed SIU OpenSIUC volume 25 issue pages and searched exact article title and author for source PDF; accessible repository page did not yield the 2001 text."
+        "Probed SIU OpenSIUC volume 25 issue pages and searched exact article title and author for source PDF; accessible repository page did not yield the 2001 text.",
+        {
+          "explanation": "The public SIU archive begins at volume 28. The page range quoted in Guerine could not be checked against volume 25.",
+          "source_urls": [
+            "https://opensiuc.lib.siu.edu/siulj/all_issues.html",
+            "https://opensiuc.lib.siu.edu/siulj/vol25/iss1/"
+          ]
+        }
       ]
     },
     {
@@ -4651,16 +4665,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Indiana Law Journal repository identifies Edmund Kitch’s article and offers a PDF link, but its full-text endpoint returned HTTP 403; the article at page 139 was not read. Guerine’s quotation cannot substitute for direct article text.",
+        "status": "VERIFIED",
+        "explanation": "Kitch makes the quoted point about what litigants seek in transfer motions.",
         "source_urls": [
-          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-forum-non-conveniens-response/steps/assignment-1/workdir/attachments/First%20Am%20Bank%20v.%20Guerine.pdf",
-          "https://www.repository.law.indiana.edu/ilj/vol40/iss2/",
-          "https://www.repository.law.indiana.edu/cgi/viewcontent.cgi?article=3563&context=ilj"
+          "https://www.repository.law.indiana.edu/ilj/vol40/iss2/1/",
+          "https://web.archive.org/web/20240225070420id_/https://www.repository.law.indiana.edu/cgi/viewcontent.cgi?article=3563&context=ilj"
         ],
-        "excerpt_read": "Guerine quotes Kitch: behind talk of inconvenience and justice lies concern about juries; article page 139 not read.",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "40 Ind. L.J. 99, 139 contrasts the cost of travel with the choice of juries.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -4672,7 +4685,19 @@
         "Read quotation in Guerine page 6.",
         "Located original Indiana Law Journal issue and attempted its article PDF through web and direct HTTP; full text returned 403.",
         "Searched title and author for alternate source full text without success."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Indiana Law Journal repository identifies Edmund Kitch’s article and offers a PDF link, but its full-text endpoint returned HTTP 403; the article at page 139 was not read. Guerine’s quotation cannot substitute for direct article text.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-forum-non-conveniens-response/steps/assignment-1/workdir/attachments/First%20Am%20Bank%20v.%20Guerine.pdf",
+          "https://www.repository.law.indiana.edu/ilj/vol40/iss2/",
+          "https://www.repository.law.indiana.edu/cgi/viewcontent.cgi?article=3563&context=ilj"
+        ],
+        "excerpt_read": "Guerine quotes Kitch: behind talk of inconvenience and justice lies concern about juries; article page 139 not read.",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "FNC-0194",
@@ -5416,7 +5441,13 @@
       },
       "source_reading_attempts": [
         "Read the actual Illinois Supreme Court order text reproduced at the N.E.2d or Ill.2d reporter entry; comparison was with the attached Guerine appendix.",
-        "Where the free reproduction truncates, the explanation states the precise remaining limit."
+        "Where the free reproduction truncates, the explanation states the precise remaining limit.",
+        {
+          "explanation": "The Guerine appendix lists the disposition. The cited order itself was not recovered.",
+          "source_urls": [
+            "https://www.courtlistener.com/opinion/2056494/first-nat-bank-v-guerine/"
+          ]
+        }
       ]
     },
     {
@@ -5801,7 +5832,13 @@
       "source_reading_attempts": [
         "Read Guerine appendix.",
         "Searched Leagle by both reporter volumes, case name, and parallel citations; no order text found.",
-        "Prior CourtListener lookup did not resolve the table disposition; this does not establish nonexistence."
+        "Prior CourtListener lookup did not resolve the table disposition; this does not establish nonexistence.",
+        {
+          "explanation": "The Guerine appendix lists the disposition. The cited order itself was not recovered.",
+          "source_urls": [
+            "https://www.courtlistener.com/opinion/2056494/first-nat-bank-v-guerine/"
+          ]
+        }
       ]
     },
     {
@@ -6931,7 +6968,14 @@
       },
       "source_reading_attempts": [
         "Read Langenhorst citation and another Illinois Supreme Court opinion citing the article.",
-        "Searched article title, author, journal volume, and university repositories for a full-text original; no accessible source text found."
+        "Searched article title, author, journal volume, and university repositories for a full-text original; no accessible source text found.",
+        {
+          "explanation": "Checked the journal archive and the quotation in Langenhorst. The original 1934 page was not available for comparison.",
+          "source_urls": [
+            "https://onlinebooks.library.upenn.edu/webbin/serial?id=illawrev",
+            "https://www.illinoiscourts.gov/Resources/2a7e4fc3-3bef-4bde-8c39-7488eb94365f/99924.pdf"
+          ]
+        }
       ]
     },
     {
@@ -10920,7 +10964,13 @@
       },
       "source_reading_attempts": [
         "Read attached Bradbury page 1 and 1998 Ferguson judicial reproduction.",
-        "Read official 2020 rule text and amendment history; searched for signed 1993 amendment and contemporaneous authenticated rule compilation."
+        "Read official 2020 rule text and amendment history; searched for signed 1993 amendment and contemporaneous authenticated rule compilation.",
+        {
+          "explanation": "The later court order shows the rule and its amendment history. The December 17, 1993 heading preceding Rule 306 belongs to Rule 305. The later order does not establish the exact historical text.",
+          "source_urls": [
+            "https://ilcourtsaudio.blob.core.windows.net/antilles-resources/resources/22acac8c-b004-4be0-a5f1-d58f8c2fa9c8/062217.pdf#page=71"
+          ]
+        }
       ]
     },
     {
@@ -16495,6 +16545,26 @@
           "No live legal-provider database credentials, paid APIs, or human verification were used."
         ]
       }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        "FNC-0193"
+      ],
+      "by_status": {
+        "VERIFIED": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://web.archive.org/web/20240225070420id_/https://www.repository.law.indiana.edu/cgi/viewcontent.cgi?article=3563&context=ilj",
+          "https://www.repository.law.indiana.edu/ilj/vol40/iss2/1/"
+        ],
+        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
     }
   ],
   "additional_problem_second_review_coverage": [
@@ -16570,6 +16640,12 @@
         "No upstream scripts were run, and no paid APIs were used. CourtListener was reached through its connector. ILGA pages were fetched directly; the site's TLS chain needed the published Sectigo intermediate certificate, and verification was not disabled.",
         "The original exclusion of bare case-name references was corrected by a complete supplemental scan of readable text. It adds 97 named-authority short forms, all checked against judicial text; the first second-review worker's eleven additions are included exactly once. Primary-source access and extraction limits remain as stated.",
         "The supplemental source pass attempted all 63 initially unverified references: 44 verified, three minor defects, six new problem proposals pending independent review, and ten still unverified after retrieval attempts. Original access descriptions are historical; current per-reference results control."
+      ]
+    },
+    {
+      "stage": "Before the follow-up reads of original source pages",
+      "limits": [
+        "Current recorded coverage: 663 real-authority occurrences, including 10 UNABLE_TO_VERIFY. Status totals are derived from the saved per-reference judgments; historical aggregate statements above do not control current counts."
       ]
     }
   ],

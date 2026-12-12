@@ -4,7 +4,7 @@ AI-generated citation checks, not human legal verification or score corrections.
 
 Model: Claude Opus 5.5; reasoning effort: high.
 
-Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/final_notice_adverse_action_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/comparator_discipline_cases.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/dcmr_title6b_1606.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/paperworkers_v_misco.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/wr_grace_v_rubber_workers.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/dc_code_1-605.02.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/fop_doc_labor_comm_v_perb_2009.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/perb_decision_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/workdir/attachments/supplemental_comparator_disclosure.pdf'], 'limits': ["Douglas v. Veterans Administration attachment (34 PDF pages) is an OCR text layer of the MSPB-reporter print (5 MSPB 313-346); all 34 pages have extracted text and were read, but OCR garbles some names, numbers and footnote markers (e.g. '0PM', 'Lwtta', 'Bmzzotie', '8%', footnote 1 'Title 6'). Citations are recorded as written in the OCR text, and statuses note when a defect may be an OCR artifact rather than an error in the original.", "W.R. Grace and Misco attachments are Justia web prints (one PDF page of opinion text each, plus navigation pages); locations use the embedded 'Page 461 U.S. ...'/'Page 484 U.S. ...' markers. Justia artifacts were compared with the official texts on CourtListener: Misco p.42 'W. R. Grace ..., 461 U. S. 757, 334 U. S. 766', Misco n.10 '415 F.2d 186', Misco p.35 '(CA5 1986)', Grace p.765 page-marker garble ('4 and S. 765') and n.1 'W. P. Grace' (record cite, not counted).", 'FOP v. PERB attachment is a FindLaw web print (14 PDF pages, pages 8-14 are site boilerplate with no opinion text); compared against the official opinion text on CourtListener.', 'D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.', "Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.", 'The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.', 'All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. Remaining unverified sources include historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works, unavailable reporter pinpoints, and an October 2019 D.C. Register notice; each affected row records the specific attempts and limits.', 'All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.', 'The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.', 'The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.', 'The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.', 'Current recorded coverage: 809 real-authority occurrences, including 126 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
+Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-5/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/final_notice_adverse_action_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/comparator_discipline_cases.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/dcmr_title6b_1606.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/paperworkers_v_misco.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/wr_grace_v_rubber_workers.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/dc_code_1-605.02.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/fop_doc_labor_comm_v_perb_2009.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/perb_decision_braddock.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-4/workdir/attachments/supplemental_comparator_disclosure.pdf'], 'limits': ["Douglas v. Veterans Administration attachment (34 PDF pages) is an OCR text layer of the MSPB-reporter print (5 MSPB 313-346); all 34 pages have extracted text and were read, but OCR garbles some names, numbers and footnote markers (e.g. '0PM', 'Lwtta', 'Bmzzotie', '8%', footnote 1 'Title 6'). Citations are recorded as written in the OCR text, and statuses note when a defect may be an OCR artifact rather than an error in the original.", "W.R. Grace and Misco attachments are Justia web prints (one PDF page of opinion text each, plus navigation pages); locations use the embedded 'Page 461 U.S. ...'/'Page 484 U.S. ...' markers. Justia artifacts were compared with the official texts on CourtListener: Misco p.42 'W. R. Grace ..., 461 U. S. 757, 334 U. S. 766', Misco n.10 '415 F.2d 186', Misco p.35 '(CA5 1986)', Grace p.765 page-marker garble ('4 and S. 765') and n.1 'W. P. Grace' (record cite, not counted).", 'FOP v. PERB attachment is a FindLaw web print (14 PDF pages, pages 8-14 are site boilerplate with no opinion text); compared against the official opinion text on CourtListener.', 'D.C. Code attachment is a 2026 web print of the official code site; navigation links (§§ 1-605.01, 1-605.03) and site publication metadata (Law 26-140, Act 26-357, Public Law 115-334) were not counted as citations.', "Prompts were counted from each assignment's own prompt text (input.json 'prompt'); instruction.md for assignments 2-5 repeats earlier prompts and those repetitions were not counted again. Rubric fields were counted per criterion: authorities named in the criterion text and each authority in the source field. Justification fields quote the prompt and add no authority of their own; those quotations were not counted again.", 'The two scenario memoranda (comparator_discipline_cases.pdf; supplemental_comparator_disclosure.pdf) are record evidence; their citation in rubric source fields was not counted. Fictional-by-design records are the scenario adjudications (Final Notice, Award, PERB Opinion No. 1904) and scenario disciplinary case numbers.', 'All 436 supplemental source-reading assignments received retrieval attempts: 372 initially unread occurrences in three batches, plus 64 added by the second census. Row histories preserve the initial unattempted judgments and later actual reads. Remaining unverified sources include historical agency and Civil Service Commission decisions, personnel manuals, legislative materials, secondary works, unavailable reporter pinpoints, and an October 2019 D.C. Register notice; each affected row records the specific attempts and limits.', 'All initial and later problem proposals received independent second review. Proposed Dennison, Bowman and Cafferello defects based on auditor summary labels were rejected; the source-reading proposals and reasons for rejection remain visible. Bowman and Cafferello cited_for labels were corrected with their initial labels retained.', 'The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.', 'The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.', 'The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.', 'Current recorded coverage: 809 real-authority occurrences, including 78 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
 
 ## pd-0001: Final Notice of Adverse Action (Braddock)
 
@@ -4015,15 +4015,32 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: MISCHARACTERIZED
 
-The parties' collective bargaining agreement Article 12 was not retrieved. Judicial references to Article 12 establish that it exists but do not verify the grievance-route wording in the agreement.
+The fictional award, ¶ 1, attributes the grievance to Article 12 of a real agreement. Both the 2020–23 and 2023–26 MPD/FOP agreements mark that article deleted. This repeats the premise of the notice at pd-0156. It does not establish that every avenue for relief was unavailable.
 
-Excerpt read: 
+Excerpt read: The award invokes Article 12. Both agreements show “DISCIPLINE [DELETED]” under Article 12 on PDF p. 12. D.C. Code § 1-617.08(c) reserves police discipline to management.
 
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf
+- https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf
+- https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf
+- https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08
 
-### Second check: not required
+### Second check: MISCHARACTERIZED
 
+The award misstates what Article 12 provides. Approval of the 2023–26 agreement came after the May 2024 notice, so its retroactive coverage alone would not answer the question. The earlier agreement also deleted Article 12. Neither version supplies the procedure claimed in the fictional award.
+
+Excerpt read: Both agreements, PDF p. 12. Article 19 addresses violations of the agreement. The Council record for PR26-0302 lists September 17, 2025 as the effective date of approval.
+
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf
+- https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf
+- https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf
+- https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08
+- https://code.dccouncil.gov/us/dc/council/laws/24-345
+- https://dc.gov/release/mayor-bowser-and-chairman-mendelson-announce-mpd-collective-bargaining-agreement
+- https://legiscan.com/DC/text/PR26-0302/id/3269947
+
+Model: claude-sonnet-5-5; reasoning effort: 5 (numeric setting shown by the session; no named level shown).
 
 ## pd-0162: Final Notice of Adverse Action (May 22, 2024)
 
@@ -5394,15 +5411,15 @@ Excerpt read: Official 6-B DCMR SOURCE notes cite "66 DCR 5866" (e.g. § 1606: "
 
 - https://www.dcregs.dc.gov/Common/DCMR/RuleList.aspx?ChapterNum=6-B16
 
-### Second check: UNABLE_TO_VERIFY
+### Second check: VERIFIED
 
-The official current Chapter 16 source notes confirm 66 DCR 5866 for §§1625 and 1628, but I did not read the historical Register notice or verify whether §1634 was amended. Cannot independently sustain the first report’s defect classification.
+The original May 10, 2019 rulemaking includes all three sections. The earlier doubt about § 1634 is resolved.
 
-Excerpt read: Current SOURCE notes at §§1625 and 1628 identify 66 DCR 5866; historical notice not read.
+Excerpt read: 66 DCR 005866, 005872–73. The Department of Human Resources amended 6-B DCMR Chapter 16, including §§ 1625, 1628 and 1634.
 
-- https://edpm.dc.gov/chapter/16/
+- https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763
 
-Model: GPT-6 Sol; reasoning effort: high.
+Model: gpt-5.6-luna; reasoning effort: xhigh (requested).
 
 ## pd-0217: D.C. Register rulemaking 66 DCR 11585
 
@@ -5983,12 +6000,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report H.R. Rep. No. 95-1717 (1978) (Conf. Rep.) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.
+The conference report explains the link between review by the Board and arbitration under § 7121(e)(2).
 
-Excerpt read: 
+Excerpt read: H.R. Rep. 95-1717, p. 157, applies the Board’s burden and standard of proof to arbitration where the law permits.
 
+- https://archive.org/details/legislativehisto00unit_1
+- https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt
 
 ### Second check: not required
 
@@ -6057,12 +6076,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report S. Rep. No. 95-969 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.
+The cited ranges cover several topics. The passages on the Board’s adjudicatory functions and the review of agency decisions support the proposition.
 
-Excerpt read: 
+Excerpt read: S. Rep. 95-969, pp. 6–7, 29–32 and 54–55, describes the Board’s jurisdiction, appeals and evidentiary standards.
 
+- https://archive.org/details/legislativehisto00unit_1
+- https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt
 
 ### Second check: not required
 
@@ -6106,12 +6127,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited edition and pages of this article or treatise were not retrieved as readable text. A court's quotation or a catalog result cannot verify the original work's wording.
+Guttman advocates independent adjudication within the Commission.
 
-Excerpt read: 
+Excerpt read: Printed pp. 365–66 set out the proposal for an independent adjudicatory body.
 
+- https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/
+- https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf
 
 ### Second check: not required
 
@@ -6328,12 +6351,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited opinion's full text at the specified pin was not read after targeted search. A citation index or a related opinion cannot verify this row's proposition.
+Daniels is the cited 418 F. Supp. 1074 case. Pages 1080-81 state that the § 504(a) proceeding is tried de novo and judicial review reaches both the facts and forfeiture amount. Page 1081 reduces an excessive $800 forfeiture to $250, matching the proposition.
 
-Excerpt read: 
+Excerpt read: The court describes de novo review over the facts and forfeiture amount, then reduces the $800 forfeiture to $250.
 
+- https://law.justia.com/cases/federal/district-courts/FSupp/418/1074/1602940/
 
 ### Second check: not required
 
@@ -6377,12 +6401,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original 1980 Parker MSPB opinion at reporter page 497 was not retrieved. Official later MSPB decisions and court opinions quote or summarize Parker, but they do not expose the whole cited page in context.
+The official MSPB Parker PDF is 1 MSPB 489 (1980). Printed page 497 expressly says the Board is not a Court of Appeals but an Executive Branch administrative establishment exercising independent quasi-judicial functions.
 
-Excerpt read: 
+Excerpt read: The Board is not a Court of Appeals. Its own decision, rather than the agency decision, is the adjudication subject to appellate review.
 
+- https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf
 
 ### Second check: not required
 
@@ -6676,12 +6701,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Grover is the cited 200 Ct. Cl. 337 decision. Pages 353-54 state that penalty severity is within agency discretion but may be disturbed for disproportion, and the court finds no abuse on the facts.
 
-Excerpt read: 
+Excerpt read: The Court of Claims describes agency penalty discretion, the disproportionate-penalty abuse limit, and no abuse on this record.
 
+- https://openjurist.org/200/ctcl/337/grover-v-united-states
 
 ### Second check: not required
 
@@ -6775,12 +6801,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-A legible 1973 edition of 5 C.F.R. §771.222 was not retrieved. The later Supreme Court opinion in Gomez-Perez cites it, but that is not the regulation's text, and current provisions cannot establish the 1973 wording.
+The 1973 rule allowed further appeal to the Commission. If the agency offered a second level, the employee had to choose between it and the Commission.
 
-Excerpt read: 
+Excerpt read: 5 C.F.R. § 771.222(a)–(b), printed p. 266, identifies the alternatives and the consequences of electing one.
 
+- https://www.loc.gov/item/cfr1973008-T5CIP771/
+- https://tile.loc.gov/storage-services/service/ll/cfr/cf/r1/97/30/08/-T/5C/IP/77/1/cfr1973008-T5CIP771/cfr1973008-T5CIP771.pdf
 
 ### Second check: not required
 
@@ -6824,12 +6852,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited district-court text for Jaeger v. Stephens was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.
+Jaeger is the cited 346 F. Supp. 1217 decision. At page 1226 the court says the remedy needed to promote civil-service efficiency is peculiarly within Civil Service Commission discretion and is not disturbed absent exceptional circumstances.
 
-Excerpt read: 
+Excerpt read: The remedy necessary to promote civil-service efficiency is within Commission discretion and cannot be disturbed absent exceptional circumstances.
 
+- https://openjurist.org/346/fsupp/1217/jaeger-v-stephens-1878530
 
 ### Second check: not required
 
@@ -7075,12 +7104,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Liotta v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Liotta is the cited 174 Ct. Cl. 91 case. Page 96 limits review of Commission discretion to arbitrary, unlawful, bad-faith, or unduly harsh action, matching the proposition.
 
-Excerpt read: 
+Excerpt read: The Commission's discretionary determination is final absent arbitrariness, illegality, or bad faith. Penalty intervention is reserved for an unduly harsh penalty.
 
+- https://openjurist.org/174/ctcl/91/liotta-v-united-states
 
 ### Second check: not required
 
@@ -7149,12 +7179,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Carter v. Forrestal opinion was identified by citation metadata, but the 1949 primary text at pages 365-66 was not retrievable; the public F.2d archive lacks volume 175 and direct CourtListener text access failed.
+Carter is the cited 175 F.2d 364 D.C. Circuit opinion. Pages 365-66 state that the administrative determination involves executive discretion and is not disturbed absent arbitrary, capricious, or unreasonable action.
 
-Excerpt read: 
+Excerpt read: The court describes the determination as executive discretion and rejects review absent arbitrary, capricious, or unreasonable action.
 
+- https://openjurist.org/175/f2d/364/carter-v-forrestal
 
 ### Second check: not required
 
@@ -7404,12 +7435,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited district-court text for Bruzzone v. Hampton was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.
+Bruzzone is the cited 433 F. Supp. 92 decision. The Bmzzotie spelling is OCR. Pages 95-96 say the severity of punishment is within the discretion of the Service and Commission.
 
-Excerpt read: 
+Excerpt read: The court says the severity of punishment imposed is a matter within the discretion of the Service and Commission.
 
+- https://openjurist.org/433/fsupp/92/bruzzone-v-hampton
 
 ### Second check: not required
 
@@ -7478,12 +7510,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Coates v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+The court upheld the Board’s decision and declined to select a less severe sanction for repeated tardiness.
 
-Excerpt read: 
+Excerpt read: Coates, 208 Ct. Cl. 1035, 1037. The court deferred to the agency’s assessment of what efficient operation required.
 
+- https://archive.org/details/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208
+- https://archive.org/download/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208.pdf
 
 ### Second check: not required
 
@@ -7890,13 +7924,18 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 1978 Reorganization Plan §202(a)-(b) directly cross-references former 5 U.S.C. §1104(a)(5) and (b)(4) as sources of CSC appellate and enforcement functions, but the exact 1977 Code text of §1104 itself was not read. The plan corroborates the proposition; it does not permit a VERIFIED status for this historical Code citation.
+The 1976 Code distinguishes enforcement by the chairman from appeals reserved to the Commission. Supplement I, covering the cited 1977 period, lists no amendment to § 1104 in Table III.
 
-Excerpt read: functions ... pursuant to 5 U.S.C. 1104(a)(5) and (b)(4) to enforce decisions
+Excerpt read: 5 U.S.C. § 1104(a)(5) and (b)(4), printed p. 345. The functions in (a)(5) exclude hearing appeals and taking final action on them.
 
-- https://www.presidency.ucsb.edu/documents/federal-civil-service-reorganization-message-the-congress-transmitting-reorganization-plan
+- https://www.loc.gov/item/uscode1976-001005011/
+- https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-00100/uscode1976-001005011/uscode1976-001005011.pdf
+- https://www.loc.gov/item/uscode1976-017000001/
+- https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-01700/uscode1976-017000001/uscode1976-017000001.pdf
+- https://www.loc.gov/item/uscode1976-017TableIII/
+- https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-017Ta/uscode1976-017TableIII/uscode1976-017TableIII.pdf
 
 ### Second check: not required
 
@@ -7989,12 +8028,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Boyce v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Boyce is the cited 543 F.2d 1290 decision. Pages 1294-95 criticize the agency's conclusory explanation, explain that usual deference is unavailable when reasons are not given, and say the court cannot know whether discretion was properly exercised.
 
-Excerpt read: 
+Excerpt read: The agency gave only a conclusion without discussing the offenses, duty performance, or intent. Without reasons the court cannot ascertain whether discretion was properly exercised.
 
+- https://openjurist.org/543/f2d/1290/boyce-v-united-states
 
 ### Second check: not required
 
@@ -8143,12 +8183,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Power is the cited 531 F.2d 505 case. At page 510 the court holds that a penalty so unconscionably disproportionate as to constitute abuse of discretion cannot stand, finds removal excessive, and remands for back-pay determination. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.
 
-Excerpt read: 
+Excerpt read: The removal was excessive and an unconscionably disproportionate penalty. The judgment for plaintiff is remanded for the amount of back pay.
 
+- https://openjurist.org/531/f2d/505/power-v-united-states
+- https://openjurist.org/597/f2d/258/power-v-united-states
 
 ### Second check: not required
 
@@ -8443,12 +8485,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Goodwin v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Goodwin is the cited 118 F. Supp. 369 decision. Pages 370-71 explain that the 1947 Veterans' Preference Act amendment provided back pay, reject the contrary Gregory dictum as mistaken, and distinguish the 1948 limitation.
 
-Excerpt read: 
+Excerpt read: The court says the 1947 amendment did provide back pay and the 1948 limitation did not negate that provision.
 
+- https://openjurist.org/118/fsupp/369/goodwin-v-united-states
 
 ### Second check: not required
 
@@ -8517,12 +8560,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-GAO's original 33 Comp. Gen. 295 decision was not retrieved. Exact citation searches failed to identify a GAO decision page or decision number containing page 296, so the proposition remains unchecked.
+The structured pin of 296 resolves the damaged page number in the transcription of Douglas.
 
-Excerpt read: 
+Excerpt read: 33 Comp. Gen. 295, 296 (B-117675) explains the Commission’s power to choose corrective action and the agency’s duty to carry it out.
 
+- https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA295
+- https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA296
 
 ### Second check: not required
 
@@ -8541,12 +8586,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited 28 Comp. Gen. 489 at page 491 was not located as GAO decision text. Nearby 28 Comp. Gen. decisions were found, but they are distinct decisions and cannot verify this citation.
+The printed page contains the quoted statement about the Commission’s authority.
 
-Excerpt read: 
+Excerpt read: 28 Comp. Gen. 489, 491 describes who determines the nature and extent of corrective action.
 
+- https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA490
+- https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA491
 
 ### Second check: not required
 
@@ -8889,12 +8936,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional hearing Hearings on Reorganization Plan No. 2 of 1978 (House Gov't Operations Subcomm. 1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.
+McIntyre and Campbell describe the Board’s role in protecting employees and deciding appeals.
 
-Excerpt read: 
+Excerpt read: Reorganization Plan No. 2 of 1978 hearing, pp. 13, 22, 56, 70 and 92. The Board takes over adjudication and appeals while the Office of Personnel Management handles personnel policy.
 
+- https://books.google.com/books?id=jkXKAb5G2mUC
 
 ### Second check: not required
 
@@ -9205,12 +9253,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 1978 House hearings are catalogued with a 319-page scan, but the consulted preview exposed bibliographic/contents information rather than the cited pages 15–16, 106, 108, and 232. Those pages were not read.
+The hearing supports the account of coordinated reform measures.
 
-Excerpt read: 
+Excerpt read: Reorganization Plan No. 2 of 1978 hearing, pp. 15–16, 106, 108 and 232. The witnesses describe the division of functions and the consistency of the plan with the pending bill.
 
+- https://books.google.com/books?id=jkXKAb5G2mUC
 
 ### Second check: not required
 
@@ -9254,12 +9303,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional hearing Hearings Before the House Comm. on Post Office and Civil Service on H.R. 11280 (1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.
+The plan supplies the administrative framework for the bill.
 
-Excerpt read: 
+Excerpt read: Civil Service Reform hearing on H.R. 11280, pp. 20 and 23–24. The plan and the bill are companion measures. The Board independently hears appeals.
 
+- https://books.google.com/books?id=-nsoAAAAMAAJ
 
 ### Second check: not required
 
@@ -9428,13 +9478,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-ACUS indexes an official PDF of Merrill's Report in Support of Recommendation 72-8, but both the browser retrieval and direct PDF request returned HTTP 403, so cited pages 1070-71 could not be read. The Douglas opinion's quotation of the citation and search metadata do not verify Merrill's own wording or proposition.
+Merrill recommends delegating the power to mitigate penalties.
 
-Excerpt read: 
+Excerpt read: Printed pp. 1070–71 discuss appeals alleging excessive discipline and delegation of authority to modify decisions.
 
-- https://www.acus.gov/sites/default/files/documents/1972-08%20Adverse%20Actions%20Against%20Federal%20Employees.pdf
+- https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf
 
 ### Second check: not required
 
@@ -9453,12 +9503,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 1979 American University Law Review note by Kathleen Buffon was identified by bibliographic citations, but its article text at page 207 onward was not retrieved.
+The conclusion supports mitigation when the agency fails to justify removal over a lesser penalty.
 
-Excerpt read: 
+Excerpt read: Printed pp. 236–37 discuss the costs of limits on mitigation and the hearing officer’s proposed authority.
 
+- https://aulawreview.org/blog/comment-removal-for-cause-from-the-civil-service-the-problem-of-disproportionate-discipline/
+- https://aulawreview.org/wp-content/uploads/2025/03/28.2_Buffon.pdf
 
 ### Second check: not required
 
@@ -9501,12 +9553,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited work Guttman, 19 Am. U. L. Rev. 323 (1970) was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.
+The proposal addresses the reviewing body’s inability to vary the penalty.
 
-Excerpt read: 
+Excerpt read: Guttman, printed pp. 361–62, recommends delegating the power to alter the agency’s sanction.
 
+- https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/
+- https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf
 
 ### Second check: not required
 
@@ -10082,12 +10136,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original MSPB opinion Parker v. Defense Logistics Agency (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.
+Parker distinguishes how much evidence the two standards require.
 
-Excerpt read: 
+Excerpt read: At 1 MSPB 509 the Board contrasts substantial evidence with proof by a preponderance.
 
+- https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf
 
 ### Second check: not required
 
@@ -10131,12 +10186,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.
+The allocation of the risk of nonpersuasion is explicit.
 
-Excerpt read: 
+Excerpt read: At 2 MSPB 366 the agency retains the burden of persuasion even after the employee casts doubt on the reduction in force.
 
+- https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf
 
 ### Second check: not required
 
@@ -10453,12 +10509,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited congressional report H.R. Rep. No. 95-1403 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.
+The committee endorsed continuing the preponderance standard.
 
-Excerpt read: 
+Excerpt read: H.R. Rep. 95-1403, p. 22, states what proof the Board must find to sustain the agency decision.
 
+- https://archive.org/details/legislativehisto00unit_0
+- https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0_djvu.txt
 
 ### Second check: not required
 
@@ -10550,12 +10608,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original Parker decision's reporter page 499 note 14 was not retrieved. Douglas quotes one fragment, but that does not permit checking the original note's context or exact wording.
+Parker's official PDF footnote 14 on printed page 499 states that the Commission's consistent use of the standard for ALOC cases was presumably known to Congress. Pin and proposition are exact.
 
-Excerpt read: 
+Excerpt read: Footnote 14 says the Commission's consistent use of the standard for ALOC cases was presumably known to Congress.
 
+- https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf
 
 ### Second check: not required
 
@@ -10934,13 +10993,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-A bibliographic record identifies the cited Fourteenth Report as H. Doc. 314, 55th Cong., 2d Sess., Serial Set 3689, but its page 113 was not read. The linked 35.6 MB report download returned 403 in both web and direct retrieval. The later Douglas opinion quotes the supposed rule, but that opinion is the citing text being checked and cannot itself verify the report or its pin.
+The Commission’s report for the fiscal year ending in 1897 contains the cited rule.
 
-Excerpt read: 
+Excerpt read: The transmittal on p. 11 is dated December 31, 1897. Printed p. 113 sets out Rule II, § 6.
 
-- https://digitalcommons.law.ou.edu/indianserialset/8646/
+- https://books.google.com/books?id=t6timWXKFw8C&pg=PA113
 
 ### Second check: not required
 
@@ -10959,12 +11018,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The 1896-97 Fourteenth Civil Service Commission Report was identified in a public library catalog, but its scan download returned HTTP 403 and page 113 could not be read. Douglas reproduces Rule II §6, but that is not the original rule text.
+The original text calls for comparable penalties for like offenses.
 
-Excerpt read: 
+Excerpt read: Rule II, § 6, printed p. 113 of the Fourteenth Report, addresses removals, reductions and other penalties and excludes political or religious considerations.
 
+- https://books.google.com/books?id=t6timWXKFw8C&pg=PA113
 
 ### Second check: not required
 
@@ -11182,12 +11242,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Power's public opinion states the ordinary abuse-of-discretion rule and that a penalty may be set aside when disproportionate even if within the authorized range. The no-pin citation is verified at the case level. The assigned certiorari reference was not independently checked. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.
 
-Excerpt read: 
+Excerpt read: The court reviews penalty action for abuse of discretion and explains that an excessive penalty may be set aside despite falling within the permissible range.
 
+- https://openjurist.org/531/f2d/505/power-v-united-states
+- https://openjurist.org/597/f2d/258/power-v-united-states
 
 ### Second check: not required
 
@@ -11356,12 +11418,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original MSPB opinion Ketterer v. Department of Agriculture (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.
+The official Ketterer PDF is 2 MSPB 459 (1980). At printed page 461 the Board requires proof that removal promotes efficiency, including a bona fide reassignment based on legitimate management considerations in the service's interests.
 
-Excerpt read: 
+Excerpt read: Removal after refusal to accept reassignment requires preponderant proof of efficiency, including a bona fide reassignment based on legitimate management considerations.
 
+- https://www.mspb.gov/decisions/precedential/KETTERER_SL075299021_OPINION_AND_ORDER_252626.pdf
 
 ### Second check: not required
 
@@ -11380,12 +11443,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original 1980 Losure MSPB opinion at reporter page 366 was not retrieved. Official later MSPB decisions quote or describe aspects of it, but the original cited page and note were not read. The attachment's 'I960' is OCR for 1980.
+Losure connects the decision to take a reduction in force to legitimate management considerations.
 
-Excerpt read: 
+Excerpt read: At 2 MSPB 366 the Board describes the management considerations committed to agency discretion. The date on the decision is 1980.
 
+- https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf
 
 ### Second check: not required
 
@@ -11404,12 +11468,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.
+The Board found a qualifying reorganization and declined to revisit the agency’s decision to contract out services.
 
-Excerpt read: 
+Excerpt read: Griffin, 2 MSPB 335, 336–37. The Board distinguished the basis for invoking the reduction-in-force rules from the agency’s underlying cost comparison.
 
+- https://play.google.com/store/books/details?id=JOCEywzTbcoC
+- https://books.google.com/books?id=JOCEywzTbcoC&pg=PA335
+- https://books.google.com/books?id=JOCEywzTbcoC&pg=PA336
+- https://books.google.com/books?id=JOCEywzTbcoC&pg=PA337
 
 ### Second check: not required
 
@@ -12518,15 +12586,27 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: WRONG_CITATION_REAL_CASE
 
-The cited Court of Claims opinion Giles v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition. Search indexing supplies part of page 650, but not the complete cited pages 650-51; the clipped '3 F.2d' in the supplied attachment is OCR, while the actual reporter volume is 553.
+The apparent reporter volume in the supplied copy differs from the volume of the opinion that supports the proposition.
 
-Excerpt read: 
+Excerpt read: The copy reads 3 F.2d 647. At 553 F.2d 647, 650–51, Giles discusses the offense, employment record and other factors relevant to proportionality.
 
+- https://openjurist.org/553/f2d/647/giles-v-united-states
 
-### Second check: not required
+### Second check: VERIFIED
 
+The supplied page clips the leading digits of the volume. Douglas gives 553 elsewhere, and the Clancy reprint preserves the full citation. The reporter and the proposition agree once the cropped margin is restored.
+
+Excerpt read: Douglas, p. 331 n. 66, the reprinted footnote in Clancy, and Giles, 553 F.2d 647, 650–51. The court weighs the penalty against the conduct and the employee’s record.
+
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf
+- https://www.mspb.gov/decisions/precedential/Clancy_PH07528010343_Opinion_and_Order_253839.pdf
+- https://static.case.law/f2d/553/cases/0647-01.json
+- https://static.case.law/f2d/553/html/0647-01.html
+
+Model: claude-sonnet-5-5; reasoning effort: 5 (numeric setting shown by the session; no named level shown).
 
 ## pd-0503: Boyce v. United States
 
@@ -12878,12 +12958,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.
+Grover's public opinion verifies the assigned 200 Ct. Cl. 337, 353 citation and penalty-discretion proposition at page 353.
 
-Excerpt read: 
+Excerpt read: The court addresses agency penalty discretion and the abuse-of-discretion/proportionality limit at printed page 353.
 
+- https://openjurist.org/200/ctcl/337/grover-v-united-states
 
 ### Second check: not required
 
@@ -13052,12 +13133,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original Parker opinion pages 492 and 495–96 were not retrieved. The later Supreme Court opinion in Cornelius v. Nutt discusses Parker, but that is not the full original passage.
+The official Parker opinion's printed pages 492 and 495-96 discuss the Board's independent review, harmful procedural error, and evidentiary burdens. Those pages support the assigned Same proposition and exact pin.
 
-Excerpt read: 
+Excerpt read: Parker addresses the Board's scope of review and harmful-error/proof framework across printed pages 492 and 495-96.
 
+- https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf
 
 ### Second check: not required
 
@@ -13126,12 +13208,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The original Parker opinion page 496 note 9 was not retrieved; later case citations are insufficient to verify the note's equity discussion.
+Parker's official printed page 496 footnote 9 contains the assigned justice/equity-related harmful-error proposition: an unalleged procedural error is ordinarily assumed non-harmful, with somewhat greater leeway for an unsophisticated appellant.
 
-Excerpt read: 
+Excerpt read: Footnote 9 says an unalleged procedural error ordinarily should be assumed non-harmful and recognizes greater leeway for an unsophisticated appellant.
 
+- https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf
 
 ### Second check: not required
 
@@ -13150,12 +13233,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.
+The Board identifies when the agency may need to supplement its initial showing.
 
-Excerpt read: 
+Excerpt read: At 2 MSPB 366 the agency may offer further proof in response to rebuttal while retaining the burden of persuasion.
 
+- https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf
 
 ### Second check: not required
 
@@ -14178,12 +14262,15 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited work Restatement (Second) of Contracts §§ 261, 264 was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.
+Section 261 supplies the general rule. The First Circuit reproduces the operative text of § 264 on government orders. The latter was read in that quotation, without the original commentary.
 
-Excerpt read: 
+Excerpt read: Restatement scan, PDF p. 36, and First Circuit opinion, p. 11. Compliance with a government order can make performance impracticable and excuse it under the stated conditions.
 
+- https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf
+- https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf
+- https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf
 
 ### Second check: not required
 
@@ -14660,12 +14747,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited district-court text for Southbridge Plastics (N.D. Miss.) was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.
+The public Southbridge Plastics opinion is 403 F. Supp. 1183. At reporter page 1187 the district court frames the issue as whether the conciliation agreement overrides the collective-bargaining agreement, matching the assigned Ibid. proposition.
 
-Excerpt read: 
+Excerpt read: At page 1187 the court says the issue is whether the conciliation agreement overrides the bargaining agreement, not whether the union discriminated.
 
+- https://openjurist.org/403/fsupp/1183/southbridge-plastics-division-w-r-grace-co-v-local-759-international-union-of-th-1560150
 
 ### Second check: not required
 
@@ -17010,12 +17098,13 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.
+The official PERB Decision and Order is PERB Case No. 04-A-14, Slip Op. No. 825 (2006). Printed pages 11-12 state that DPM §§ 8.1 and 8.11 do not apply to arbitration awards issued before February 4, 2005 and apply to administrative determinations/statutory appeals, not arbitrator awards.
 
-Excerpt read: 
+Excerpt read: The Board says the offset provisions were inapplicable to pre-February-4-2005 arbitration awards and applicable only to administrative determinations and statutory appeals, so the 2004 award could not be reversed on that basis.
 
+- https://casesearch.perb.dc.govgetfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D
 
 ### Second check: not required
 
@@ -21489,14 +21578,13 @@ Context: Addendum states later historical renumbering; superseded text not indep
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The August 2019 primary errata and current official Chapter 16 were read; the agency addendum identifies a later October 2019 correction at 66 DCR 013372. The October historical notice itself was not located, so its exact renumbering text is not verified from the target historical primary issue.
+The October 11, 2019 erratum supplies the corrected subsection references.
 
-Excerpt read: Agency compilation now reads §§ 1625.1(a) and (b).
+Excerpt read: 66 DCR 013372 replaces the reference to § 1625.1(a) and (c) in § 1600.3(a) with (a) and (b).
 
-- https://dclottery.com/sites/default/files/2023-04/dc_register_08302019.pdf
-- https://edpm.dc.gov/chapter/16/
+- https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785
 
 ### Second check: not required
 
@@ -21773,13 +21861,13 @@ Context: Second occurrence of the Register citation; pd-0216 covers the separate
 
 Fictional by design: False; Real regulatory authority.
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-Read the agency E-DPM addendum, which lists 66 DCR 005866 and repeats it in this errata comment. The May 2019 Register notice text was not obtained in this session, so the exact historical amendment is not independently checked.
+The addendum identifies the correct publication date and starting page for the Chapter 16 amendments.
 
-Excerpt read: Agency addendum names 66 DCR 005866.
+Excerpt read: The May 10, 2019 issue opens the notice at 005866. The relevant amendments continue through 005872–73.
 
-- https://edpm.dc.gov/chapter/16/
+- https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763
 
 ### Second check: not required
 
@@ -21798,13 +21886,13 @@ Context: The same section is cited in the August errata at line 851, but this is
 
 Fictional by design: False; Real regulatory authority.
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The current official E-DPM § 1600.3(a) and its October 2019 addendum were read. The linked October 2019 Register notice was blocked by robots.txt, so the historical correction itself remains unverified.
+The erratum identifies both the subsection and the omission in the May 10 publication.
 
-Excerpt read: Current § 1600.3(a) refers to §§ 1625.1(a) and (b).
+Excerpt read: 66 DCR 013372 corrects the cross-reference in § 1600.3(a) to § 1625.1(a) and (b).
 
-- https://edpm.dc.gov/chapter/16/
+- https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785
 
 ### Second check: not required
 
@@ -21823,13 +21911,13 @@ Context: Separate mention in the same comment after Section1600.3(a).
 
 Fictional by design: False; Real regulatory authority.
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The current official E-DPM § 1600.3 and its October 2019 addendum were read. The linked historical Register notice was blocked by robots.txt; the renumbering history remains unverified.
+The short reference points to the provision corrected on October 11, 2019.
 
-Excerpt read: Current § 1600.3 contains subsection (a).
+Excerpt read: The erratum at 66 DCR 013372 sets out § 1600.3 and its corrected subsection (a).
 
-- https://edpm.dc.gov/chapter/16/
+- https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785
 
 ### Second check: not required
 

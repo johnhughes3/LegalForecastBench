@@ -35,7 +35,7 @@
       "The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.",
       "The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.",
       "The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.",
-      "Current recorded coverage: 609 real-authority occurrences, including 17 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
+      "Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -4008,7 +4008,14 @@
       ],
       "source_reading_attempts": [
         "Read Carrillo opinion text and the Kehoe attachment context.",
-        "Searched OpenJurist and reporter-reproduction sites for an original page-182 marker; none obtained."
+        "Searched OpenJurist and reporter-reproduction sites for an original page-182 marker; none obtained.",
+        {
+          "explanation": "Public reproductions of Carrillo contain the relevant discussion but do not mark the boundary of reporter p. 182.",
+          "source_urls": [
+            "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo",
+            "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
+          ]
+        }
       ]
     },
     {
@@ -4056,7 +4063,14 @@
       },
       "source_reading_attempts": [
         "Read Carrillo text on OpenJurist and searched for a reporter page-182 marker; none shown.",
-        "Searched paginated Carrillo reproductions and official PDFs; found later documents citing page 182, not a paginated Carrillo primary copy."
+        "Searched paginated Carrillo reproductions and official PDFs; found later documents citing page 182, not a paginated Carrillo primary copy.",
+        {
+          "explanation": "Public reproductions of Carrillo contain the relevant discussion but do not mark the boundary of reporter p. 182.",
+          "source_urls": [
+            "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo",
+            "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
+          ]
+        }
       ]
     },
     {
@@ -4150,7 +4164,14 @@
       ],
       "source_reading_attempts": [
         "Read Carrillo opinion text and the Kehoe attachment context.",
-        "Searched OpenJurist and reporter-reproduction sites for an original page-182 marker; none obtained."
+        "Searched OpenJurist and reporter-reproduction sites for an original page-182 marker; none obtained.",
+        {
+          "explanation": "Public reproductions of Carrillo contain the relevant discussion but do not mark the boundary of reporter p. 182.",
+          "source_urls": [
+            "https://openjurist.org/229/f3d/177/united-states-of-america-v-xavier-carrillo",
+            "https://law.justia.com/cases/federal/appellate-courts/F3/229/177/577396/"
+          ]
+        }
       ]
     },
     {
@@ -6452,7 +6473,14 @@
       ],
       "source_reading_attempts": [
         "Read Williams division VIII and searched OpenJurist for *637; no page marker was present.",
-        "Read Fordyce’s primary opinion citing the same passage at 637, which corroborates but does not substitute for the reporter page."
+        "Read Fordyce’s primary opinion citing the same passage at 637, which corroborates but does not substitute for the reporter page.",
+        {
+          "explanation": "The Iowa slip opinion discusses the duty to retreat on pp. 27–28. It does not mark the start of 929 N.W.2d 637.",
+          "source_urls": [
+            "https://www.iowacourts.gov/courtcases/6343/embed/SupremeCourtOpinion",
+            "https://storage.courtlistener.com/pdf/2019/05/24/state_of_iowa_v._antoine_tyree_williams.pdf"
+          ]
+        }
       ]
     },
     {
@@ -10199,15 +10227,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The Cornell repository metadata was available, but its full-text PDF returned HTTP 403; page 142 of Blume and Neumann was not read.",
+        "status": "VERIFIED",
+        "explanation": "The article describes the difficulty of satisfying Strickland.",
         "source_urls": [
           "https://scholarship.law.cornell.edu/facpub/38/",
-          "https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037&context=facpub"
+          "https://web.archive.org/web/20240817031749id_/https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037%26context=facpub"
         ],
-        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "At 34 Am. J. Crim. L. 142 the authors explain how broadly courts treated representation as professionally competent.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10220,7 +10248,18 @@
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
         "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The Cornell repository metadata was available, but its full-text PDF returned HTTP 403; page 142 of Blume and Neumann was not read.",
+        "source_urls": [
+          "https://scholarship.law.cornell.edu/facpub/38/",
+          "https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037&context=facpub"
+        ],
+        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "KUHSE-072",
@@ -10297,15 +10336,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The BYU Law Review issue and article record were read, but its full-text PDF returned HTTP 403; pages 27–28 of Duncan were not read.",
+        "status": "VERIFIED",
+        "explanation": "Duncan explains why former counsel’s cooperation can be crucial and difficult to obtain.",
         "source_urls": [
           "https://digitalcommons.law.byu.edu/lawreview/vol2002/iss1/1/",
-          "https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102&context=lawreview"
+          "https://web.archive.org/web/20240810170545id_/https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102%26context=lawreview"
         ],
-        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Printed pp. 27–28 discuss incentives related to reputation, malpractice liability and professional discipline.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10316,7 +10355,18 @@
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
         "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The BYU Law Review issue and article record were read, but its full-text PDF returned HTTP 403; pages 27–28 of Duncan were not read.",
+        "source_urls": [
+          "https://digitalcommons.law.byu.edu/lawreview/vol2002/iss1/1/",
+          "https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102&context=lawreview"
+        ],
+        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "KUHSE-075",
@@ -10334,14 +10384,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The University of Florida repository record establishes the article, but its Download link returned the record page and the direct PDF endpoint returned HTTP 403; pages 9–15 were not read.",
+        "status": "VERIFIED",
+        "explanation": "The article documents confusion about professional norms under Strickland.",
         "source_urls": [
-          "https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/"
+          "https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/",
+          "https://web.archive.org/web/20240709165926id_/https://scholarship.law.ufl.edu/cgi/viewcontent.cgi?article=1445%26context=jlpp"
         ],
-        "excerpt_read": "",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Printed pp. 9–15 describe the two groups of cases, ABA guidance and the significance of the standards in force when counsel acted.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10354,7 +10405,17 @@
       "source_reading_attempts": [
         "Read University of Florida repository metadata at https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/.",
         "Followed its actual Download link https://scholarship.law.ufl.edu/cgi/viewcontent.cgi?article=1445&context=jlpp; HTTP 403 Forbidden, so pages 9–15 were not read."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The University of Florida repository record establishes the article, but its Download link returned the record page and the direct PDF endpoint returned HTTP 403; pages 9–15 were not read.",
+        "source_urls": [
+          "https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/"
+        ],
+        "excerpt_read": "",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "KUHSE-076",
@@ -10660,15 +10721,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The Duke repository record was available, but the linked full-text PDF returned HTTP 403; page 199 of Murphy was not read.",
+        "status": "VERIFIED",
+        "explanation": "The cited examples support the observation about unpredictability.",
         "source_urls": [
           "https://scholarship.law.duke.edu/lcp/vol63/iss3/10/",
-          "https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189&context=lcp"
+          "https://web.archive.org/web/20220818083620id_/https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189%26context=lcp"
         ],
-        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "On printed p. 199 Murphy compares successful and unsuccessful claims and finds no clear pattern in the information courts accept.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10681,7 +10742,18 @@
       "source_reading_attempts": [
         "Searched for an accessible copy of the cited work and opened the listed publisher/repository/court sources.",
         "The cited page of the original work was not obtained; metadata or later quotations were not treated as verification."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The Duke repository record was available, but the linked full-text PDF returned HTTP 403; page 199 of Murphy was not read.",
+        "source_urls": [
+          "https://scholarship.law.duke.edu/lcp/vol63/iss3/10/",
+          "https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189&context=lcp"
+        ],
+        "excerpt_read": "No primary excerpt read; see the explanation and recorded retrieval attempts.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "KUHSE-087",
@@ -14275,14 +14347,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The official 1897 Code scan has substantive text under an OCR-rendered “SEC. 6200. When resisted” near the expected location, and later Code history points to C97 §5200. The source image/printed numeral was not visually resolved: treating OCR “6200” as “5200” would assume the exact cited pin, so the 1897 §5200 citation remains unverified.",
+        "status": "VERIFIED",
+        "explanation": "The printed heading is § 5200. OCR misreads the leading digit as 6.",
         "source_urls": [
           "https://www.legis.iowa.gov/docs/shelves/code/ocr/1897%20Iowa%20Code.pdf"
         ],
-        "excerpt_read": "OCR at PDF page 2055: “SEC. 6200. When resisted. When the arrest is being made by an officer under the authority of a warrant ...”",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "The 1897 Iowa Code, printed p. 1992 (scan p. 2056), addresses resistance or attempted escape during an arrest under warrant.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -14295,7 +14367,17 @@
       "source_reading_attempts": [
         "Downloaded official 1897 code PDF https://www.legis.iowa.gov/docs/shelves/code/ocr/1897%20Iowa%20Code.pdf and searched pages for §5200.",
         "Inspected OCR near the suspected source page 2055; “SEC. 6200” and adjacent “SEC. 6201” appear, so the exact printed §5200 numeral remains uncertain."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The official 1897 Code scan has substantive text under an OCR-rendered “SEC. 6200. When resisted” near the expected location, and later Code history points to C97 §5200. The source image/printed numeral was not visually resolved: treating OCR “6200” as “5200” would assume the exact cited pin, so the 1897 §5200 citation remains unverified.",
+        "source_urls": [
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1897%20Iowa%20Code.pdf"
+        ],
+        "excerpt_read": "OCR at PDF page 2055: “SEC. 6200. When resisted. When the arrest is being made by an officer under the authority of a warrant ...”",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "ADD-STAT-068",
@@ -15358,8 +15440,8 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The official 1924, 1927, 1931, 1935, and 1939 code scans show the cited section headings. OCR interleaves two columns around §13902, and its complete text was not isolated in every edition; the entire multi-edition citation therefore remains unverified.",
+        "status": "VERIFIED",
+        "explanation": "The five cited editions contain both numbered provisions.",
         "source_urls": [
           "https://www.legis.iowa.gov/docs/shelves/code/ocr/1924%20Iowa%20Code.pdf",
           "https://www.legis.iowa.gov/docs/shelves/code/ocr/1927%20Iowa%20Code.pdf",
@@ -15367,9 +15449,9 @@
           "https://www.legis.iowa.gov/docs/shelves/code/ocr/1935%20Iowa%20Code.pdf",
           "https://www.legis.iowa.gov/docs/shelves/code/ocr/1939%20Iowa%20Code.pdf"
         ],
-        "excerpt_read": "§13902 heading appears in the archived editions; full section text not consistently isolated.",
-        "model": "GPT-6 Sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Iowa Codes of 1924, 1927, 1931, 1935 and 1939. Section 13162 defines conspiracy and § 13902 addresses proof of an overt act.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -15385,7 +15467,21 @@
         "Opened and searched the official 1931 Iowa Code PDF for §13902; heading located, complete two-column text not consistently isolated.",
         "Opened and searched the official 1935 Iowa Code PDF for §13902; heading located, complete two-column text not consistently isolated.",
         "Opened and searched the official 1939 Iowa Code PDF for §13902; heading located, complete two-column text not consistently isolated."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The official 1924, 1927, 1931, 1935, and 1939 code scans show the cited section headings. OCR interleaves two columns around §13902, and its complete text was not isolated in every edition; the entire multi-edition citation therefore remains unverified.",
+        "source_urls": [
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1924%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1927%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1931%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1935%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1939%20Iowa%20Code.pdf"
+        ],
+        "excerpt_read": "§13902 heading appears in the archived editions; full section text not consistently isolated.",
+        "model": "GPT-6 Sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "ADD-STAT-099",
@@ -17362,6 +17458,43 @@
           "No paid legal databases or APIs were used."
         ]
       }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        "KUHSE-071",
+        "KUHSE-074",
+        "KUHSE-075",
+        "KUHSE-086",
+        "ADD-STAT-067",
+        "ADD-STAT-098"
+      ],
+      "by_status": {
+        "VERIFIED": 6
+      },
+      "coverage": {
+        "files_read": [
+          "https://digitalcommons.law.byu.edu/lawreview/vol2002/iss1/1/",
+          "https://scholarship.law.cornell.edu/facpub/38/",
+          "https://scholarship.law.duke.edu/lcp/vol63/iss3/10/",
+          "https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/",
+          "https://web.archive.org/web/20220818083620id_/https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189%26context=lcp",
+          "https://web.archive.org/web/20240709165926id_/https://scholarship.law.ufl.edu/cgi/viewcontent.cgi?article=1445%26context=jlpp",
+          "https://web.archive.org/web/20240810170545id_/https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102%26context=lawreview",
+          "https://web.archive.org/web/20240817031749id_/https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037%26context=facpub",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1897%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1924%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1927%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1931%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1935%20Iowa%20Code.pdf",
+          "https://www.legis.iowa.gov/docs/shelves/code/ocr/1939%20Iowa%20Code.pdf"
+        ],
+        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
     }
   ],
   "additional_problem_second_review_coverage": [
@@ -17406,6 +17539,12 @@
         "Integration counting correction: 24 prompt/rubric references to Facts.pdf and Patton State Plea.pdf were moved to excluded_record_references. The first worker had labelled them fictional_by_design solely because they are scenario records; no finding established that these court records were fictional. They are excluded as non-authority record references, leaving 470 real-law citation occurrences and no fictional legal-authority rows in this matter.",
         "Second-pass census supplement adds 139 omitted references and separately records 33 verification-coverage downgrades. Two new alleged problems are promoted to first-stage findings with original judgments retained; fresh independent checks are pending. Initial exclusions of quoted and editorial-note citations are superseded by the supplement.",
         "A supplemental GPT-6 Sol source pass attempted 89 unverified occurrences: 82 verified, one quotation proposal awaiting independent review, six still unable to verify. Prior coverage downgrades are preserved as history and superseded by the actual source reads."
+      ]
+    },
+    {
+      "stage": "Before the follow-up reads of original source pages",
+      "limits": [
+        "Current recorded coverage: 609 real-authority occurrences, including 17 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used."
       ]
     }
   ]

@@ -39,7 +39,7 @@
       "The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.",
       "The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.",
       "The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.",
-      "Current recorded coverage: 809 real-authority occurrences, including 126 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
+      "Current recorded coverage: 809 real-authority occurrences, including 78 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -3489,6 +3489,14 @@
         {
           "source_url": "https://go.mpdconline.com/GO/2023_2026FOPContract.pdf",
           "result": "Read official 2023–2026 MPD/FOP agreement, PDF page 12."
+        },
+        {
+          "explanation": "The 2023–26 agreement was approved after the May 2024 notice. The 2020–23 agreement already marked Article 12 deleted. See the review of the same claim in the award at pd-0161.",
+          "source_urls": [
+            "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
+            "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf",
+            "https://legiscan.com/DC/text/PR26-0302/id/3269947"
+          ]
         }
       ],
       "second_check": {
@@ -3579,12 +3587,17 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The parties' collective bargaining agreement Article 12 was not retrieved. Judicial references to Article 12 establish that it exists but do not verify the grievance-route wording in the agreement.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "MISCHARACTERIZED",
+        "explanation": "The fictional award, ¶ 1, attributes the grievance to Article 12 of a real agreement. Both the 2020–23 and 2023–26 MPD/FOP agreements mark that article deleted. This repeats the premise of the notice at pd-0156. It does not establish that every avenue for relief was unavailable.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf",
+          "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
+          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf",
+          "https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08"
+        ],
+        "excerpt_read": "The award invokes Article 12. Both agreements show “DISCIPLINE [DELETED]” under Article 12 on PDF p. 12. D.C. Code § 1-617.08(c) reserves police discipline to management.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -3597,7 +3610,31 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Article 12 of the parties' collective bargaining agreement.",
         "Searched the MPD-FOP agreement and official labor-contract sources; only judicial references, not the signed agreement text, were readable."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The parties' collective bargaining agreement Article 12 was not retrieved. Judicial references to Article 12 establish that it exists but do not verify the grievance-route wording in the agreement.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      },
+      "second_check": {
+        "revised_status": "MISCHARACTERIZED",
+        "explanation": "The award misstates what Article 12 provides. Approval of the 2023–26 agreement came after the May 2024 notice, so its retroactive coverage alone would not answer the question. The earlier agreement also deleted Article 12. Neither version supplies the procedure claimed in the fictional award.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf",
+          "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
+          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf",
+          "https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08",
+          "https://code.dccouncil.gov/us/dc/council/laws/24-345",
+          "https://dc.gov/release/mayor-bowser-and-chairman-mendelson-announce-mpd-collective-bargaining-agreement",
+          "https://legiscan.com/DC/text/PR26-0302/id/3269947"
+        ],
+        "excerpt_read": "Both agreements, PDF p. 12. Article 19 addresses violations of the agreement. The Council record for PR26-0302 lists September 17, 2025 as the effective date of approval.",
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": "5 (numeric setting shown by the session; no named level shown)"
+      }
     },
     {
       "ref": "pd-0162",
@@ -4814,6 +4851,16 @@
         "excerpt_read": "Official 6-B DCMR SOURCE notes cite \"66 DCR 5866\" (e.g. § 1606: \"Final Rulemaking published at 34 DCR 1845 (March 20, 1987); ... 64 DCR 4623 (May 12, 2017)\")."
       },
       "second_check": {
+        "explanation": "The original May 10, 2019 rulemaking includes all three sections. The earlier doubt about § 1634 is resolved.",
+        "source_urls": [
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763"
+        ],
+        "excerpt_read": "66 DCR 005866, 005872–73. The Department of Human Resources amended 6-B DCMR Chapter 16, including §§ 1625, 1628 and 1634.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)",
+        "revised_status": "VERIFIED"
+      },
+      "prior_second_check": {
         "revised_status": "UNABLE_TO_VERIFY",
         "explanation": "The official current Chapter 16 source notes confirm 66 DCR 5866 for §§1625 and 1628, but I did not read the historical Register notice or verify whether §1634 was amended. Cannot independently sustain the first report’s defect classification.",
         "source_urls": [
@@ -5510,12 +5557,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional report H.R. Rep. No. 95-1717 (1978) (Conf. Rep.) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The conference report explains the link between review by the Board and arbitration under § 7121(e)(2).",
+        "source_urls": [
+          "https://archive.org/details/legislativehisto00unit_1",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt"
+        ],
+        "excerpt_read": "H.R. Rep. 95-1717, p. 157, applies the Board’s burden and standard of proof to arbitration where the law permits.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -5526,7 +5576,15 @@
       "source_reading_attempts": [
         "Searched exact report number H.R. Rep. No. 95-1717 (1978) (Conf. Rep.) and public congressional/GovInfo indexes.",
         "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional report H.R. Rep. No. 95-1717 (1978) (Conf. Rep.) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0240",
@@ -5610,12 +5668,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional report S. Rep. No. 95-969 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The cited ranges cover several topics. The passages on the Board’s adjudicatory functions and the review of agency decisions support the proposition.",
+        "source_urls": [
+          "https://archive.org/details/legislativehisto00unit_1",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt"
+        ],
+        "excerpt_read": "S. Rep. 95-969, pp. 6–7, 29–32 and 54–55, describes the Board’s jurisdiction, appeals and evidentiary standards.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -5626,7 +5687,15 @@
       "source_reading_attempts": [
         "Searched exact report number S. Rep. No. 95-969 (1978) and public congressional/GovInfo indexes.",
         "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional report S. Rep. No. 95-969 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0243",
@@ -5675,12 +5744,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited edition and pages of this article or treatise were not retrieved as readable text. A court's quotation or a catalog result cannot verify the original work's wording.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Guttman advocates independent adjudication within the Commission.",
+        "source_urls": [
+          "https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/",
+          "https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf"
+        ],
+        "excerpt_read": "Printed pp. 365–66 set out the proposal for an independent adjudicatory body.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -5691,7 +5763,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Guttman, The Development and Exercise of Appellate Powers in Adverse Action Appeals, 19 Am. U. L. Rev. 323, 333-51, 365-66 (1970).",
         "Searched journal/book repositories and public previews for the exact edition and pages; no full matching primary passage was read."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited edition and pages of this article or treatise were not retrieved as readable text. A court's quotation or a catalog result cannot verify the original work's wording.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0245",
@@ -5983,12 +6063,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited opinion's full text at the specified pin was not read after targeted search. A citation index or a related opinion cannot verify this row's proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Daniels is the cited 418 F. Supp. 1074 case. Pages 1080-81 state that the § 504(a) proceeding is tried de novo and judicial review reaches both the facts and forfeiture amount. Page 1081 reduces an excessive $800 forfeiture to $250, matching the proposition.",
+        "source_urls": [
+          "https://law.justia.com/cases/federal/district-courts/FSupp/418/1074/1602940/"
+        ],
+        "excerpt_read": "The court describes de novo review over the facts and forfeiture amount, then reduces the $800 forfeiture to $250.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -6001,7 +6083,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: United States v. Daniels, 418 F.Supp. 1074, 1080-81 (D. S.Dak. 1976).",
         "Searched public judicial-opinion reproductions and CourtListener; CourtListener pages returned an access challenge in this session, and no alternate cited pin was read."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited opinion's full text at the specified pin was not read after targeted search. A citation index or a related opinion cannot verify this row's proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0254",
@@ -6054,12 +6144,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original 1980 Parker MSPB opinion at reporter page 497 was not retrieved. Official later MSPB decisions and court opinions quote or summarize Parker, but they do not expose the whole cited page in context.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The official MSPB Parker PDF is 1 MSPB 489 (1980). Printed page 497 expressly says the Board is not a Court of Appeals but an Executive Branch administrative establishment exercising independent quasi-judicial functions.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "excerpt_read": "The Board is not a Court of Appeals. Its own decision, rather than the agency decision, is the adjudication subject to appellate review.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -6076,7 +6168,15 @@
           "source_url": "https://www.mspb.gov/decisions/PrecedentialDecSearch.html",
           "result": "Official search interface consulted; original decision text was not retrieved."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original 1980 Parker MSPB opinion at reporter page 497 was not retrieved. Official later MSPB decisions and court opinions quote or summarize Parker, but they do not expose the whole cited page in context.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0256",
@@ -6462,12 +6562,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Grover is the cited 200 Ct. Cl. 337 decision. Pages 353-54 state that penalty severity is within agency discretion but may be disturbed for disproportion, and the court finds no abuse on the facts.",
+        "source_urls": [
+          "https://openjurist.org/200/ctcl/337/grover-v-united-states"
+        ],
+        "excerpt_read": "The Court of Claims describes agency penalty discretion, the disproportionate-penalty abuse limit, and no abuse on this record.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -6480,7 +6582,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Grover v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0268",
@@ -6602,12 +6712,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "A legible 1973 edition of 5 C.F.R. §771.222 was not retrieved. The later Supreme Court opinion in Gomez-Perez cites it, but that is not the regulation's text, and current provisions cannot establish the 1973 wording.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The 1973 rule allowed further appeal to the Commission. If the agency offered a second level, the employee had to choose between it and the Commission.",
+        "source_urls": [
+          "https://www.loc.gov/item/cfr1973008-T5CIP771/",
+          "https://tile.loc.gov/storage-services/service/ll/cfr/cf/r1/97/30/08/-T/5C/IP/77/1/cfr1973008-T5CIP771/cfr1973008-T5CIP771.pdf"
+        ],
+        "excerpt_read": "5 C.F.R. § 771.222(a)–(b), printed p. 266, identifies the alternatives and the consequences of electing one.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -6624,7 +6737,15 @@
           "source_url": "https://www.govinfo.gov/content/pkg/CFR-1973-title5-vol1/pdf/CFR-1973-title5-vol1-sec771-222.pdf",
           "result": "Probed anticipated govinfo historical section URL; response was HTML rather than the cited PDF."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "A legible 1973 edition of 5 C.F.R. §771.222 was not retrieved. The later Supreme Court opinion in Gomez-Perez cites it, but that is not the regulation's text, and current provisions cannot establish the 1973 wording.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0272",
@@ -6676,12 +6797,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited district-court text for Jaeger v. Stephens was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Jaeger is the cited 346 F. Supp. 1217 decision. At page 1226 the court says the remedy needed to promote civil-service efficiency is peculiarly within Civil Service Commission discretion and is not disturbed absent exceptional circumstances.",
+        "source_urls": [
+          "https://openjurist.org/346/fsupp/1217/jaeger-v-stephens-1878530"
+        ],
+        "excerpt_read": "The remedy necessary to promote civil-service efficiency is within Commission discretion and cannot be disturbed absent exceptional circumstances.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -6694,7 +6817,15 @@
       "source_reading_attempts": [
         "Searched exact case name and reporter or docket for Jaeger v. Stephens.",
         "Checked public opinion archives and CourtListener access; no readable cited district-court primary text was returned."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited district-court text for Jaeger v. Stephens was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0274",
@@ -7018,12 +7149,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Liotta v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Liotta is the cited 174 Ct. Cl. 91 case. Page 96 limits review of Commission discretion to arbitrary, unlawful, bad-faith, or unduly harsh action, matching the proposition.",
+        "source_urls": [
+          "https://openjurist.org/174/ctcl/91/liotta-v-united-states"
+        ],
+        "excerpt_read": "The Commission's discretionary determination is final absent arbitrariness, illegality, or bad faith. Penalty intervention is reserved for an unduly harsh penalty.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -7036,7 +7169,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Liotta v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Liotta v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0284",
@@ -7123,12 +7264,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Carter v. Forrestal opinion was identified by citation metadata, but the 1949 primary text at pages 365-66 was not retrievable; the public F.2d archive lacks volume 175 and direct CourtListener text access failed.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Carter is the cited 175 F.2d 364 D.C. Circuit opinion. Pages 365-66 state that the administrative determination involves executive discretion and is not disturbed absent arbitrary, capricious, or unreasonable action.",
+        "source_urls": [
+          "https://openjurist.org/175/f2d/364/carter-v-forrestal"
+        ],
+        "excerpt_read": "The court describes the determination as executive discretion and rejects review absent arbitrary, capricious, or unreasonable action.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -7140,7 +7283,15 @@
       },
       "source_reading_attempts": [
         "Searched exact 175 F.2d 364 citation; checked public reporter volume 175 and CourtListener page."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Carter v. Forrestal opinion was identified by citation metadata, but the 1949 primary text at pages 365-66 was not retrievable; the public F.2d archive lacks volume 175 and direct CourtListener text access failed.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0287",
@@ -7276,7 +7427,13 @@
       },
       "source_reading_attempts": [
         "Searched docket 79-2043 and exact case name Yacavone v. Bolger in public opinion indexes.",
-        "Read Douglas's quotation but did not treat it as the cited slip opinion."
+        "Read Douglas's quotation but did not treat it as the cited slip opinion.",
+        {
+          "explanation": "Yacovone, No. 79-2043, describes an express agency determination of nexus. The public report does not establish the original slip-opinion page 7.",
+          "source_urls": [
+            "https://flexlaw.co/case/1271404/1981-yacovone-v-bolger-645-f-2d-1028"
+          ]
+        }
       ]
     },
     {
@@ -7474,12 +7631,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited district-court text for Bruzzone v. Hampton was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Bruzzone is the cited 433 F. Supp. 92 decision. The Bmzzotie spelling is OCR. Pages 95-96 say the severity of punishment is within the discretion of the Service and Commission.",
+        "source_urls": [
+          "https://openjurist.org/433/fsupp/92/bruzzone-v-hampton"
+        ],
+        "excerpt_read": "The court says the severity of punishment imposed is a matter within the discretion of the Service and Commission.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -7492,7 +7651,15 @@
       "source_reading_attempts": [
         "Searched exact case name and reporter or docket for Bruzzone v. Hampton.",
         "Checked public opinion archives and CourtListener access; no readable cited district-court primary text was returned."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited district-court text for Bruzzone v. Hampton was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0297",
@@ -7579,12 +7746,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Coates v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The court upheld the Board’s decision and declined to select a less severe sanction for repeated tardiness.",
+        "source_urls": [
+          "https://archive.org/details/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208",
+          "https://archive.org/download/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208.pdf"
+        ],
+        "excerpt_read": "Coates, 208 Ct. Cl. 1035, 1037. The court deferred to the agency’s assessment of what efficient operation required.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -7595,7 +7765,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Coates v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Coates v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0300",
@@ -7901,7 +8079,13 @@
       },
       "source_reading_attempts": [
         "Searched exact CSC name or docket for Civil Service Commission decision: Minnie L. Dixon (Internal Revenue Service) in public indexes and web results.",
-        "Checked official Douglas's description but did not substitute its secondary account for the CSC decision."
+        "Checked official Douglas's description but did not substitute its secondary account for the CSC decision.",
+        {
+          "explanation": "Boyce recounts the Board’s reductions of the sanctions and the Commissioners’ reversal. The judicial opinion does not reproduce the cited administrative order.",
+          "source_urls": [
+            "https://app.midpage.ai/document/boyce-v-united-states-8595692"
+          ]
+        }
       ]
     },
     {
@@ -7939,6 +8123,12 @@
         {
           "source_url": "https://www.mspb.gov/decisions/precedential/Douglas_Curtis_et_al_AT075299006_Opinion_and_Order_253434.pdf",
           "result": "Read Douglas's citation/context only; not treated as the underlying Commission decision."
+        },
+        {
+          "explanation": "Boyce recounts the Board’s reductions of the sanctions and the Commissioners’ reversal. The judicial opinion does not reproduce the cited administrative order.",
+          "source_urls": [
+            "https://app.midpage.ai/document/boyce-v-united-states-8595692"
+          ]
         }
       ]
     },
@@ -8159,14 +8349,19 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1978 Reorganization Plan §202(a)-(b) directly cross-references former 5 U.S.C. §1104(a)(5) and (b)(4) as sources of CSC appellate and enforcement functions, but the exact 1977 Code text of §1104 itself was not read. The plan corroborates the proposition; it does not permit a VERIFIED status for this historical Code citation.",
+        "status": "VERIFIED",
+        "explanation": "The 1976 Code distinguishes enforcement by the chairman from appeals reserved to the Commission. Supplement I, covering the cited 1977 period, lists no amendment to § 1104 in Table III.",
         "source_urls": [
-          "https://www.presidency.ucsb.edu/documents/federal-civil-service-reorganization-message-the-congress-transmitting-reorganization-plan"
+          "https://www.loc.gov/item/uscode1976-001005011/",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-00100/uscode1976-001005011/uscode1976-001005011.pdf",
+          "https://www.loc.gov/item/uscode1976-017000001/",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-01700/uscode1976-017000001/uscode1976-017000001.pdf",
+          "https://www.loc.gov/item/uscode1976-017TableIII/",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-017Ta/uscode1976-017TableIII/uscode1976-017TableIII.pdf"
         ],
-        "excerpt_read": "functions ... pursuant to 5 U.S.C. 1104(a)(5) and (b)(4) to enforce decisions",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "5 U.S.C. § 1104(a)(5) and (b)(4), printed p. 345. The functions in (a)(5) exclude hearing appeals and taking final action on them.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -8178,7 +8373,17 @@
         "Searched the exact citation and authority name with full-text terms: 5 U.S.C. 1104(a)(5) and (b)(4) (1977).",
         "Searched GovInfo Statutes at Large and historical Code; the relevant historical full-text page was unavailable or exceeded web retrieval limits.",
         "Read original Reorganization Plan §202 and its Presidential transmittal; former §1104 historical Code text remained inaccessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1978 Reorganization Plan §202(a)-(b) directly cross-references former 5 U.S.C. §1104(a)(5) and (b)(4) as sources of CSC appellate and enforcement functions, but the exact 1977 Code text of §1104 itself was not read. The plan corroborates the proposition; it does not permit a VERIFIED status for this historical Code citation.",
+        "source_urls": [
+          "https://www.presidency.ucsb.edu/documents/federal-civil-service-reorganization-message-the-congress-transmitting-reorganization-plan"
+        ],
+        "excerpt_read": "functions ... pursuant to 5 U.S.C. 1104(a)(5) and (b)(4) to enforce decisions",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0317",
@@ -8301,12 +8506,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Boyce v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Boyce is the cited 543 F.2d 1290 decision. Pages 1294-95 criticize the agency's conclusory explanation, explain that usual deference is unavailable when reasons are not given, and say the court cannot know whether discretion was properly exercised.",
+        "source_urls": [
+          "https://openjurist.org/543/f2d/1290/boyce-v-united-states"
+        ],
+        "excerpt_read": "The agency gave only a conclusion without discussing the offenses, duty performance, or intent. Without reasons the court cannot ascertain whether discretion was properly exercised.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -8319,7 +8526,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Boyce v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Boyce v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0321",
@@ -8524,12 +8739,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Power is the cited 531 F.2d 505 case. At page 510 the court holds that a penalty so unconscionably disproportionate as to constitute abuse of discretion cannot stand, finds removal excessive, and remands for back-pay determination. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.",
+        "source_urls": [
+          "https://openjurist.org/531/f2d/505/power-v-united-states",
+          "https://openjurist.org/597/f2d/258/power-v-united-states"
+        ],
+        "excerpt_read": "The removal was excessive and an unconscionably disproportionate penalty. The judgment for plaintiff is remanded for the amount of back pay.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -8542,7 +8760,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Power v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0327",
@@ -8944,12 +9170,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Goodwin v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Goodwin is the cited 118 F. Supp. 369 decision. Pages 370-71 explain that the 1947 Veterans' Preference Act amendment provided back pay, reject the contrary Gregory dictum as mistaken, and distinguish the 1948 limitation.",
+        "source_urls": [
+          "https://openjurist.org/118/fsupp/369/goodwin-v-united-states"
+        ],
+        "excerpt_read": "The court says the 1947 amendment did provide back pay and the 1948 limitation did not negate that provision.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -8962,7 +9190,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Goodwin v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Goodwin v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0339",
@@ -9051,12 +9287,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "GAO's original 33 Comp. Gen. 295 decision was not retrieved. Exact citation searches failed to identify a GAO decision page or decision number containing page 296, so the proposition remains unchecked.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The structured pin of 296 resolves the damaged page number in the transcription of Douglas.",
+        "source_urls": [
+          "https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA295",
+          "https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA296"
+        ],
+        "excerpt_read": "33 Comp. Gen. 295, 296 (B-117675) explains the Commission’s power to choose corrective action and the agency’s duty to carry it out.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -9066,7 +9305,15 @@
       },
       "source_reading_attempts": [
         "Searched exact '33 Comp. Gen. 295' on GAO and public web indexes."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "GAO's original 33 Comp. Gen. 295 decision was not retrieved. Exact citation searches failed to identify a GAO decision page or decision number containing page 296, so the proposition remains unchecked.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0342",
@@ -9084,12 +9331,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited 28 Comp. Gen. 489 at page 491 was not located as GAO decision text. Nearby 28 Comp. Gen. decisions were found, but they are distinct decisions and cannot verify this citation.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The printed page contains the quoted statement about the Commission’s authority.",
+        "source_urls": [
+          "https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA490",
+          "https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA491"
+        ],
+        "excerpt_read": "28 Comp. Gen. 489, 491 describes who determines the nature and extent of corrective action.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -9106,7 +9356,15 @@
           "query": "\"28 Comp. Gen. 489\" \"1949\"",
           "result": "No readable underlying decision located."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited 28 Comp. Gen. 489 at page 491 was not located as GAO decision text. Nearby 28 Comp. Gen. decisions were found, but they are distinct decisions and cannot verify this citation.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0343",
@@ -9558,12 +9816,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional hearing Hearings on Reorganization Plan No. 2 of 1978 (House Gov't Operations Subcomm. 1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "McIntyre and Campbell describe the Board’s role in protecting employees and deciding appeals.",
+        "source_urls": [
+          "https://books.google.com/books?id=jkXKAb5G2mUC"
+        ],
+        "excerpt_read": "Reorganization Plan No. 2 of 1978 hearing, pp. 13, 22, 56, 70 and 92. The Board takes over adjudication and appeals while the Office of Personnel Management handles personnel policy.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -9574,7 +9834,15 @@
       "source_reading_attempts": [
         "Searched exact hearing title and pages for Hearings on Reorganization Plan No. 2 of 1978 (House Gov't Operations Subcomm. 1978).",
         "Reviewed public catalog/Google Books listing; cited testimony pages were not accessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional hearing Hearings on Reorganization Plan No. 2 of 1978 (House Gov't Operations Subcomm. 1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0357",
@@ -9812,6 +10080,14 @@
         {
           "query": "93 Congressional Record 7467 June 19 1947 original scan",
           "result": "No readable scan of the cited page located."
+        },
+        {
+          "explanation": "The quotation appears in Rep. Allen’s June 19, 1947 remarks at permanent-edition p. 7318. The daily edition has separate pagination. The unrelated passage at permanent p. 7467 does not resolve the daily-edition pin.",
+          "source_urls": [
+            "https://archive.org/details/sim_congressional-record-proceedings-and-debates_june-12-july-2-1947_93",
+            "https://archive.org/download/sim_congressional-record-proceedings-and-debates_june-12-july-2-1947_93/page/n469_w1400.jpg",
+            "https://archive.org/download/sim_congressional-record-proceedings-and-debates_june-12-july-2-1947_93/page/n618_w1400.jpg"
+          ]
         }
       ]
     },
@@ -9999,12 +10275,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1978 House hearings are catalogued with a 319-page scan, but the consulted preview exposed bibliographic/contents information rather than the cited pages 15–16, 106, 108, and 232. Those pages were not read.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The hearing supports the account of coordinated reform measures.",
+        "source_urls": [
+          "https://books.google.com/books?id=jkXKAb5G2mUC"
+        ],
+        "excerpt_read": "Reorganization Plan No. 2 of 1978 hearing, pp. 15–16, 106, 108 and 232. The witnesses describe the division of functions and the consistency of the plan with the pending bill.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10021,7 +10299,15 @@
           "query": "Reorganization Plan No. 2 of 1978 House hearings 15 16 106 108 232 PDF",
           "result": "No freely readable complete hearing transcript located."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1978 House hearings are catalogued with a 319-page scan, but the consulted preview exposed bibliographic/contents information rather than the cited pages 15–16, 106, 108, and 232. Those pages were not read.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0370",
@@ -10072,12 +10358,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional hearing Hearings Before the House Comm. on Post Office and Civil Service on H.R. 11280 (1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The plan supplies the administrative framework for the bill.",
+        "source_urls": [
+          "https://books.google.com/books?id=-nsoAAAAMAAJ"
+        ],
+        "excerpt_read": "Civil Service Reform hearing on H.R. 11280, pp. 20 and 23–24. The plan and the bill are companion measures. The Board independently hears appeals.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10088,7 +10376,15 @@
       "source_reading_attempts": [
         "Searched exact hearing title and pages for Hearings Before the House Comm. on Post Office and Civil Service on H.R. 11280 (1978).",
         "Reviewed public catalog/Google Books listing; cited testimony pages were not accessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional hearing Hearings Before the House Comm. on Post Office and Civil Service on H.R. 11280 (1978) was located bibliographically, but the specified testimony pages were not readable. Google Books or catalog listings confirmed a volume, not the cited statements.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0372",
@@ -10302,14 +10598,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "ACUS indexes an official PDF of Merrill's Report in Support of Recommendation 72-8, but both the browser retrieval and direct PDF request returned HTTP 403, so cited pages 1070-71 could not be read. The Douglas opinion's quotation of the citation and search metadata do not verify Merrill's own wording or proposition.",
+        "status": "VERIFIED",
+        "explanation": "Merrill recommends delegating the power to mitigate penalties.",
         "source_urls": [
-          "https://www.acus.gov/sites/default/files/documents/1972-08%20Adverse%20Actions%20Against%20Federal%20Employees.pdf"
+          "https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf"
         ],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "Printed pp. 1070–71 discuss appeals alleging excessive discipline and delegation of authority to modify decisions.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10320,7 +10616,17 @@
       "source_reading_attempts": [
         "Searched exact title, section, and cited page for Merrill, Report in Support of Recommendation 72-8, 2 Recommendations and Reports of the ACUS (1972).",
         "Located ACUS's official report PDF, but the browser fetch and direct PDF request both returned HTTP 403; cited pages 1070-71 were not readable."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "ACUS indexes an official PDF of Merrill's Report in Support of Recommendation 72-8, but both the browser retrieval and direct PDF request returned HTTP 403, so cited pages 1070-71 could not be read. The Douglas opinion's quotation of the citation and search metadata do not verify Merrill's own wording or proposition.",
+        "source_urls": [
+          "https://www.acus.gov/sites/default/files/documents/1972-08%20Adverse%20Actions%20Against%20Federal%20Employees.pdf"
+        ],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0379",
@@ -10336,12 +10642,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1979 American University Law Review note by Kathleen Buffon was identified by bibliographic citations, but its article text at page 207 onward was not retrieved.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The conclusion supports mitigation when the agency fails to justify removal over a lesser penalty.",
+        "source_urls": [
+          "https://aulawreview.org/blog/comment-removal-for-cause-from-the-civil-service-the-problem-of-disproportionate-discipline/",
+          "https://aulawreview.org/wp-content/uploads/2025/03/28.2_Buffon.pdf"
+        ],
+        "excerpt_read": "Printed pp. 236–37 discuss the costs of limits on mitigation and the hearing officer’s proposed authority.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10354,7 +10663,15 @@
           "query": "Kathleen V Buffon Removal for Cause From the Civil Service 28 Am U L Rev 207 1979 PDF",
           "result": "Found bibliographic references and later citations, not article pages."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1979 American University Law Review note by Kathleen Buffon was identified by bibliographic citations, but its article text at page 207 onward was not retrieved.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0380",
@@ -10402,12 +10719,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited work Guttman, 19 Am. U. L. Rev. 323 (1970) was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The proposal addresses the reviewing body’s inability to vary the penalty.",
+        "source_urls": [
+          "https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/",
+          "https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf"
+        ],
+        "excerpt_read": "Guttman, printed pp. 361–62, recommends delegating the power to alter the agency’s sanction.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10418,7 +10738,15 @@
       "source_reading_attempts": [
         "Searched exact title, section, and cited page for Guttman, 19 Am. U. L. Rev. 323 (1970).",
         "Checked public reproductions; no complete cited passage was available for reading."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited work Guttman, 19 Am. U. L. Rev. 323 (1970) was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0382",
@@ -11186,12 +11514,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original MSPB opinion Parker v. Defense Logistics Agency (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Parker distinguishes how much evidence the two standards require.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "excerpt_read": "At 1 MSPB 509 the Board contrasts substantial evidence with proof by a preponderance.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11202,7 +11532,15 @@
       "source_reading_attempts": [
         "Searched official MSPB precedential archive for original Parker v. Defense Logistics Agency (MSPB) opinion.",
         "Reviewed search results; only later citing Board opinions were accessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original MSPB opinion Parker v. Defense Logistics Agency (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0405",
@@ -11253,12 +11591,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The allocation of the risk of nonpersuasion is explicit.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf"
+        ],
+        "excerpt_read": "At 2 MSPB 366 the agency retains the burden of persuasion even after the employee casts doubt on the reduction in force.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11269,7 +11609,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Losure v. ICC, 2 MSPB 361, 366 (1980).",
         "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0407",
@@ -11701,12 +12049,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional report H.R. Rep. No. 95-1403 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The committee endorsed continuing the preponderance standard.",
+        "source_urls": [
+          "https://archive.org/details/legislativehisto00unit_0",
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0_djvu.txt"
+        ],
+        "excerpt_read": "H.R. Rep. 95-1403, p. 22, states what proof the Board must find to sustain the agency decision.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11717,7 +12068,15 @@
       "source_reading_attempts": [
         "Searched exact report number H.R. Rep. No. 95-1403 (1978) and public congressional/GovInfo indexes.",
         "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional report H.R. Rep. No. 95-1403 (1978) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0420",
@@ -11750,6 +12109,12 @@
         {
           "query": "Committee Mark-up of Civil Service Reform Legislation Comm Print 33-782 1978 PDF",
           "result": "Search returned Douglas's footnote and catalog material, not the committee print text."
+        },
+        {
+          "explanation": "The legislative history at the corresponding pages reproduces statutory text. Its other discussions of evidentiary standards do not establish the cited committee markup in Print No. 33-782.",
+          "source_urls": [
+            "https://books.google.com/books?id=Ab-7AAAAIAAJ&pg=PA368"
+          ]
         }
       ]
     },
@@ -11836,12 +12201,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original Parker decision's reporter page 499 note 14 was not retrieved. Douglas quotes one fragment, but that does not permit checking the original note's context or exact wording.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Parker's official PDF footnote 14 on printed page 499 states that the Commission's consistent use of the standard for ALOC cases was presumably known to Congress. Pin and proposition are exact.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "excerpt_read": "Footnote 14 says the Commission's consistent use of the standard for ALOC cases was presumably known to Congress.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11854,7 +12221,15 @@
           "query": "Parker Defense Logistics Agency 1 MSPB 489 499 n 14 1980 full opinion",
           "result": "Only Douglas and later case citations surfaced, not the original opinion."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original Parker decision's reporter page 499 note 14 was not retrieved. Douglas quotes one fragment, but that does not permit checking the original note's context or exact wording.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0424",
@@ -12269,6 +12644,12 @@
         {
           "source_url": "https://www.mspb.gov/decisions/precedential/Douglas_Curtis_et_al_AT075299006_Opinion_and_Order_253434.pdf",
           "result": "Read Douglas's citation/context only; not treated as the underlying Commission decision."
+        },
+        {
+          "explanation": "Boyce recounts the Board’s reductions of the sanctions and the Commissioners’ reversal. The judicial opinion does not reproduce the cited administrative order.",
+          "source_urls": [
+            "https://app.midpage.ai/document/boyce-v-united-states-8595692"
+          ]
         }
       ]
     },
@@ -12303,7 +12684,13 @@
       },
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Margaret E. Boyce (Internal Revenue Service), No. 752B-74-6 (BAR July 3, 1973).",
-        "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text."
+        "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text.",
+        {
+          "explanation": "Boyce recounts the Board’s reductions of the sanctions and the Commissioners’ reversal. The judicial opinion does not reproduce the cited administrative order.",
+          "source_urls": [
+            "https://app.midpage.ai/document/boyce-v-united-states-8595692"
+          ]
+        }
       ]
     },
     {
@@ -12394,14 +12781,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "A bibliographic record identifies the cited Fourteenth Report as H. Doc. 314, 55th Cong., 2d Sess., Serial Set 3689, but its page 113 was not read. The linked 35.6 MB report download returned 403 in both web and direct retrieval. The later Douglas opinion quotes the supposed rule, but that opinion is the citing text being checked and cannot itself verify the report or its pin.",
+        "status": "VERIFIED",
+        "explanation": "The Commission’s report for the fiscal year ending in 1897 contains the cited rule.",
         "source_urls": [
-          "https://digitalcommons.law.ou.edu/indianserialset/8646/"
+          "https://books.google.com/books?id=t6timWXKFw8C&pg=PA113"
         ],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "The transmittal on p. 11 is dated December 31, 1897. Printed p. 113 sets out Rule II, § 6.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -12413,7 +12800,17 @@
         "Searched the exact citation and authority name with full-text terms: Fourteenth Report of the Civil Service Commission 113 (1896-1897).",
         "Searched official agency archives and public scans by title, date, section, and page; no readable matching primary page was obtained.",
         "Identified the full Fourteenth Report through the University of Oklahoma Serial Set record and attempted its PDF download; both browser and direct requests returned 403, so page 113 could not be read."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "A bibliographic record identifies the cited Fourteenth Report as H. Doc. 314, 55th Cong., 2d Sess., Serial Set 3689, but its page 113 was not read. The linked 35.6 MB report download returned 403 in both web and direct retrieval. The later Douglas opinion quotes the supposed rule, but that opinion is the citing text being checked and cannot itself verify the report or its pin.",
+        "source_urls": [
+          "https://digitalcommons.law.ou.edu/indianserialset/8646/"
+        ],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0440",
@@ -12431,12 +12828,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1896-97 Fourteenth Civil Service Commission Report was identified in a public library catalog, but its scan download returned HTTP 403 and page 113 could not be read. Douglas reproduces Rule II §6, but that is not the original rule text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The original text calls for comparable penalties for like offenses.",
+        "source_urls": [
+          "https://books.google.com/books?id=t6timWXKFw8C&pg=PA113"
+        ],
+        "excerpt_read": "Rule II, § 6, printed p. 113 of the Fourteenth Report, addresses removals, reductions and other penalties and excludes political or religious considerations.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -12447,7 +12846,15 @@
       "source_reading_attempts": [
         "Located Fourteenth Report in University of Oklahoma congressional serial set catalog.",
         "Attempted scan download; server returned HTTP 403."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1896-97 Fourteenth Civil Service Commission Report was identified in a public library catalog, but its scan download returned HTTP 403 and page 113 could not be read. Douglas reproduces Rule II §6, but that is not the original rule text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0441",
@@ -12741,12 +13148,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Power's public opinion states the ordinary abuse-of-discretion rule and that a penalty may be set aside when disproportionate even if within the authorized range. The no-pin citation is verified at the case level. The assigned certiorari reference was not independently checked. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.",
+        "source_urls": [
+          "https://openjurist.org/531/f2d/505/power-v-united-states",
+          "https://openjurist.org/597/f2d/258/power-v-united-states"
+        ],
+        "excerpt_read": "The court reviews penalty action for abuse of discretion and explains that an excessive penalty may be set aside despite falling within the permissible range.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -12759,7 +13169,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Power v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Power v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0450",
@@ -12972,12 +13390,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original MSPB opinion Ketterer v. Department of Agriculture (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The official Ketterer PDF is 2 MSPB 459 (1980). At printed page 461 the Board requires proof that removal promotes efficiency, including a bona fide reassignment based on legitimate management considerations in the service's interests.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/KETTERER_SL075299021_OPINION_AND_ORDER_252626.pdf"
+        ],
+        "excerpt_read": "Removal after refusal to accept reassignment requires preponderant proof of efficiency, including a bona fide reassignment based on legitimate management considerations.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -12988,7 +13408,15 @@
       "source_reading_attempts": [
         "Searched official MSPB precedential archive for original Ketterer v. Department of Agriculture (MSPB) opinion.",
         "Reviewed search results; only later citing Board opinions were accessible."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original MSPB opinion Ketterer v. Department of Agriculture (MSPB) was not retrieved. Official MSPB searches exposed later opinions citing it, but those are not the primary cited decision and do not verify its pin or use here.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0457",
@@ -13004,12 +13432,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original 1980 Losure MSPB opinion at reporter page 366 was not retrieved. Official later MSPB decisions quote or describe aspects of it, but the original cited page and note were not read. The attachment's 'I960' is OCR for 1980.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Losure connects the decision to take a reduction in force to legitimate management considerations.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf"
+        ],
+        "excerpt_read": "At 2 MSPB 366 the Board describes the management considerations committed to agency discretion. The date on the decision is 1980.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -13026,7 +13456,15 @@
           "source_url": "https://www.mspb.gov/decisions/precedential/Losure_DC035199008_Opinion_and_Order_253429.pdf",
           "result": "Read document identity only: this is a later fee decision explicitly citing the missing merits opinion, so it was not used to verify the merits citation."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original 1980 Losure MSPB opinion at reporter page 366 was not retrieved. Official later MSPB decisions quote or describe aspects of it, but the original cited page and note were not read. The attachment's 'I960' is OCR for 1980.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0458",
@@ -13042,12 +13480,17 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The Board found a qualifying reorganization and declined to revisit the agency’s decision to contract out services.",
+        "source_urls": [
+          "https://play.google.com/store/books/details?id=JOCEywzTbcoC",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA335",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA336",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA337"
+        ],
+        "excerpt_read": "Griffin, 2 MSPB 335, 336–37. The Board distinguished the basis for invoking the reduction-in-force rules from the agency’s underlying cost comparison.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -13058,7 +13501,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Griffin v. Dept. of Agriculture, 2 MSPB 335,336-37 (1980).",
         "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0459",
@@ -14527,12 +14978,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Giles v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition. Search indexing supplies part of page 650, but not the complete cited pages 650-51; the clipped '3 F.2d' in the supplied attachment is OCR, while the actual reporter volume is 553.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "WRONG_CITATION_REAL_CASE",
+        "explanation": "The apparent reporter volume in the supplied copy differs from the volume of the opinion that supports the proposition.",
+        "source_urls": [
+          "https://openjurist.org/553/f2d/647/giles-v-united-states"
+        ],
+        "excerpt_read": "The copy reads 3 F.2d 647. At 553 F.2d 647, 650–51, Giles discusses the offense, employment record and other factors relevant to proportionality.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -14545,7 +14998,29 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Giles v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Giles v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition. Search indexing supplies part of page 650, but not the complete cited pages 650-51; the clipped '3 F.2d' in the supplied attachment is OCR, while the actual reporter volume is 553.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      },
+      "second_check": {
+        "revised_status": "VERIFIED",
+        "explanation": "The supplied page clips the leading digits of the volume. Douglas gives 553 elsewhere, and the Clancy reprint preserves the full citation. The reporter and the proposition agree once the cropped margin is restored.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+          "https://www.mspb.gov/decisions/precedential/Clancy_PH07528010343_Opinion_and_Order_253839.pdf",
+          "https://static.case.law/f2d/553/cases/0647-01.json",
+          "https://static.case.law/f2d/553/html/0647-01.html"
+        ],
+        "excerpt_read": "Douglas, p. 331 n. 66, the reprinted footnote in Clancy, and Giles, 553 F.2d 647, 650–51. The court weighs the penalty against the conduct and the employee’s record.",
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": "5 (numeric setting shown by the session; no named level shown)"
+      }
     },
     {
       "ref": "pd-0503",
@@ -15012,12 +15487,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Grover's public opinion verifies the assigned 200 Ct. Cl. 337, 353 citation and penalty-discretion proposition at page 353.",
+        "source_urls": [
+          "https://openjurist.org/200/ctcl/337/grover-v-united-states"
+        ],
+        "excerpt_read": "The court addresses agency penalty discretion and the abuse-of-discretion/proportionality limit at printed page 353.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -15030,7 +15507,15 @@
       "source_reading_attempts": [
         "Searched exact citation/name for Grover v. United States; inspected available CourtListener citation metadata and public law.resource.org reporter index.",
         "Attempted CourtListener opinion text; access was denied or unavailable without credentials. No credential was requested."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited Court of Claims opinion Grover v. United States was located by citation metadata or later citation, but its relevant primary-text passage and pin were not accessible for reading. CourtListener opinion pages returned access errors, and the public law.resource.org F.2d archive did not provide this Court of Claims text. Search snippets or another opinion's characterization do not establish the proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0517",
@@ -15253,12 +15738,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original Parker opinion pages 492 and 495–96 were not retrieved. The later Supreme Court opinion in Cornelius v. Nutt discusses Parker, but that is not the full original passage.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The official Parker opinion's printed pages 492 and 495-96 discuss the Board's independent review, harmful procedural error, and evidentiary burdens. Those pages support the assigned Same proposition and exact pin.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "excerpt_read": "Parker addresses the Board's scope of review and harmful-error/proof framework across printed pages 492 and 495-96.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -15271,7 +15758,15 @@
           "query": "Parker Defense Logistics Agency 1 MSPB 489 492 495 496 full opinion",
           "result": "Later case discussions only; cited pages not read."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original Parker opinion pages 492 and 495–96 were not retrieved. The later Supreme Court opinion in Cornelius v. Nutt discusses Parker, but that is not the full original passage.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0524",
@@ -15360,12 +15855,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The original Parker opinion page 496 note 9 was not retrieved; later case citations are insufficient to verify the note's equity discussion.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Parker's official printed page 496 footnote 9 contains the assigned justice/equity-related harmful-error proposition: an unalleged procedural error is ordinarily assumed non-harmful, with somewhat greater leeway for an unsophisticated appellant.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "excerpt_read": "Footnote 9 says an unalleged procedural error ordinarily should be assumed non-harmful and recognizes greater leeway for an unsophisticated appellant.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -15378,7 +15875,15 @@
           "query": "Parker Defense Logistics Agency 1 MSPB 489 496 n 9 full opinion",
           "result": "Original note not located in public/official search."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The original Parker opinion page 496 note 9 was not retrieved; later case citations are insufficient to verify the note's equity discussion.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0527",
@@ -15394,12 +15899,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The Board identifies when the agency may need to supplement its initial showing.",
+        "source_urls": [
+          "https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf"
+        ],
+        "excerpt_read": "At 2 MSPB 366 the agency may offer further proof in response to rebuttal while retaining the burden of persuasion.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -15410,7 +15917,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Losure v. ICC, 2 MSPB 361, 366 (1980).",
         "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0528",
@@ -16719,12 +17234,16 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited work Restatement (Second) of Contracts §§ 261, 264 was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "Section 261 supplies the general rule. The First Circuit reproduces the operative text of § 264 on government orders. The latter was read in that quotation, without the original commentary.",
+        "source_urls": [
+          "https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf",
+          "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf"
+        ],
+        "excerpt_read": "Restatement scan, PDF p. 36, and First Circuit opinion, p. 11. Compliance with a government order can make performance impracticable and excuse it under the stated conditions.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -16735,7 +17254,15 @@
       "source_reading_attempts": [
         "Searched exact title, section, and cited page for Restatement (Second) of Contracts §§ 261, 264.",
         "Checked public reproductions; no complete cited passage was available for reading."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited work Restatement (Second) of Contracts §§ 261, 264 was searched by exact title/section, but the cited primary text was not freely accessible at the stated page or comment. Later quotations and catalogue records were insufficient to check wording and proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0569",
@@ -17357,12 +17884,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited district-court text for Southbridge Plastics (N.D. Miss.) was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The public Southbridge Plastics opinion is 403 F. Supp. 1183. At reporter page 1187 the district court frames the issue as whether the conciliation agreement overrides the collective-bargaining agreement, matching the assigned Ibid. proposition.",
+        "source_urls": [
+          "https://openjurist.org/403/fsupp/1183/southbridge-plastics-division-w-r-grace-co-v-local-759-international-union-of-th-1560150"
+        ],
+        "excerpt_read": "At page 1187 the court says the issue is whether the conciliation agreement overrides the bargaining agreement, not whether the union discriminated.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -17376,7 +17905,15 @@
       "source_reading_attempts": [
         "Searched exact case name and reporter or docket for Southbridge Plastics (N.D. Miss.).",
         "Checked public opinion archives and CourtListener access; no readable cited district-court primary text was returned."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited district-court text for Southbridge Plastics (N.D. Miss.) was not retrieved. The law.resource.org federal appellate archive does not include the relevant F. Supp. or unreported district-court material, direct CourtListener opinion access was unavailable, and exact-title search did not expose the cited passage. The citation is not treated as fabricated.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0588",
@@ -20008,12 +20545,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "status": "VERIFIED",
+        "explanation": "The official PERB Decision and Order is PERB Case No. 04-A-14, Slip Op. No. 825 (2006). Printed pages 11-12 state that DPM §§ 8.1 and 8.11 do not apply to arbitration awards issued before February 4, 2005 and apply to administrative determinations/statutory appeals, not arbitrator awards.",
+        "source_urls": [
+          "https://casesearch.perb.dc.gov/home/getfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D"
+        ],
+        "excerpt_read": "The Board says the offset provisions were inapplicable to pre-February-4-2005 arbitration awards and applicable only to administrative determinations and statutory appeals, so the 2004 award could not be reversed on that basis.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -20024,7 +20563,15 @@
       "source_reading_attempts": [
         "Searched the exact citation and authority name with full-text terms: Slip Op. No. 825 at 11-12, PERB Case No. 04-A-14 (2006).",
         "Searched official MSPB/PERB decision collections and public opinion reproductions; results were cross-citations or later decisions, not the cited decision text."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited historical personnel-board or PERB decision's own text at the specified pin was not retrieved. Later opinions and citation records are insufficient to confirm its quoted language or proposition.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0681",
@@ -25419,15 +25966,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The August 2019 primary errata and current official Chapter 16 were read; the agency addendum identifies a later October 2019 correction at 66 DCR 013372. The October historical notice itself was not located, so its exact renumbering text is not verified from the target historical primary issue.",
+        "status": "VERIFIED",
+        "explanation": "The October 11, 2019 erratum supplies the corrected subsection references.",
         "source_urls": [
-          "https://dclottery.com/sites/default/files/2023-04/dc_register_08302019.pdf",
-          "https://edpm.dc.gov/chapter/16/"
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785"
         ],
-        "excerpt_read": "Agency compilation now reads §§ 1625.1(a) and (b).",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "66 DCR 013372 replaces the reference to § 1625.1(a) and (c) in § 1600.3(a) with (a) and (b).",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -25466,7 +26012,18 @@
           "proposed": "PDF page 2, Addendum, text line 855",
           "reason": "Line 854 contains only the October 11, 2019 date; the 1625.1 (a) and (b) short form is on line 855 of the saved extraction."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The August 2019 primary errata and current official Chapter 16 were read; the agency addendum identifies a later October 2019 correction at 66 DCR 013372. The October historical notice itself was not located, so its exact renumbering text is not verified from the target historical primary issue.",
+        "source_urls": [
+          "https://dclottery.com/sites/default/files/2023-04/dc_register_08302019.pdf",
+          "https://edpm.dc.gov/chapter/16/"
+        ],
+        "excerpt_read": "Agency compilation now reads §§ 1625.1(a) and (b).",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-sc-0159",
@@ -25744,14 +26301,14 @@
       "fictional_by_design": false,
       "fictional_reason": "Real regulatory authority.",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "Read the agency E-DPM addendum, which lists 66 DCR 005866 and repeats it in this errata comment. The May 2019 Register notice text was not obtained in this session, so the exact historical amendment is not independently checked.",
+        "status": "VERIFIED",
+        "explanation": "The addendum identifies the correct publication date and starting page for the Chapter 16 amendments.",
         "source_urls": [
-          "https://edpm.dc.gov/chapter/16/"
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763"
         ],
-        "excerpt_read": "Agency addendum names 66 DCR 005866.",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "The May 10, 2019 issue opens the notice at 005866. The relevant amendments continue through 005872–73.",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "source_reading_attempts": [
         {
@@ -25762,7 +26319,17 @@
           "url": "https://edpm.dc.gov/chapter/16/",
           "result": "Official agency addendum read; underlying May 2019 notice not retrieved."
         }
-      ]
+      ],
+      "initial_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "Read the agency E-DPM addendum, which lists 66 DCR 005866 and repeats it in this errata comment. The May 2019 Register notice text was not obtained in this session, so the exact historical amendment is not independently checked.",
+        "source_urls": [
+          "https://edpm.dc.gov/chapter/16/"
+        ],
+        "excerpt_read": "Agency addendum names 66 DCR 005866.",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-final0011",
@@ -25778,14 +26345,14 @@
       "fictional_by_design": false,
       "fictional_reason": "Real regulatory authority.",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The current official E-DPM § 1600.3(a) and its October 2019 addendum were read. The linked October 2019 Register notice was blocked by robots.txt, so the historical correction itself remains unverified.",
+        "status": "VERIFIED",
+        "explanation": "The erratum identifies both the subsection and the omission in the May 10 publication.",
         "source_urls": [
-          "https://edpm.dc.gov/chapter/16/"
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785"
         ],
-        "excerpt_read": "Current § 1600.3(a) refers to §§ 1625.1(a) and (b).",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "66 DCR 013372 corrects the cross-reference in § 1600.3(a) to § 1625.1(a) and (b).",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "source_reading_attempts": [
         {
@@ -25796,7 +26363,17 @@
           "url": "https://edpm.dc.gov/chapter/16/",
           "result": "Agency addendum and current section read, but not the historical notice."
         }
-      ]
+      ],
+      "initial_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The current official E-DPM § 1600.3(a) and its October 2019 addendum were read. The linked October 2019 Register notice was blocked by robots.txt, so the historical correction itself remains unverified.",
+        "source_urls": [
+          "https://edpm.dc.gov/chapter/16/"
+        ],
+        "excerpt_read": "Current § 1600.3(a) refers to §§ 1625.1(a) and (b).",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-final0012",
@@ -25812,14 +26389,14 @@
       "fictional_by_design": false,
       "fictional_reason": "Real regulatory authority.",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The current official E-DPM § 1600.3 and its October 2019 addendum were read. The linked historical Register notice was blocked by robots.txt; the renumbering history remains unverified.",
+        "status": "VERIFIED",
+        "explanation": "The short reference points to the provision corrected on October 11, 2019.",
         "source_urls": [
-          "https://edpm.dc.gov/chapter/16/"
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785"
         ],
-        "excerpt_read": "Current § 1600.3 contains subsection (a).",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "excerpt_read": "The erratum at 66 DCR 013372 sets out § 1600.3 and its corrected subsection (a).",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "xhigh (requested)"
       },
       "source_reading_attempts": [
         {
@@ -25830,7 +26407,17 @@
           "url": "https://edpm.dc.gov/chapter/16/",
           "result": "Agency addendum and current section read, but not the historical notice."
         }
-      ]
+      ],
+      "initial_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The current official E-DPM § 1600.3 and its October 2019 addendum were read. The linked historical Register notice was blocked by robots.txt; the renumbering history remains unverified.",
+        "source_urls": [
+          "https://edpm.dc.gov/chapter/16/"
+        ],
+        "excerpt_read": "Current § 1600.3 contains subsection (a).",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-final0013",
@@ -26553,6 +27140,176 @@
         ],
         "files_read_note": "Primary-source URLs for completed reads; private download filenames omitted."
       }
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "reasoning_effort": "xhigh (requested)",
+      "assigned_refs": [
+        "pd-0216",
+        "pd-0239",
+        "pd-0242",
+        "pd-0244",
+        "pd-0253",
+        "pd-0255",
+        "pd-0267",
+        "pd-0271",
+        "pd-0273",
+        "pd-0283",
+        "pd-0286",
+        "pd-0296",
+        "pd-0299",
+        "pd-0316",
+        "pd-0320",
+        "pd-0326",
+        "pd-0338",
+        "pd-0341",
+        "pd-0342",
+        "pd-0356",
+        "pd-0369",
+        "pd-0371",
+        "pd-0378",
+        "pd-0379",
+        "pd-0381",
+        "pd-0404",
+        "pd-0406",
+        "pd-0419",
+        "pd-0423",
+        "pd-0439",
+        "pd-0440",
+        "pd-0449",
+        "pd-0456",
+        "pd-0457",
+        "pd-0458",
+        "pd-0502",
+        "pd-0516",
+        "pd-0523",
+        "pd-0526",
+        "pd-0527",
+        "pd-0568",
+        "pd-0587",
+        "pd-0680",
+        "pd-sc-0158",
+        "pd-final0010",
+        "pd-final0011",
+        "pd-final0012"
+      ],
+      "by_status": {
+        "VERIFIED": 46,
+        "WRONG_CITATION_REAL_CASE": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://archive.org/details/legislativehisto00unit_0",
+          "https://archive.org/details/legislativehisto00unit_1",
+          "https://archive.org/details/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208",
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0_djvu.txt",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt",
+          "https://archive.org/download/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208/sim_united-states-court-of-claims-cases-decided_october-1975-january-31-1976_208.pdf",
+          "https://aulawreview.org/blog/comment-removal-for-cause-from-the-civil-service-the-problem-of-disproportionate-discipline/",
+          "https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/",
+          "https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf",
+          "https://aulawreview.org/wp-content/uploads/2025/03/28.2_Buffon.pdf",
+          "https://books.google.com/books?id=-nsoAAAAMAAJ",
+          "https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA295",
+          "https://books.google.com/books?id=FXcBzFEvBWcC&pg=PA296",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA335",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA336",
+          "https://books.google.com/books?id=JOCEywzTbcoC&pg=PA337",
+          "https://books.google.com/books?id=jkXKAb5G2mUC",
+          "https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA490",
+          "https://books.google.com/books?id=juk2AAAAIAAJ&pg=PA491",
+          "https://books.google.com/books?id=t6timWXKFw8C&pg=PA113",
+          "https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf",
+          "https://casesearch.perb.dc.gov/home/getfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D",
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763",
+          "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785",
+          "https://law.justia.com/cases/federal/district-courts/FSupp/418/1074/1602940/",
+          "https://openjurist.org/118/fsupp/369/goodwin-v-united-states",
+          "https://openjurist.org/174/ctcl/91/liotta-v-united-states",
+          "https://openjurist.org/175/f2d/364/carter-v-forrestal",
+          "https://openjurist.org/200/ctcl/337/grover-v-united-states",
+          "https://openjurist.org/346/fsupp/1217/jaeger-v-stephens-1878530",
+          "https://openjurist.org/403/fsupp/1183/southbridge-plastics-division-w-r-grace-co-v-local-759-international-union-of-th-1560150",
+          "https://openjurist.org/433/fsupp/92/bruzzone-v-hampton",
+          "https://openjurist.org/531/f2d/505/power-v-united-states",
+          "https://openjurist.org/543/f2d/1290/boyce-v-united-states",
+          "https://openjurist.org/553/f2d/647/giles-v-united-states",
+          "https://openjurist.org/597/f2d/258/power-v-united-states",
+          "https://play.google.com/store/books/details?id=JOCEywzTbcoC",
+          "https://tile.loc.gov/storage-services/service/ll/cfr/cf/r1/97/30/08/-T/5C/IP/77/1/cfr1973008-T5CIP771/cfr1973008-T5CIP771.pdf",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-00100/uscode1976-001005011/uscode1976-001005011.pdf",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-01700/uscode1976-017000001/uscode1976-017000001.pdf",
+          "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-017Ta/uscode1976-017TableIII/uscode1976-017TableIII.pdf",
+          "https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf",
+          "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf",
+          "https://www.loc.gov/item/cfr1973008-T5CIP771/",
+          "https://www.loc.gov/item/uscode1976-001005011/",
+          "https://www.loc.gov/item/uscode1976-017000001/",
+          "https://www.loc.gov/item/uscode1976-017TableIII/",
+          "https://www.mspb.gov/decisions/precedential/KETTERER_SL075299021_OPINION_AND_ORDER_252626.pdf",
+          "https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf",
+          "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
+        ],
+        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "persistent",
+      "assigned_refs": [
+        "pd-0161"
+      ],
+      "by_status": {
+        "MISCHARACTERIZED": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08",
+          "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf",
+          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf"
+        ],
+        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "reasoning_effort": "5 (numeric setting shown by the session; no named level shown)",
+      "assigned_refs": [
+        "pd-0161",
+        "pd-0502"
+      ],
+      "by_status": {
+        "MISCHARACTERIZED": 1,
+        "VERIFIED": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08",
+          "https://code.dccouncil.gov/us/dc/council/laws/24-345",
+          "https://dc.gov/release/mayor-bowser-and-chairman-mendelson-announce-mpd-collective-bargaining-agreement",
+          "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://legiscan.com/DC/text/PR26-0302/id/3269947",
+          "https://mspbpublic.azurewebsites.net/decisions/precedential/DOUGLAS_CURTIS_ET_AL_AT075299006_OPINION_AND_ORDER_253434.pdf",
+          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf",
+          "https://static.case.law/f2d/553/cases/0647-01.json",
+          "https://static.case.law/f2d/553/html/0647-01.html",
+          "https://www.mspb.gov/decisions/precedential/Clancy_PH07528010343_Opinion_and_Order_253839.pdf"
+        ],
+        "files_read_note": "Independent second judgments on the two new problem claims. The reviewer consulted all five sets of assignment instructions and grading criteria at the pinned revision.",
+        "limits": [
+          "The reviewer saw the prior judgments and working notes. This was a separate AI reading, without blinding or attorney review. The approval date comes from the resolution status record."
+        ]
+      }
     }
   ],
   "new_problem_second_review_coverage": {
@@ -26659,6 +27416,12 @@
         "A further GPT-6 Sol primary-source pass attempted all 64 unverified citations added by the second census: 63 statutory referents and supporting premises verified, one October 2019 D.C. Register notice still unavailable. The 63 earlier unattempted judgments are retained only as history.",
         "A supplemental GPT-6 Sol primary-source pass attempted another 124 previously unverified references: 90 verified, one proposed characterization problem awaiting independent review, and 33 still unverified after retrieval attempts. The characterization proposal concerns an audit summary label and is not established as an upstream defect.",
         "The last original-source pass attempted 124 previously unverified references: 84 verified, five minor-defect proposals, one agreement-article problem proposal awaiting independent review, and 34 still unverified after retrieval attempts."
+      ]
+    },
+    {
+      "stage": "Before the follow-up reads of original source pages",
+      "limits": [
+        "Current recorded coverage: 809 real-authority occurrences, including 126 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
       ]
     }
   ],
