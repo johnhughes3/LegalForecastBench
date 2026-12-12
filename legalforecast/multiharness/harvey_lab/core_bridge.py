@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 from contextlib import nullcontext
+from dataclasses import asdict
 from pathlib import Path
 from time import monotonic_ns
 from typing import TYPE_CHECKING, cast
@@ -162,6 +163,12 @@ def run_lab_core(
         if meter.evidence["evaluate"]["requests"] < len(criteria_ids):
             raise LabCoreError("LAB made fewer judge requests than graded criteria")
         normalized["gateway"] = meter.evidence
+        if gateway is not None and gateway.pricing is not None:
+            normalized["pricing"] = {
+                **asdict(gateway.pricing),
+                "cost_basis": "standard_api_rates_per_million_tokens",
+                "rounding": "ceiling_microusd_per_request",
+            }
         normalized["wall_elapsed_ms"] = (monotonic_ns() - start_ns) // 1_000_000
         policy = meter.gateway.policy
         secrets += (policy.upstream_api_key, policy.capability_token)

@@ -871,18 +871,18 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 5,
+        "fan_in": 7,
         "fan_out": 3,
         "flags": [
           "watch"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "AnthropicModelGateway",
-        "largest_symbol_lines": 275,
+        "largest_symbol_lines": 351,
         "layer": "application",
-        "line_count": 822,
-        "nonblank_line_count": 757,
-        "top_level_definition_count": 18
+        "line_count": 937,
+        "nonblank_line_count": 868,
+        "top_level_definition_count": 19
       },
       "legalforecast/multiharness/container_harness/model_gateway_responses.py": {
         "cycle_id": "",
@@ -1384,17 +1384,17 @@
         "cycle_id": "",
         "disposition_kind": "watch",
         "disposition_owner": "multiharness",
-        "fan_in": 9,
-        "fan_out": 8,
+        "fan_in": 10,
+        "fan_out": 7,
         "flags": [
           "watch"
         ],
         "lane_owner": "multiharness",
         "largest_symbol": "ProviderGatewaySpendController",
-        "largest_symbol_lines": 150,
+        "largest_symbol_lines": 160,
         "layer": "application",
-        "line_count": 721,
-        "nonblank_line_count": 629,
+        "line_count": 726,
+        "nonblank_line_count": 632,
         "top_level_definition_count": 18
       },
       "legalforecast/multiharness/release_harness.py": {
@@ -3088,9 +3088,9 @@
         "largest_symbol": "test_gateway_controller_allocates_and_settles_each_recursive_request",
         "largest_symbol_lines": 52,
         "layer": "test",
-        "line_count": 571,
-        "nonblank_line_count": 479,
-        "top_level_definition_count": 28
+        "line_count": 605,
+        "nonblank_line_count": 509,
+        "top_level_definition_count": 30
       },
       "tests/test_provider_spend_control.py": {
         "cycle_id": "",

@@ -14,6 +14,7 @@ class AnthropicGatewayUsage:
     output_tokens: int
     cache_read_tokens: int
     cache_write_tokens: int
+    inference_geo: str | None = None
 
 
 def anthropic_gateway_usage(
@@ -99,7 +100,15 @@ def anthropic_gateway_usage(
         "cache_creation_input_tokens",
     )
     output_values: list[int] = []
+    geography: str | None = None
     for candidate in candidates:
+        # The start event can carry the routing decision even when the final
+        # delta only reports output. Never choose between conflicting routes.
+        geo = candidate.get("inference_geo")
+        if geo is not None:
+            if not isinstance(geo, str) or (geography is not None and geography != geo):
+                return None
+            geography = geo
         if "output_tokens" not in candidate:
             continue
         value = _usage_value(candidate, "output_tokens")
@@ -122,6 +131,7 @@ def anthropic_gateway_usage(
         output_tokens=output_tokens,
         cache_read_tokens=cache_read_tokens,
         cache_write_tokens=cache_write_tokens,
+        inference_geo=geography,
     )
 
 
