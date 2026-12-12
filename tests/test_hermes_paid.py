@@ -97,9 +97,11 @@ def test_supported_release_cli_builds_protected_hermes_without_gateway_image(
 
 
 @pytest.fixture
-def admitted(tmp_path, monkeypatch):
-    config_path, registry_path, _ = _files(tmp_path)
-    record = json.loads(config_path.read_text())
+def admitted(tmp_path, monkeypatch, request):
+    model = getattr(request, "param", "claude-sonnet-4-5")
+    config_path, registry_path, record = _files(tmp_path, model=model)
+    budget = 11 if model == "claude-opus-5" else 10
+    record["ceiling_microusd"] = budget * 1_000_000
     record["harness_id"] = "hermes-agent"
     config_path.write_text(json.dumps(record))
     for name, value in _ENVIRONMENT.items():
@@ -110,8 +112,8 @@ def admitted(tmp_path, monkeypatch):
         checkout=tmp_path,
         paid_config_path=config_path,
         model_registry_path=registry_path,
-        model_key="anthropic:claude-sonnet-4-5",
-        max_budget_usd=10,
+        model_key=f"anthropic:{model}",
+        max_budget_usd=budget,
         timeout_seconds=60,
     )
 
@@ -201,6 +203,9 @@ def test_gateway_runtime_projection_has_no_provider_credential(
 
 
 @pytest.mark.parametrize(
+    "admitted", ["claude-sonnet-4-5", "claude-opus-5"], indirect=True
+)
+@pytest.mark.parametrize(
     "failure",
     [None, "unknown_charge", "exhausted", "no_calls", "delegate_error"],
 )
@@ -208,6 +213,8 @@ def test_paid_wrapper_requires_durable_settlement(
     tmp_path, monkeypatch, admitted, failure
 ):
     forwarded = []
+    model = admitted.config.registry_entry.model_id
+    us = model == "claude-opus-5"
 
     class Authority(_FakeAuthority):
         def authorize_attempt(self, *args, **kwargs):
@@ -239,8 +246,9 @@ def test_paid_wrapper_requires_durable_settlement(
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0,
         }
+        usage["inference_geo"] = "us" if us else "not_available"
         if failure == "unknown_charge":
-            del usage["cache_read_input_tokens"]
+            del usage["inference_geo" if us else "cache_read_input_tokens"]
         return json.dumps({"usage": usage}).encode(), 200, "application/json"
 
     monkeypatch.setattr(AnthropicModelGateway, "_forward", forward)
@@ -251,7 +259,7 @@ def test_paid_wrapper_requires_durable_settlement(
         route = json.loads(Path(delegate.manifest.command[-1]).read_bytes())
         assert "host-only-real-key-fixture" not in json.dumps(route)
         body = {
-            "model": "claude-sonnet-4-5",
+            "model": model,
             "max_tokens": 10,
             "messages": [{"role": "user", "content": "fixture"}],
             "tool_choice": {"type": "auto"},
@@ -301,15 +309,19 @@ def test_paid_wrapper_requires_durable_settlement(
     else:
         result = admitted.run_with_tools(paid_request(admitted), tmp_path, object())
         assert result.public_summary["provider_requests"] == 2
-        assert result.public_summary["cost_microusd"] == 320
+        expected_cost = 352 if us else 320
+        assert result.public_summary["cost_microusd"] == expected_cost
         assert len(authority.responses) == len(forwarded) == 2
-        assert controller.settlement_totals() == (2, 320)
+        assert controller.settlement_totals() == (2, expected_cost)
         artifact = result.artifacts[0]
         evidence = json.loads((tmp_path / artifact.path).read_bytes())
         assert evidence["request_sha256"] == paid_request(admitted).request_sha256
         assert evidence["settlement_status"] == "settled"
         assert evidence["gateway_request_count"] == 2
-        assert evidence["settled_microusd"] == 320
+        assert evidence["settled_microusd"] == expected_cost
+        assert evidence["usage"]["observed_us_inference_requests"] == (
+            2 if us else None
+        )
         assert not artifact.public
         from legalforecast.multiharness.runner import _artifact_index
 

@@ -2424,10 +2424,10 @@
         ],
         "lane_owner": "tests",
         "largest_symbol": "test_paid_wrapper_requires_durable_settlement",
-        "largest_symbol_lines": 119,
+        "largest_symbol_lines": 127,
         "layer": "test",
-        "line_count": 524,
-        "nonblank_line_count": 479,
+        "line_count": 537,
+        "nonblank_line_count": 492,
         "top_level_definition_count": 10
       },
       "tests/test_integrated_fixture_pipeline.py": {
@@ -3088,9 +3088,9 @@
         "largest_symbol": "test_gateway_controller_allocates_and_settles_each_recursive_request",
         "largest_symbol_lines": 52,
         "layer": "test",
-        "line_count": 684,
-        "nonblank_line_count": 580,
-        "top_level_definition_count": 33
+        "line_count": 759,
+        "nonblank_line_count": 652,
+        "top_level_definition_count": 34
       },
       "tests/test_provider_spend_control.py": {
         "cycle_id": "",

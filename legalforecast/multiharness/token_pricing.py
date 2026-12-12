@@ -14,7 +14,8 @@ ANTHROPIC_US_MULTIPLIER = 1.1
 # Older first-party IDs either put the version first (Claude 3 and
 # earlier) or name a 4.x snapshot before the 4.6 routing change.
 _PRE_GEO_CLAUDE = re.compile(
-    r"claude-(?:[1-3](?:-.*)?|(?:haiku|sonnet|opus)-4(?:-[0-5])?(?:-\d{8})?)"
+    r"claude-(?:(?:instant-)?[1-3](?:[.-].*)?|"
+    r"(?:haiku|sonnet|opus)-4(?:-[0-5])?(?:-\d{8})?)"
 )
 
 
@@ -82,7 +83,10 @@ def registry_cost_microusd(
     cost = input_cost + output_cost
     multiplier = us_inference_multiplier(entry)
     if multiplier is not None:
-        if (
+        # LAB rejects evidence outside its fixed model contract. In the
+        # forecast gateway, report any observed overage to the authority
+        # so it can settle the actual amount or stop a breached budget.
+        if isinstance(entry, TokenRates) and (
             input_tokens > entry.context_limit
             or output_tokens > entry.max_output_tokens
         ):
@@ -91,6 +95,6 @@ def registry_cost_microusd(
             cost *= Decimal(str(multiplier))
         elif inference_geo != "global":
             raise ValueError("missing or unpriced inference geography")
-    elif inference_geo not in (None, "global"):
+    elif inference_geo not in (None, "global", "not_available"):
         raise ValueError("unexpected inference geography for model")
     return math.ceil(cost)
