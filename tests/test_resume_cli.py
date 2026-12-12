@@ -592,6 +592,28 @@ def test_gh_client_paginates_artifact_list(
     assert "--slurp" in calls[0]
 
 
+def test_attempt_jobs_collects_small_pages_for_the_exact_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_run(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        assert "--paginate" in command and "--slurp" in command
+        assert (
+            f"repos/owner/bench/actions/runs/{RUN_ID}/attempts/2/jobs?per_page=30"
+            in command
+        )
+        pages = [
+            {"jobs": [{"id": i} for i in range(start, min(start + 30, 95))]}
+            for start in range(0, 95, 30)
+        ]
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(pages))
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    jobs = GhRecoveryClient().list_attempt_jobs("owner/bench", RUN_ID, 2)
+    assert [job["id"] for job in jobs] == list(range(95))
+
+
 def test_active_scan_includes_runs_waiting_for_environment_approval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -749,7 +771,7 @@ def test_gh_recovery_failure_reports_value_blind_status(
         GhRecoveryClient().list_attempt_jobs("owner/bench", RUN_ID, 2)
     assert expected in str(error.value)
     assert "private-sentinel" not in str(error.value)
-    assert "attempts/2/jobs?per_page=100" in str(error.value)
+    assert "attempts/2/jobs?per_page=30" in str(error.value)
 
 
 @pytest.mark.parametrize(
