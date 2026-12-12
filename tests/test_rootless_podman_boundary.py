@@ -1,14 +1,16 @@
 # pyright: reportPrivateUsage=false
-"""Rootless Podman boundary for the community native Codex solver."""
+"""Rootless Podman boundary for the native community solvers."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from legalforecast.multiharness import claude_podman
 from legalforecast.multiharness import rootless_podman_boundary as podman_boundary
 from legalforecast.multiharness.auth_profiles import (
     CONTRIBUTOR_SUBSCRIPTION,
@@ -473,3 +475,65 @@ def test_actual_outer_parent_sees_only_auth_and_workspace(tmp_path: Path) -> Non
         "workspace-ok"
     )
     assert private_canary.read_bytes() == private_before
+
+
+def test_claude_binds_the_reviewed_policy_and_only_its_login(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even a matching CLI name and version cannot select a different binary."""
+
+    binary, workspace, auth, projection = _roots(tmp_path)
+    binary = binary.rename(binary.with_name("claude"))
+    pin = executable_pin_for(binary)
+    monkeypatch.setattr(podman_boundary, "resolve_rootless_backend", _backend_double)
+
+    def launch_with_role() -> podman_boundary.RootlessPodmanLaunch:
+        return podman_boundary.prepare_rootless_podman_boundary(
+            (str(binary), "--help"),
+            execution_cwd=workspace,
+            executable=binary,
+            executable_sha256=pin.sha256,
+            read_paths=(projection,),
+            write_paths=(workspace, auth),
+            container_environment={
+                "CLAUDE_CONFIG_DIR": str(auth),
+                "CODEX_HOME": "/other-role",
+                "ANTHROPIC_API_KEY": "never-project",
+            },
+        )
+
+    with pytest.raises(podman_boundary.RootlessPodmanBoundaryError, match="unreviewed"):
+        launch_with_role()
+    monkeypatch.setattr(podman_boundary, "CLAUDE_CODE_LINUX_X64", pin)
+    # No dependency on a Linux host library or Podman for this plan-level test.
+    monkeypatch.setattr(
+        claude_podman, "_export_filter", lambda fd: os.write(fd, b"test")
+    )
+    launch = launch_with_role()
+    try:
+        assert f"CLAUDE_CONFIG_DIR={auth}" in launch.argv
+        assert "CODEX_HOME=" not in " ".join(launch.argv)
+        assert "ANTHROPIC_API_KEY" not in " ".join(launch.argv)
+        managed = launch._rootfs / "etc/claude-code"
+        policy = json.loads((managed / "managed-settings.json").read_text())
+        guard = policy["sandbox"]["bwrapPath"]
+        assert (launch._rootfs / guard.lstrip("/")).read_bytes() == Path(
+            claude_podman.__file__
+        ).read_bytes()
+        assert (managed / "bash.bpf").read_bytes() == b"test"
+        assert "Read(//proc/**)" in policy["permissions"]["deny"]
+        binary.write_bytes(b"replaced in place")
+        with pytest.raises(podman_boundary.RootlessPodmanBoundaryError, match="digest"):
+            launch.revalidate()
+    finally:
+        launch.close()
+    binary.write_bytes(b"fixture")
+
+    def unavailable(_fd: int) -> None:
+        raise OSError("no libseccomp")
+
+    monkeypatch.setattr(claude_podman, "_export_filter", unavailable)
+    with pytest.raises(
+        podman_boundary.RootlessPodmanBoundaryError, match="sandbox policy"
+    ):
+        launch_with_role()

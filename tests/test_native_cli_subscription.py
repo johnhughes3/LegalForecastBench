@@ -265,6 +265,8 @@ def _claude_runtime_bookkeeping(config: Path) -> None:
     cleanup.chmod(0o664)
     (config / "sessions").mkdir(mode=0o700)
     (config / "shell-snapshots").mkdir(mode=0o700)
+    (config / "dev-mods").mkdir(mode=0o700)
+    (config / "seed-admin").mkdir(mode=0o700)
     (config / "session-env" / _UUID_A).mkdir(mode=0o700, parents=True)
     telemetry = config / "telemetry"
     telemetry.mkdir(mode=0o775)
@@ -301,6 +303,8 @@ def test_claude_runtime_bookkeeping_allows_repeat_metadata_validation(
         "cache/model-catalog/settings.json",
         "sessions/history.jsonl",
         "shell-snapshots/history.jsonl",
+        "dev-mods/plugin.json",
+        "seed-admin/settings.json",
         f"session-env/{_UUID_A}/settings.json",
         "session-env/not-a-session",
     ],
@@ -321,6 +325,8 @@ def test_claude_runtime_bookkeeping_rejects_configuration_or_history(
         ".last-cleanup",
         "sessions",
         "shell-snapshots",
+        "dev-mods",
+        "seed-admin",
         "session-env",
         f"session-env/{_UUID_A}",
         "telemetry",
@@ -349,6 +355,8 @@ def test_claude_runtime_bookkeeping_cannot_link_outside_role_root(
     [
         "sessions",
         "shell-snapshots",
+        "dev-mods",
+        "seed-admin",
         "session-env",
         f"session-env/{_UUID_A}",
         "telemetry",

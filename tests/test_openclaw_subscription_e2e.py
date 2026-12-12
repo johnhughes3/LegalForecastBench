@@ -17,7 +17,7 @@ from legalforecast.multiharness.native_cli_subscription import (
     validate_auth_only_config_root,
 )
 
-from test_container_model_gateway_claude_e2e import _ClaudeFixture
+from claude_stream_fixture import ClaudeFixture
 from test_multiharness_openclaw import envelope
 from test_openclaw_subscription import MODEL, ReleaseWorker, _request
 
@@ -25,7 +25,7 @@ TASK = "mcp__openclaw__lfb_read_task"
 DOCUMENT = "mcp__openclaw__lfb_read_release_document"
 
 
-class _ReleaseFixture(_ClaudeFixture):
+class _ReleaseFixture(ClaudeFixture):
     def events(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
         step = len(self.requests)
         if step == 1:
