@@ -60,12 +60,12 @@ _ENVIRONMENT = {
 }
 
 
-def _registry_record() -> dict[str, object]:
+def _registry_record(model: str) -> dict[str, object]:
     return {
         "provider": "anthropic",
-        "model_id": "claude-sonnet-4-5",
+        "model_id": model,
         "display_name": "Claude Sonnet",
-        "model_version_or_snapshot": "claude-sonnet-4-5",
+        "model_version_or_snapshot": model,
         "provider_training_cutoff_status": "unknown",
         "max_output_tokens": 128_000,
         "network_disabled": True,
@@ -81,9 +81,12 @@ def _registry_record() -> dict[str, object]:
     }
 
 
-def _files(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
+def _files(
+    tmp_path: Path, *, model: str = "claude-sonnet-4-5"
+) -> tuple[Path, Path, dict[str, Any]]:
     registry_payload = (
-        json.dumps([_registry_record()], sort_keys=True, separators=(",", ":")) + "\n"
+        json.dumps([_registry_record(model)], sort_keys=True, separators=(",", ":"))
+        + "\n"
     ).encode()
     registry_path = tmp_path / "model-registry.json"
     registry_path.write_bytes(registry_payload)
@@ -170,6 +173,23 @@ def test_load_paid_gateway_config_rejects_request_budget_not_coverable(
             model_registry_path=registry_path,
             environment=_ENVIRONMENT,
         )
+
+
+def test_admission_reserves_for_workspace_routing_before_paid_start(
+    tmp_path: Path,
+) -> None:
+    config, registry, record = _files(tmp_path, model="claude-opus-5")
+    # The fixture's $10 ceiling fits a global request but not the US maximum.
+    with pytest.raises(ProtectedTerminalPaidError, match="worst-case request cost"):
+        paid.load_paid_gateway_config(
+            config, model_registry_path=registry, environment=_ENVIRONMENT
+        )
+    record["ceiling_microusd"] = 10_395_000
+    config.write_text(json.dumps(record), encoding="utf-8")
+    admitted = paid.load_paid_gateway_config(
+        config, model_registry_path=registry, environment=_ENVIRONMENT
+    )
+    assert admitted.reservation_microusd == record["ceiling_microusd"]
 
 
 def test_build_paid_gateway_controller_uses_cache_aware_registry_pricing(

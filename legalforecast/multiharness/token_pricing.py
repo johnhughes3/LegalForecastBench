@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 
 from legalforecast.evals.model_registry import LongContextSurcharge, ModelRegistryEntry
+
+# https://platform.claude.com/docs/en/manage-claude/data-residency
+ANTHROPIC_US_MULTIPLIER = 1.1
+# Older first-party IDs either put the version first (Claude 3 and
+# earlier) or name a 4.x snapshot before the 4.6 routing change.
+_PRE_GEO_CLAUDE = re.compile(
+    r"claude-(?:[1-3](?:-.*)?|(?:haiku|sonnet|opus)-4(?:-[0-5])?(?:-\d{8})?)"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +37,17 @@ class TokenRates:
 
 
 type TokenPriceSource = ModelRegistryEntry | TokenRates
+
+
+def us_inference_multiplier(entry: TokenPriceSource) -> float | None:
+    """Reserve for workspace defaults unless the model predates US routing."""
+    if isinstance(entry, TokenRates):
+        return entry.us_inference_multiplier
+    if entry.provider.strip().lower() != "anthropic" or _PRE_GEO_CLAUDE.fullmatch(
+        entry.model_id
+    ):
+        return None
+    return ANTHROPIC_US_MULTIPLIER
 
 
 def registry_cost_microusd(
@@ -60,14 +80,17 @@ def registry_cost_microusd(
     # One dollar per million tokens is one microdollar per token. Passing
     # through float dollars can turn an exact 123 into 123.00000000000001.
     cost = input_cost + output_cost
-    if isinstance(entry, TokenRates):
+    multiplier = us_inference_multiplier(entry)
+    if multiplier is not None:
         if (
             input_tokens > entry.context_limit
             or output_tokens > entry.max_output_tokens
         ):
             raise ValueError("usage exceeds the reserved model limits")
         if inference_geo == "us":
-            cost *= Decimal(str(entry.us_inference_multiplier))
+            cost *= Decimal(str(multiplier))
         elif inference_geo != "global":
             raise ValueError("missing or unpriced inference geography")
+    elif inference_geo not in (None, "global"):
+        raise ValueError("unexpected inference geography for model")
     return math.ceil(cost)

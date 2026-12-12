@@ -140,11 +140,17 @@ def usage_cost_microusd(
         return math.ceil(Decimal(usage.reported_cost_usd) * Decimal(1_000_000))
     if usage.input_tokens is None or usage.output_tokens is None:
         raise ProtectedHarveyLabSpendError("protected judge usage cannot be priced")
-    return registry_cost_microusd(
-        entry,
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-    )
+    try:
+        return registry_cost_microusd(
+            entry,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+        )
+    except ValueError as exc:
+        # Legacy observations cannot establish a workspace routing premium.
+        raise ProtectedHarveyLabSpendError(
+            "protected judge usage cannot be priced"
+        ) from exc
 
 
 __all__ = [

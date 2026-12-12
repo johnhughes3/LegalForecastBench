@@ -15,6 +15,13 @@ from legalforecast.multiharness.auth_profiles import (
     AuthProfileError,
     ResolvedAuthProfile,
 )
+from legalforecast.multiharness.container_harness.model_gateway_paid import (
+    worst_case_request_microusd,
+)
+from legalforecast.multiharness.harvey_lab_protected_spend import (
+    ProtectedHarveyLabSpendError,
+    usage_cost_microusd,
+)
 from legalforecast.multiharness.local_cli_contracts import ExecutionReceipt, RunSpec
 from legalforecast.multiharness.protected_terminal_paid import (
     GitHubEnvironmentCredentialSource,
@@ -29,6 +36,7 @@ from legalforecast.multiharness.protected_terminal_paid import (
     protected_authority_environment,
     uniform_case_reservation_microusd,
 )
+from legalforecast.multiharness.spend import UsageObservation
 
 
 class _FakeAuthority:
@@ -290,12 +298,71 @@ def test_protected_gateway_factory_uses_workflow_authority(
     assert captured_attempts == [1]
 
 
+@pytest.mark.parametrize(
+    "model", ["claude-sonnet-4-6", "claude-opus-5-5", "claude-fable-5-2"]
+)
+def test_gateway_reserves_and_prices_the_workspace_geography(model: str) -> None:
+    rates = _registry_entry(model)
+    extract = anthropic_registry_charge_extractor(rates)
+    counts = {
+        "input_tokens": 1_000,
+        "output_tokens": 200,
+        "cache_read_input_tokens": 400,
+        "cache_creation_input_tokens": 100,
+    }
+
+    # No request override is needed for a workspace to default to US routing.
+    def price(**fields: str) -> int | None:
+        return extract(_usage_body({**counts, **fields}), 200, "application/json")
+
+    assert price(inference_geo="global") == 10_825
+    assert price(inference_geo="us") == 11_908
+    assert price() is None
+    assert price(inference_geo="unknown") is None
+    assert worst_case_request_microusd(rates) == 10_395_000
+
+
+def test_judge_cannot_estimate_geo_sensitive_cost_from_undifferentiated_usage() -> None:
+    usage = UsageObservation(
+        basis="estimated_from_pricing_snapshot",
+        pricing_snapshot_sha256="f" * 64,
+        input_tokens=123,
+        output_tokens=4,
+    )
+    with pytest.raises(ProtectedHarveyLabSpendError, match="cannot be priced"):
+        usage_cost_microusd(usage, _registry_entry())
+    assert usage_cost_microusd(usage, _registry_entry("claude-sonnet-4-5")) == 715
+    reported = replace(usage, basis="provider_reported", reported_cost_usd="0.000800")
+    assert usage_cost_microusd(reported, _registry_entry()) == 800
+
+
+@pytest.mark.parametrize(
+    "model",
+    ["claude-3-5-sonnet-20241022", "claude-opus-4", "claude-sonnet-4-5-20250929"],
+)
+def test_pre_46_model_has_no_geography_premium(model: str) -> None:
+    rates = _registry_entry(model)
+    extract = anthropic_registry_charge_extractor(rates)
+    usage: dict[str, object] = {
+        "input_tokens": 1_000,
+        "output_tokens": 200,
+        "cache_read_input_tokens": 400,
+        "cache_creation_input_tokens": 100,
+    }
+    assert extract(_usage_body(usage), 200, "application/json") == 10_825
+    assert worst_case_request_microusd(rates) == 9_450_000
+    # A route these snapshots cannot select is inconsistent billing evidence.
+    usage["inference_geo"] = "us"
+    assert extract(_usage_body(usage), 200, "application/json") is None
+
+
 def test_anthropic_registry_charge_extractor_prices_cache_buckets() -> None:
     extract = anthropic_registry_charge_extractor(_registry_entry())
     body = _usage_body(
         {
             "input_tokens": 1000,
             "output_tokens": 200,
+            "inference_geo": "global",
             "cache_read_input_tokens": 400,
             "cache_creation_input_tokens": 100,
         }
@@ -316,11 +383,16 @@ def test_anthropic_surcharge_uses_total_input_including_both_cache_buckets() -> 
         )
     )
     # Uncached + 400 reads + 100 writes. Only the second call crosses 1,000.
-    for uncached, expected in [(500, 8_325), (501, 14_160)]:
+    for uncached, geo, expected in [
+        (500, "global", 8_325),
+        (501, "global", 14_160),
+        (501, "us", 15_576),
+    ]:
         body = _usage_body(
             {
                 "input_tokens": uncached,
                 "output_tokens": 200,
+                "inference_geo": geo,
                 "cache_read_input_tokens": 400,
                 "cache_creation_input_tokens": 100,
             }
@@ -336,6 +408,7 @@ def test_anthropic_registry_charge_extractor_accepts_explicit_zero_cache() -> No
         {
             "input_tokens": 1000,
             "output_tokens": 200,
+            "inference_geo": "global",
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0,
         }
@@ -344,7 +417,10 @@ def test_anthropic_registry_charge_extractor_accepts_explicit_zero_cache() -> No
     assert extract(body, 200, "application/json") == 10_000
 
 
-def test_anthropic_registry_charge_extractor_prices_stream_usage() -> None:
+@pytest.mark.parametrize("geo, expected", [("global", 10_825), ("us", 11_908)])
+def test_anthropic_registry_charge_extractor_prices_stream_usage(
+    geo: str, expected: int
+) -> None:
     extract = anthropic_registry_charge_extractor(_registry_entry())
     body = (
         b"data: "
@@ -355,6 +431,7 @@ def test_anthropic_registry_charge_extractor_prices_stream_usage() -> None:
                     "usage": {
                         "input_tokens": 1000,
                         "output_tokens": 0,
+                        "inference_geo": geo,
                         "cache_read_input_tokens": 400,
                         "cache_creation_input_tokens": 100,
                     }
@@ -367,7 +444,7 @@ def test_anthropic_registry_charge_extractor_prices_stream_usage() -> None:
         b"data: [DONE]\n\n"
     )
 
-    assert extract(body, 200, "text/event-stream") == 10_825
+    assert extract(body, 200, "text/event-stream") == expected
 
 
 def test_anthropic_registry_charge_extractor_accepts_cache_larger_than_raw() -> None:
@@ -376,6 +453,7 @@ def test_anthropic_registry_charge_extractor_accepts_cache_larger_than_raw() -> 
         {
             "input_tokens": 100,
             "output_tokens": 200,
+            "inference_geo": "global",
             "cache_read_input_tokens": 400,
             "cache_creation_input_tokens": 100,
         }
@@ -391,6 +469,7 @@ def test_anthropic_registry_charge_extractor_accepts_cache_larger_than_raw() -> 
             {
                 "input_tokens": 1000,
                 "output_tokens": 200,
+                "inference_geo": "global",
                 "cache_creation_input_tokens": 100,
             }
         ),
@@ -398,6 +477,7 @@ def test_anthropic_registry_charge_extractor_accepts_cache_larger_than_raw() -> 
             {
                 "input_tokens": 1000,
                 "output_tokens": 200,
+                "inference_geo": "global",
                 "cache_read_input_tokens": 400,
                 "cache_creation_input_tokens": "100",
             }
@@ -422,6 +502,7 @@ def test_anthropic_registry_charge_extractor_fails_closed_on_unknown_cache_rate(
         {
             "input_tokens": 1000,
             "output_tokens": 200,
+            "inference_geo": "global",
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 100,
         }
@@ -583,6 +664,7 @@ def test_gateway_controller_journals_normalized_anthropic_input() -> None:
         {
             "input_tokens": 1000,
             "output_tokens": 200,
+            "inference_geo": "global",
             "cache_read_input_tokens": 400,
             "cache_creation_input_tokens": 100,
         }
