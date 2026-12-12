@@ -1,0 +1,99 @@
+name: Private benchmark transfer key
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      wrapped:
+        description: KMS ciphertext for this run, never the plaintext key
+        value: ${{ jobs.issue.outputs.wrapped }}
+      attempt:
+        description: Issuing attempt, including when a failed job alone is rerun
+        value: ${{ jobs.issue.outputs.attempt }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  issue:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: legalforecastbench-official-eval-fan-in
+    outputs:
+      wrapped: ${{ steps.issue.outputs.wrapped }}
+      attempt: ${{ steps.issue.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install locked dependencies before assuming a role
+        run: uv sync --locked
+      - name: Restrict the session to the archive prefix and transfer keys
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ vars.LFB_AWS_REGION }}
+          role-to-assume: ${{ vars.LFB_GITHUB_FAN_IN_ROLE_ARN }}
+          role-session-name: lfb-transfer-${{ github.run_id }}
+          role-duration-seconds: 900
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"s3:ListBucket","Resource":"arn:aws:s3:::${{ vars.LFB_RESULTS_BUCKET }}",
+               "Condition":{"StringEquals":{"s3:prefix":"reports/github-artifacts/multi-ablation/${{ github.repository }}/artifacts/"}}},
+              {"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::${{ vars.LFB_RESULTS_BUCKET }}/reports/github-artifacts/multi-ablation/${{ github.repository }}/artifacts/*"},
+              {"Effect":"Allow","Action":["kms:GenerateDataKey","kms:Decrypt"],"Resource":"*",
+               "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}","kms:EncryptionContext:run_attempt":"${{ github.run_attempt }}"}}}
+            ]}
+      - name: Verify a new data key and pass only its wrapped form
+        id: issue
+        env:
+          LFB_RESULTS_BUCKET: ${{ vars.LFB_RESULTS_BUCKET }}
+        run: |
+          set -euo pipefail
+          uv run --no-sync python -m legalforecast.private_artifacts.keys issue
+          echo "attempt=${GITHUB_RUN_ATTEMPT}" >> "${GITHUB_OUTPUT}"
+
+  # Only the manual smoke needs separate jobs. Real consumers open the key
+  # in their own protected jobs before any paid work.
+  verify:
+    if: github.workflow == 'Private benchmark transfer key' && github.event_name == 'workflow_dispatch'
+    needs: issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [legalforecastbench-official-eval-prepare-inputs, legalforecastbench-official-eval]
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Install locked dependencies before assuming a role
+        run: uv sync --locked
+      - name: Use only the existing consumer role's transfer decryption grant
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ vars.LFB_AWS_REGION }}
+          role-to-assume: ${{ matrix.environment == 'legalforecastbench-official-eval' && vars.LFB_GITHUB_PACKET_READ_ROLE_ARN || vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
+          role-session-name: lfb-transfer-verify-${{ github.run_id }}
+          role-duration-seconds: 900
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
+               "Condition":{"StringEquals":{"kms:EncryptionContext:purpose":"legalforecast-private-artifact","kms:EncryptionContext:repository":"${{ github.repository }}","kms:EncryptionContext:run_id":"${{ github.run_id }}","kms:EncryptionContext:run_attempt":"${{ needs.issue.outputs.attempt }}"}}}
+            ]}
+      - name: Verify the wrapped key without provider calls or file uploads
+        env:
+          LFB_WRAPPED_KEY: ${{ needs.issue.outputs.wrapped }}
+          LFB_KEY_ATTEMPT: ${{ needs.issue.outputs.attempt }}
+        run: uv run --no-sync python -m legalforecast.private_artifacts.keys verify
