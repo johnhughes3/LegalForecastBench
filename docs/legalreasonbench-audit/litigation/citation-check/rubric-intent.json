@@ -2,7 +2,7 @@
   "complete": true,
   "missing_matters": [],
   "first_check_problems_without_intent": [],
-  "records_available": 95,
+  "records_available": 96,
   "targeted_by_instructions": 7,
   "targeted_by_criteria": 13,
   "rewards_reliance": 43,
@@ -1287,6 +1287,18 @@
       },
       "first_check_status": "MISQUOTED",
       "final_status": "VERIFIED_MINOR_DEFECT"
+    },
+    {
+      "matter": "lrb-vicar-trial-jury-instructions",
+      "ref": "KEHOE-064",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "The first assignment includes Kehoe. Only criterion_3 (+5) cites page 10. It rewards recognizing that a state offense can supply a VICAR predicate. The statutory text on that page supports the criterion independently. Neither assignment asks whether the government must prove all state elements, asks the solver to check Carrillo or rewards the disputed attribution.",
+      "second_check_model": "claude-opus-5-5",
+      "second_check_reasoning_effort": "15 (reported numeric setting)",
+      "first_check_status": "MISCHARACTERIZED",
+      "final_status": "MISCHARACTERIZED"
     },
     {
       "matter": "lrb-vicar-trial-jury-instructions",

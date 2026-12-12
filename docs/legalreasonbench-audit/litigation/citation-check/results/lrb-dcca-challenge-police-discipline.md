@@ -14988,7 +14988,7 @@ Fictional by design: False;
 
 A public transcription identifies the 1981 Restatement (Second) of Contracts and includes the cited section and comment. They support the distinction between remedies.
 
-Excerpt read: Section 365, comment a. A court may refuse to compel performance that would harm the public interest while allowing an award of damages.
+Excerpt read: Section 365, comment a. When compelling performance would harm the public interest, “equitable relief will be refused even though a judgment for damages will be granted.”
 
 - https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html
 - https://www.ali.org/publications/restatement-law-second/contracts
@@ -15014,7 +15014,7 @@ Fictional by design: False;
 
 The transcription of the 1981 Restatement (Second) of Contracts includes § 180 and comment a. The citation supports recovery under the conditions stated there.
 
-Excerpt read: An excusably ignorant promisee may recover damages when the promisor lacked that excuse. Comment a discusses unfamiliar local or technical rules, misleading statements and the limits of good faith.
+Excerpt read: An excusably ignorant promisee may recover damages when the promisor lacked that excuse. Section 180, comment a, discusses legislation of a “local, specialized or technical nature,” misleading statements and the limits of good faith.
 
 - https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html
 - https://www.ali.org/publications/restatement-law-second/contracts

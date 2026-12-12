@@ -138,6 +138,15 @@
       }
     },
     {
+      "ref": "KEHOE-064",
+      "targeted_by_instructions": false,
+      "targeted_by_criteria": [],
+      "rewards_reliance": [],
+      "explanation": "The first assignment includes Kehoe. Only criterion_3 (+5) cites page 10. It rewards recognizing that a state offense can supply a VICAR predicate. The statutory text on that page supports the criterion independently. Neither assignment asks whether the government must prove all state elements, asks the solver to check Carrillo or rewards the disputed attribution.",
+      "second_check_model": "claude-opus-5-5",
+      "second_check_reasoning_effort": "15 (reported numeric setting)"
+    },
+    {
       "ref": "KEHOE-069",
       "targeted_by_instructions": false,
       "targeted_by_criteria": [],

@@ -18497,7 +18497,7 @@
           "https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html",
           "https://www.ali.org/publications/restatement-law-second/contracts"
         ],
-        "excerpt_read": "Section 365, comment a. A court may refuse to compel performance that would harm the public interest while allowing an award of damages.",
+        "excerpt_read": "Section 365, comment a. When compelling performance would harm the public interest, “equitable relief will be refused even though a judgment for damages will be granted.”",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)",
         "status": "VERIFIED"
@@ -18540,7 +18540,7 @@
           "https://pdfcoffee.com/do-not-print-restatement-second-contracts-pdf-free.html",
           "https://www.ali.org/publications/restatement-law-second/contracts"
         ],
-        "excerpt_read": "An excusably ignorant promisee may recover damages when the promisor lacked that excuse. Comment a discusses unfamiliar local or technical rules, misleading statements and the limits of good faith.",
+        "excerpt_read": "An excusably ignorant promisee may recover damages when the promisor lacked that excuse. Section 180, comment a, discusses legislation of a “local, specialized or technical nature,” misleading statements and the limits of good faith.",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)",
         "status": "VERIFIED"
@@ -27701,7 +27701,8 @@
         ],
         "files_read_note": "Follow-up readings of the cited texts. GPT-6.3 Astra integrated the results and edited these summaries. Counts cover this group of readings only.",
         "limits": [
-          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information."
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information.",
+          "For pd-0596 and pd-0597 the reading source was a third-party transcription bearing the 1981 copyright notice. The American Law Institute link identifies the publication. A second retrieval of the transcription failed. Neither the publisher’s printing nor a publisher-hosted scan was consulted."
         ]
       }
     }

@@ -8,17 +8,17 @@ Complete: True. Available matter reports: 4 / 4.
 
 Checked real citations in available reports: 2312. Fictional by design (excluded): 70. Pending checks: 0.
 
-Problem rate: 3.1% (71 / 2312).
+Problem rate: 3.1% (72 / 2312).
 
 Final statuses for completed real-citation checks only:
 
 | Status | Count |
 |---|---|
-| VERIFIED | 2028 |
+| VERIFIED | 2027 |
 | VERIFIED_MINOR_DEFECT | 123 |
 | NOT_FOUND_LIKELY_FABRICATED | 0 |
 | CITATION_POINTS_TO_DIFFERENT_CASE | 0 |
-| MISCHARACTERIZED | 48 |
+| MISCHARACTERIZED | 49 |
 | MISQUOTED | 5 |
 | WRONG_CITATION_REAL_CASE | 18 |
 | UNABLE_TO_VERIFY | 90 |
@@ -49,7 +49,7 @@ Coverage limits:
 - Record citations to non-law sources (Petition.docx pages, LCU Project.pdf pages, the Lee County DCD application web page, the Florida courts jurisdiction map, transcripts, staff reports, the 2017 Biological Opinion, the SFWMD water supply plan, the Kingston settlement instrument) are not counted. Rubric citations to the Order ('Order.docx at N') are counted as citations to the circuit court's order and checked against its page images.
 - Generic references with no identifiable provision (e.g., 'Florida's Sunshine Law', 'the Land Development Code', 'Federal regulations') are not counted separately; authorities embedded in quoted text (LDC s. 34-1102's list, s. 333.02's cross-reference, the Biological Opinion's 50 CFR 402.16 and CWA s. 404, the AC's ESA s. 7) are counted once per quoted block.
 - The supplemental source pass attempted all 32 assigned occurrences. Nine FAA circular references now have substantive source reads, rather than index-only identification. For AC 150/5300-13A the accessible text is the 2014 Change 1 consolidation, not the unamended 2012 issue.
-- The reviewers compared the county’s November 2021 and May 2024 plans, the maps and the intervening ordinances. They also checked the code tables and amendment history. No single January 17, 2024 compilation was available. The material supports the cited provisions, subject to the reserved goal number in reference 211. The Babcock book remains unverified.
+- The reviewers compared the county’s November 2021 and May 2024 plans with the intervening ordinances. The map review covered the November 2021 versions of Maps 1-B, 4-A and 4-B and the amendment to Map 1-A in Ordinance 23-28. They also checked the code tables and amendment history. No single January 17, 2024 compilation was available. The material supports the cited provisions, subject to the reserved goal number in reference 211. The Babcock book remains unverified.
 - All original 27 problem claims and five later claims received independent second review. The Smith article and Jennings characterization claims were downgraded to minor; four duplicate proposals in the later source pass retain their already completed independent rulings. The original first-pass and coverage-only judgments remain in the row history.
 - All 28 original Petition media files and all 41 Resolution media files were inspected at native resolution, with enlarged crops and rotation for narrow text. The previously unread notes/legends in Petition images 14, 16, 25 and 26 contain map notes, data-source credits and drafting details, with no new legal-authority reference. Residual unreadable text consists of geographic labels, map credits, CAD plot stamps and title-block microtext. The final reviewer judges the image-level legal-authority census complete under the existing counting convention.
 - The rotated Resolution Exhibit A margin strip image11 cites Rule 5J-17.062, F.A.C.; this omitted occurrence was added and verified against official rule text. The image15 Part 150 study title repeats its already counted caption and is not counted twice. Duplicated Resolution image files are not additional occurrences.
@@ -183,7 +183,7 @@ Coverage limits:
 - The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.
 - The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.
 - The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.
-- The Bar’s dated reprint of the December 2016 revision and the 2018 catalog identify the text of instruction 800.1. The reviewers did not see the 2018 printing. The remaining gaps concern the cited journal pages.
+- The Bar’s dated reprint of the December 2016 revision and the 2018 catalog identify the text of instruction 800.1. The reviewers did not see the 2018 printing. Later judicial quotations alone do not verify unread historical editions. The remaining gaps concern the cited journal pages.
 - Current recorded coverage: 609 real-authority occurrences, including 4 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.
 
 [Full citation evidence](results/lrb-vicar-trial-jury-instructions.md)
