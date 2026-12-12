@@ -107,7 +107,7 @@ def _pin_inspect_fields(
         fallback="completion_tokens",
     )
     total_tokens = _total_tokens(record, input_tokens, output_tokens)
-    estimated_cost = _required_non_negative_float(record, "estimated_cost")
+    estimated_cost = _estimated_cost(record)
     tool_call_logs = _tool_call_logs(record)
 
     metadata = _metadata(record)
@@ -207,10 +207,13 @@ def _run_result_from_projected_record(
             "estimated_total_tokens",
         ),
         "total_tokens": _required_non_negative_int(record, "total_tokens"),
-        "estimated_cost": _required_non_negative_float(record, "estimated_cost"),
+        "estimated_cost": _estimated_cost(record),
         "tool_call_count": len(_tool_call_logs(record)),
         "execution_backend": _required_str(record, "execution_backend"),
     }
+    for field_name in ("cost_basis", "cost_unknown_reason"):
+        if record.get(field_name) is not None:
+            public_summary[field_name] = _required_str(record, field_name)
     if "latency_ms" in record:
         public_summary["latency_ms"] = _non_negative_number(
             record["latency_ms"],
@@ -349,8 +352,19 @@ def _required_non_negative_int(record: Mapping[str, Any], field_name: str) -> in
     return value
 
 
-def _required_non_negative_float(record: Mapping[str, Any], field_name: str) -> float:
-    return _non_negative_number(record.get(field_name), field_name)
+def _estimated_cost(record: Mapping[str, Any]) -> float | None:
+    """Allow null cost only for an explicitly unallocable subscription."""
+
+    value = record.get("estimated_cost")
+    if value is None:
+        if record.get("cost_basis") != "subscription_unallocable":
+            raise ValueError("estimated_cost must be a non-negative number")
+        if record.get("cost_unknown_reason") != (
+            "flat_subscription_has_no_per_call_allocation"
+        ):
+            raise ValueError("subscription cost must declare its unknown reason")
+        return None
+    return _non_negative_number(value, "estimated_cost")
 
 
 def _non_negative_number(value: object, field_name: str) -> float:

@@ -81,14 +81,18 @@ def build_result(
             size_bytes=len(raw),
         )
     )
+    host_document_tools = provenance.get("auth_mode") in {
+        "host-gateway",
+        "contributor-subscription",
+    }
     summary = {
         **provenance,
         "harness_track": "native",
         "allowed_tools": ["read_canonical_task", "read_release_document"]
-        if provenance.get("auth_mode") == "host-gateway"
+        if host_document_tools
         else ["read_canonical_task"],
         "tool_policy": "host_read_staged_release_only"
-        if provenance.get("auth_mode") == "host-gateway"
+        if host_document_tools
         else "host_read_canonical_task_only",
         "transcript_sha256": transcript_digest,
         "forecast_sha256": output_digest,

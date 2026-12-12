@@ -10,6 +10,7 @@ from typing import Any
 from legalforecast._json_io import write_json_object_safe
 from legalforecast.immutable_io import ensure_private_directory
 from legalforecast.multiharness.adapters import HarnessAdapter
+from legalforecast.multiharness.auth_profiles import CONTRIBUTOR_SUBSCRIPTION
 from legalforecast.multiharness.runner import (
     ModelConfig,
     MultiHarnessRun,
@@ -41,6 +42,19 @@ def build_terminal_release_adapter(
     """Select the supported release harness after validating the case scope."""
 
     if options.harness == "hermes-agent":
+        if options.auth_profile == CONTRIBUTOR_SUBSCRIPTION:
+            from legalforecast.multiharness.hermes_agent import (
+                build_hermes_subscription_adapter,
+            )
+
+            if options.hermes_checkout is None or options.hermes_config_dir is None:
+                raise ValueError("Hermes subscription inputs are missing")
+            return build_hermes_subscription_adapter(
+                checkout=options.hermes_checkout,
+                hermes_config_dir=options.hermes_config_dir,
+                model_key=options.model_key,
+                timeout_seconds=options.timeout_seconds,
+            )
         from legalforecast.multiharness.hermes_paid import (
             build_protected_hermes_adapter,
         )
@@ -98,6 +112,12 @@ def terminal_case_count(
 ) -> int:
     """Validate the case scope before building an adapter or spending."""
 
+    if (
+        options.harness == "hermes-agent"
+        and options.auth_profile == CONTRIBUTOR_SUBSCRIPTION
+        and options.case_id is None
+    ):
+        raise ValueError("Hermes subscription release requires exactly one case")
     if options.case_id is None:
         return len(forecast.cases)
     if options.case_id not in {case.case_id for case in forecast.cases}:

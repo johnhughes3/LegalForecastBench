@@ -4802,6 +4802,19 @@
           "action": "store",
           "choices": null,
           "default": null,
+          "dest": "hermes_config_dir",
+          "metavar": null,
+          "nargs": null,
+          "option_strings": [
+            "--hermes-config-dir"
+          ],
+          "required": false,
+          "type": "pathlib.Path"
+        },
+        {
+          "action": "store",
+          "choices": null,
+          "default": null,
           "dest": "forecast_release",
           "metavar": null,
           "nargs": null,
@@ -4880,7 +4893,8 @@
           "action": "store",
           "choices": [
             "fixture-none",
-            "published-api-key"
+            "published-api-key",
+            "contributor-subscription"
           ],
           "default": "fixture-none",
           "dest": "auth_profile",
@@ -5118,6 +5132,19 @@
           "action": "store",
           "choices": null,
           "default": null,
+          "dest": "hermes_config_dir",
+          "metavar": null,
+          "nargs": null,
+          "option_strings": [
+            "--hermes-config-dir"
+          ],
+          "required": false,
+          "type": "pathlib.Path"
+        },
+        {
+          "action": "store",
+          "choices": null,
+          "default": null,
           "dest": "forecast_release",
           "metavar": null,
           "nargs": null,
@@ -5183,7 +5210,8 @@
           "action": "store",
           "choices": [
             "fixture-none",
-            "published-api-key"
+            "published-api-key",
+            "contributor-subscription"
           ],
           "default": "fixture-none",
           "dest": "auth_profile",

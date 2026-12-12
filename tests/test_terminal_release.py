@@ -120,3 +120,32 @@ def test_http_fixture_requires_named_egress_network(
     assert (
         "an HTTP fixture requires --fixture-egress-network" in capsys.readouterr().err
     )
+
+
+def test_hermes_subscription_requires_role_and_one_case(tmp_path: Path) -> None:
+    release_root = tmp_path / "release"
+    issue_synthetic_release(release_root)
+    common = [
+        "multiharness",
+        "release-execute",
+        "--harness",
+        "hermes-agent",
+        "--auth-profile",
+        "contributor-subscription",
+        "--hermes-checkout",
+        str(tmp_path),
+        "--forecast-release",
+        str(release_root / "forecast-release.json"),
+        "--artifact-root",
+        str(release_root),
+        "--output-dir",
+        str(tmp_path / "run"),
+        "--model-key",
+        "openai-codex:gpt-5.6-sol",
+        "--image",
+        "sha256:" + "a" * 64,
+    ]
+    assert main(common) == 2
+    assert not (tmp_path / "run").exists()
+    assert main([*common, "--hermes-config-dir", str(tmp_path / "role")]) == 2
+    assert not (tmp_path / "run").exists()

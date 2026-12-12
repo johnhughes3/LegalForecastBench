@@ -498,6 +498,9 @@ def _projection_from_evidence(
         "execution_backend": _summary_execution_backend(summary, evidence.track),
         "metadata": inspect_metadata,
     }
+    for field_name in ("cost_basis", "cost_unknown_reason"):
+        if field_name in summary:
+            inspect[field_name] = summary[field_name]
     projected = project_lfb_adapter_record(
         inspect,
         request,
@@ -951,8 +954,18 @@ def _optional_non_negative_summary_int(summary: Mapping[str, Any], name: str) ->
 
 def _optional_non_negative_summary_number(
     summary: Mapping[str, Any], name: str
-) -> float:
+) -> float | None:
     value = summary.get(name, 0.0)
+    if value is None:
+        if summary.get("cost_basis") != "subscription_unallocable":
+            raise ReleaseHarnessError(f"result summary {name} must be non-negative")
+        if summary.get("cost_unknown_reason") != (
+            "flat_subscription_has_no_per_call_allocation"
+        ):
+            raise ReleaseHarnessError(
+                "subscription cost must declare its unknown reason"
+            )
+        return None
     if not isinstance(value, int | float) or isinstance(value, bool) or value < 0:
         raise ReleaseHarnessError(f"result summary {name} must be non-negative")
     return float(value)

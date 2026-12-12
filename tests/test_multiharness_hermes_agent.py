@@ -55,7 +55,7 @@ def request() -> RunRequest:
             display_name="Hermes",
             command=("hermes-adapter",),
         ),
-        model_key="openrouter:openai/test-model",
+        model_key="openai-codex:gpt-5.6-sol",
         sandbox_policy=SandboxPolicy(
             policy_id="test",
             backend="podman",
@@ -64,7 +64,7 @@ def request() -> RunRequest:
             timeout_seconds=60,
             memory_limit="512m",
             cpu_limit="1",
-            allowed_provider_env_vars=("OPENROUTER_API_KEY",),
+            allowed_provider_env_vars=(),
         ),
         request_sha256="sha256:" + "3" * 64,
     )
@@ -83,6 +83,28 @@ def forecast() -> dict[str, object]:
     }
 
 
+def subscription_config(tmp_path: Path) -> Path:
+    role = tmp_path / "hermes-role"
+    role.mkdir(mode=0o700)
+    auth = {
+        "version": 1,
+        "providers": {
+            "openai-codex": {
+                "tokens": {
+                    "access_token": "synthetic-access",
+                    "refresh_token": "synthetic-refresh",
+                },
+                "last_refresh": "2026-12-12T00:00:00+00:00",
+                "auth_mode": "chatgpt",
+            }
+        },
+    }
+    auth_path = role / "auth.json"
+    auth_path.write_text(json.dumps(auth), encoding="utf-8")
+    auth_path.chmod(0o600)
+    return role
+
+
 @pytest.fixture
 def runtime(monkeypatch: pytest.MonkeyPatch):
     invocations = []
@@ -95,7 +117,15 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
 
     def invoke(argv, **kwargs):
         config = json.loads(Path(argv[-2]).read_text())
-        invocations.append((config, kwargs))
+        invocations.append(
+            (
+                config,
+                kwargs,
+                json.loads(
+                    (Path(kwargs["env"]["HERMES_HOME"]) / "config.yaml").read_text()
+                ),
+            )
+        )
         normalized = forecast()
         normalized["predictions"] = [
             {"unit_id": unit, "probability_fully_dismissed": 0.7}
@@ -105,11 +135,19 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
             "result": {
                 "completed": True,
                 "final_response": json.dumps(normalized),
-                "served_model": None,
+                "served_model": "hermes-served",
             },
             "model": config["model"],
+            "served_model": "hermes-served",
+            "auth_profile": config["auth_profile"],
             "session_id": config["session_id"],
             "tool_call_count": 1,
+            "document_tool_call_count": 0,
+            "usage": {
+                "provider_request_count": 1,
+                "input_tokens": 12,
+                "output_tokens": 7,
+            },
             "hermes_version": hermes_agent.HERMES_VERSION,
             "python_version": "3.13.15",
         }
@@ -121,11 +159,29 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_real_adapter_normalizes_forecast_and_isolates_each_attempt(tmp_path, runtime):
-    first = hermes_agent.run(request(), tmp_path, tmp_path)
-    second = hermes_agent.run(request(), tmp_path, tmp_path)
+    role = subscription_config(tmp_path)
+    first = hermes_agent.run(
+        request(),
+        tmp_path,
+        tmp_path,
+        auth_profile="contributor-subscription",
+        hermes_config_dir=role,
+    )
+    second = hermes_agent.run(
+        request(),
+        tmp_path,
+        tmp_path,
+        auth_profile="contributor-subscription",
+        hermes_config_dir=role,
+    )
     assert first.status == second.status == "succeeded"
     assert first.public_summary["hermes_commit"] == hermes_agent.HERMES_COMMIT
     assert first.public_summary["tool_call_count"] == 1
+    assert first.public_summary["requested_model"] == "gpt-5.6-sol"
+    assert first.public_summary["served_model"] == "hermes-served"
+    assert first.public_summary["provider_request_count"] == 1
+    assert first.public_summary["estimated_cost"] is None
+    assert first.public_summary["cost_basis"] == "subscription_unallocable"
     assert (
         first.public_summary["session_sha256"]
         != second.public_summary["session_sha256"]
@@ -135,13 +191,14 @@ def test_real_adapter_normalizes_forecast_and_isolates_each_attempt(tmp_path, ru
     assert "test-provider-secret" not in json.dumps(first.to_record())
     assert runtime[0][0]["working_directory"] != runtime[1][0]["working_directory"]
     environment = runtime[0][1]["env"]
-    assert environment["OPENROUTER_API_KEY"] == "test-provider-secret"
+    assert "OPENROUTER_API_KEY" not in environment
     assert "ANTHROPIC_API_KEY" not in environment
-    assert environment["HERMES_HOME"].startswith(str(tmp_path))
+    assert environment["HERMES_HOME"].startswith(str(role / "profiles"))
     assert environment["HERMES_SAFE_MODE"] == "1"
-    profile = json.loads((Path(environment["HERMES_HOME"]) / "config.yaml").read_text())
+    profile = runtime[0][2]
     assert profile["memory"] == {"memory_enabled": False, "user_profile_enabled": False}
     assert profile["mcp_servers"] == {}
+    assert not any((role / "profiles").iterdir())
 
 
 @pytest.mark.parametrize(
@@ -189,7 +246,13 @@ def test_wrong_provenance_and_malformed_outputs_fail(
 
     monkeypatch.setattr(hermes_agent.subprocess, "run", altered)
     with pytest.raises(hermes_agent.HermesAdapterError):
-        hermes_agent.run(request(), tmp_path, tmp_path)
+        hermes_agent.run(
+            request(),
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
 
 
 def test_provider_grants_fail_before_runtime(tmp_path, runtime):
@@ -201,9 +264,66 @@ def test_provider_grants_fail_before_runtime(tmp_path, runtime):
             allowed_provider_env_vars=("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"),
         ),
     )
-    with pytest.raises(hermes_agent.HermesAdapterError, match="only OPENROUTER"):
-        hermes_agent.run(unsafe, tmp_path, tmp_path)
+    with pytest.raises(
+        hermes_agent.HermesAdapterError, match="cannot receive provider"
+    ):
+        hermes_agent.run(
+            unsafe,
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
     assert runtime == []
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda role: (role / "credential_pool.json").write_text("{}"),
+        lambda role: (role / "auth.json").write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "providers": {
+                        "openai-codex": {},
+                        "another-provider": {},
+                    },
+                }
+            )
+        ),
+        lambda role: (role / "auth.json").write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "providers": {
+                        "openai-codex": {
+                            "tokens": {
+                                "access_token": "a",
+                                "refresh_token": "b",
+                            },
+                            "base_url": "https://example.invalid",
+                        }
+                    },
+                }
+            )
+        ),
+    ],
+)
+def test_subscription_config_rejects_ambiguous_or_routed_state(tmp_path, mutation):
+    role = subscription_config(tmp_path)
+    mutation(role)
+    with pytest.raises(hermes_agent.HermesAdapterError):
+        hermes_agent.validate_subscription_config_dir(role)
+
+
+def test_subscription_config_rejects_existing_profiles(tmp_path):
+    role = subscription_config(tmp_path)
+    profiles = role / "profiles"
+    profiles.mkdir(mode=0o700)
+    (profiles / "old").mkdir(mode=0o700)
+    with pytest.raises(hermes_agent.HermesAdapterError, match="existing profile"):
+        hermes_agent.validate_subscription_config_dir(role)
 
 
 def test_public_command_adapter_entrypoint(tmp_path, runtime):
@@ -215,6 +335,10 @@ def test_public_command_adapter_entrypoint(tmp_path, runtime):
             [
                 "--hermes-checkout",
                 str(tmp_path),
+                "--auth-profile",
+                "contributor-subscription",
+                "--hermes-config-dir",
+                str(subscription_config(tmp_path)),
                 "run-with-tools",
                 "--request",
                 str(request_path),
@@ -240,7 +364,13 @@ def test_workspace_symlinks_fail_before_runtime(tmp_path, runtime):
     outside.mkdir()
     (tmp_path / "private-logs").symlink_to(outside, target_is_directory=True)
     with pytest.raises(OSError):
-        hermes_agent.run(request(), tmp_path, tmp_path)
+        hermes_agent.run(
+            request(),
+            tmp_path,
+            tmp_path,
+            auth_profile="contributor-subscription",
+            hermes_config_dir=subscription_config(tmp_path),
+        )
     assert runtime == []
     assert list(outside.iterdir()) == []
 
@@ -265,7 +395,13 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
             raise AssertionError("must use host tools")
 
         def run_with_tools(self, req, workspace, tools):
-            return hermes_agent.run(req, workspace, tmp_path)
+            return hermes_agent.run(
+                req,
+                workspace,
+                tmp_path,
+                auth_profile="contributor-subscription",
+                hermes_config_dir=subscription_config(tmp_path),
+            )
 
     receipt_digest = "sha256:" + "c" * 64
 
@@ -317,6 +453,9 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     assert score["failed_unit_count"] == 0
     assert score["micro_brier"] == pytest.approx(0.7**2)
     assert row.lfb_record["parser_output"]["is_valid"] is True
+    assert row.result.public_summary["estimated_cost"] is None
+    assert row.result.public_summary["cost_basis"] == "subscription_unallocable"
+    assert row.lfb_record["estimated_cost"] is None
     assert len(runtime) == 1
     artifacts = {artifact.artifact_id: artifact for artifact in row.result.artifacts}
     output = artifacts["release-forecast-output-private"]
@@ -345,18 +484,14 @@ def test_release_runner_scores_and_resumes_hermes_evidence(
     not os.environ.get("LEGALFORECAST_HERMES_CHECKOUT"),
     reason="set LEGALFORECAST_HERMES_CHECKOUT to installed pinned source",
 )
-@pytest.mark.parametrize("mode", ["sequential", "batched"])
-def test_pinned_upstream_managed_conversation_with_sdk_fixtures(tmp_path, mode):
+def test_pinned_upstream_codex_subscription_with_sdk_fixtures(tmp_path):
     checkout = Path(os.environ["LEGALFORECAST_HERMES_CHECKOUT"])
     interpreter = hermes_agent.validate_checkout(checkout)
     subprocess.run(
         [
             str(interpreter),
-            str(Path(__file__).with_name("hermes_upstream_probe.py")),
+            str(Path(__file__).with_name("hermes_codex_subscription_probe.py")),
             str(checkout),
-            str(Path(hermes_runtime.__file__)),
-            str(tmp_path),
-            mode,
         ],
         check=True,
         timeout=60,
@@ -365,7 +500,11 @@ def test_pinned_upstream_managed_conversation_with_sdk_fixtures(tmp_path, mode):
 
 class Registry:
     def register(self, **kwargs):
-        self.registration = kwargs
+        if not hasattr(self, "registrations"):
+            self.registrations = {}
+        self.registrations[kwargs["name"]] = kwargs
+        if kwargs["name"] == "read_canonical_task":
+            self.registration = kwargs
 
 
 @pytest.mark.parametrize(
@@ -385,7 +524,10 @@ def test_managed_runtime_tool_callback_uses_host_protocol(
 
         def __init__(self, **kwargs):
             options.update(kwargs)
-            self.tools = [{"function": {"name": "read_canonical_task"}}]
+            self.tools = [
+                {"function": {"name": "read_canonical_task"}},
+                {"function": {"name": "read_release_document"}},
+            ]
             if extra_tool:
                 self.tools.append({"function": {"name": "terminal"}})
 
@@ -418,6 +560,7 @@ def test_managed_runtime_tool_callback_uses_host_protocol(
         "solver_input_path": "solver-input/prompt.txt",
         "tool_request_schema": TOOL_REQUEST_SCHEMA_VERSION,
         "tool_response_schema": TOOL_RESPONSE_SCHEMA_VERSION,
+        "auth_profile": "contributor-subscription",
     }
     if wrong_response or extra_tool:
         with pytest.raises(ValueError):
@@ -430,6 +573,10 @@ def test_managed_runtime_tool_callback_uses_host_protocol(
         assert message["input_paths"] == ["solver-input/prompt.txt"]
         assert "provider-secret" not in output.getvalue()
         assert options["enabled_toolsets"] == ["legalforecast"]
+        assert options["provider"] == "openai-codex"
+        assert "api_key" not in options
+        assert "base_url" not in options
+        assert options["fallback_model"] is None
         assert options["skip_memory"] is options["skip_context_files"] is True
         assert options["max_iterations"] == 200
     assert closed == [True]
@@ -460,7 +607,10 @@ def test_large_canonical_task_requires_every_bounded_chunk(monkeypatch, consume_
         model = "test"
 
         def __init__(self, **kwargs):
-            self.tools = [{"function": {"name": "read_canonical_task"}}]
+            self.tools = [
+                {"function": {"name": "read_canonical_task"}},
+                {"function": {"name": "read_release_document"}},
+            ]
             self.start_turn = kwargs["step_callback"]
 
         def run_conversation(self, _prompt):
@@ -488,6 +638,7 @@ def test_large_canonical_task_requires_every_bounded_chunk(monkeypatch, consume_
         "solver_input_path": "prompt.txt",
         "tool_request_schema": TOOL_REQUEST_SCHEMA_VERSION,
         "tool_response_schema": TOOL_RESPONSE_SCHEMA_VERSION,
+        "auth_profile": "contributor-subscription",
     }
     if consume_all:
         result = hermes_runtime.execute(config, Agent, registry, incoming, outgoing)
