@@ -211,6 +211,48 @@ def test_release_check_validates_required_artifacts(tmp_path: Path) -> None:
         module._validate_fixture_artifacts(fixture_dir)
 
 
+def test_package_hashes_match_downloadable_distributions(tmp_path: Path) -> None:
+    module = _load_release_check_module()
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    wheel = dist_dir / "example-1.0-py3-none-any.whl"
+    sdist = dist_dir / "example-1.0.tar.gz"
+    wheel.write_bytes(b"wheel")
+    sdist.write_bytes(b"source")
+    # uv build leaves this in dist, but GitHub only attaches wheels and sdists.
+    marker = dist_dir / ".gitignore"
+    marker.write_bytes(b"*")
+
+    hashes_path = module.write_package_hashes(dist_dir)
+    marker.unlink()
+    module._validate_package_hashes(dist_dir)
+    record = json.loads(hashes_path.read_text(encoding="utf-8"))
+    assert [item["filename"] for item in record["artifacts"]] == [
+        wheel.name,
+        sdist.name,
+    ]
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_package_hashes_must_cover_each_distribution_once(
+    tmp_path: Path, *, duplicate: bool
+) -> None:
+    module = _load_release_check_module()
+    (tmp_path / "example-1.0-py3-none-any.whl").write_bytes(b"wheel")
+    (tmp_path / "example-1.0.tar.gz").write_bytes(b"source")
+    hashes_path = module.write_package_hashes(
+        tmp_path, output_path=tmp_path / "hashes.json"
+    )
+    record = json.loads(hashes_path.read_text(encoding="utf-8"))
+    if duplicate:
+        record["artifacts"].append(record["artifacts"][0])
+    else:
+        record["artifacts"].pop()
+    hashes_path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="package artifact"):
+        module._validate_package_hashes(tmp_path, hashes_path=hashes_path)
+
+
 def test_package_hashes_ignore_stale_legacy_manifest(tmp_path: Path) -> None:
     module = _load_release_check_module()
     dist_dir = tmp_path / "dist"
