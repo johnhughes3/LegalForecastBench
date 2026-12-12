@@ -30,17 +30,18 @@ class _FakeUpstream:
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", "0"))
                 owner.requests.append(self.rfile.read(length))
+                content_type, body = owner.reply()
                 self.send_response(owner.status)
-                self.send_header("content-type", owner.content_type)
+                self.send_header("content-type", content_type)
                 if owner.incomplete == "chunked":
                     self.send_header("Transfer-Encoding", "chunked")
                     self.end_headers()
                     self.wfile.write(b"40\r\npartial")
                     return
-                length = len(owner._body) + (10 if owner.incomplete else 0)
+                length = len(body) + (10 if owner.incomplete else 0)
                 self.send_header("content-length", str(length))
                 self.end_headers()
-                self.wfile.write(owner._body)
+                self.wfile.write(body)
 
             def log_message(self, format: str, *args: object) -> None:
                 del format, args
@@ -48,6 +49,9 @@ class _FakeUpstream:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
+
+    def reply(self) -> tuple[str, bytes]:
+        return self.content_type, self._body
 
     @property
     def base_url(self) -> str:

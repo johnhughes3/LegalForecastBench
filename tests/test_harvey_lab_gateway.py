@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from collections.abc import Iterator
 from dataclasses import replace
 from http.client import HTTPConnection
@@ -76,7 +77,25 @@ def _message(
     retries: int = 0,
     **extra: object,
 ) -> int:
-    conn = HTTPConnection("127.0.0.1", route.port, timeout=3)
+    # Stand in for a listener handed to the host by the isolated SDK process.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        with route.serve(listener):
+            return _post(
+                route, listener.getsockname()[1], temperature, version, retries, extra
+            )
+
+
+def _post(
+    route: LabRoute,
+    port: int,
+    temperature: object,
+    version: str,
+    retries: int,
+    extra: dict[str, object],
+) -> int:
+    conn = HTTPConnection("127.0.0.1", port, timeout=3)
     try:
         conn.request(
             "POST",

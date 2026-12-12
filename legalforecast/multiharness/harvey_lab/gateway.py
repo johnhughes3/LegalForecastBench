@@ -28,7 +28,7 @@ class LabJournal(GatewaySpendController, Protocol):
     """One reservation authority for all solver and evaluator requests."""
 
     def claim_fresh_journal(self) -> bool:
-        """Atomically reject a journal used by a previous or concurrent run."""
+        """Claim this instance once. The spend authority limits run attempts."""
         raise NotImplementedError
 
     # Number of settled requests and their total in microdollars.
@@ -102,16 +102,21 @@ class LabGatewayRun:
     )
 
     @contextmanager
-    def phase(self, name: str) -> Generator[LabRoute]:
-        with _PhaseServer(("127.0.0.1", 0), self.gateway) as server:
+    def _serve(self, listener: socket) -> Generator[None]:
+        with _PhaseServer(
+            listener.getsockname(), self.gateway, listener=listener
+        ) as server:
             thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
             thread.start()
             try:
-                yield LabRoute(server.server_port, self.gateway.policy.capability_token)
+                yield
             finally:
                 server.shutdown()
                 thread.join()
 
+    @contextmanager
+    def phase(self, name: str) -> Generator[LabRoute]:
+        yield LabRoute(self.gateway.policy.capability_token, self._serve)
         usage = self.gateway.usage.snapshot()
         count, cost = self.journal.settlement_totals()
         prior = self.evidence.get("total", {})

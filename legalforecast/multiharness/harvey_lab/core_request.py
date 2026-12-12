@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
+from socket import socket
 
 from legalforecast._canonical import canonical_json
 from legalforecast.multiharness.validation import validate_safe_relative_path
@@ -18,10 +21,10 @@ class LabCoreError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class LabRoute:
-    """Only a loopback port and run capability cross into the SDK."""
+    """The host serves the gateway on a listener created inside the SDK network."""
 
-    port: int
     token: str = field(repr=False)
+    serve: Callable[[socket], AbstractContextManager[None]] = field(repr=False)
 
 
 _PROVIDER_NAMES = frozenset(

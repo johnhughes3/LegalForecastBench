@@ -1003,6 +1003,23 @@
         "nonblank_line_count": 1027,
         "top_level_definition_count": 35
       },
+      "legalforecast/multiharness/harvey_lab/core_process.py": {
+        "cycle_id": "",
+        "disposition_kind": "below-watch",
+        "disposition_owner": "multiharness",
+        "fan_in": 1,
+        "fan_out": 3,
+        "flags": [
+          "relative-path"
+        ],
+        "lane_owner": "multiharness",
+        "largest_symbol": "run_lab_process",
+        "largest_symbol_lines": 63,
+        "layer": "application",
+        "line_count": 188,
+        "nonblank_line_count": 179,
+        "top_level_definition_count": 3
+      },
       "legalforecast/multiharness/harvey_lab_adapter.py": {
         "cycle_id": "",
         "disposition_kind": "planned-seam",
@@ -1359,9 +1376,9 @@
         "largest_symbol": "_cleanup_systemd_scope",
         "largest_symbol_lines": 75,
         "layer": "application",
-        "line_count": 867,
-        "nonblank_line_count": 770,
-        "top_level_definition_count": 35
+        "line_count": 874,
+        "nonblank_line_count": 775,
+        "top_level_definition_count": 36
       },
       "legalforecast/multiharness/protected_terminal_paid.py": {
         "cycle_id": "",

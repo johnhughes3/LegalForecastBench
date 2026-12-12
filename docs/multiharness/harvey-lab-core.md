@@ -40,9 +40,31 @@ Podman must find that image through the contributor's normal `XDG_DATA_HOME` sto
 
 The Python entry point `run_lab_core(..., gateway=...)` accepts a `LabCoreGateway` with a host-owned policy and a fresh spend controller. This integration currently covers `claude-sonnet-4-6` for both phases, with reasoning effort unset. Each native SDK process gets its own loopback endpoint and the run capability. The provider key stays with the gateway. The two processes share the same request limits and reservation authority.
 
-Upstream LAB’s metrics cover the solver. The additional `gateway` field in the public scores gives request counts, cache-inclusive input tokens, output tokens and settled microdollars for each phase and for the entire run. The gateway needs both cache dimensions even when they are zero. Incomplete usage leaves the charge ambiguous. Publication requires at least one settled request per solver turn and per graded criterion, with matching gateway and journal counts. Every forwarded request counts. Each run claims its journal once, even when its first attempt never settles. The gateway rejects transport retries marked by the pinned SDK because the first request may already have incurred a charge. A failed reservation, interrupted stream, upstream error or unresolved settlement stops further forwarding. The host must provide room for at least one solver request, its 64,000-token output reservation and one request per criterion. Additional turns and actual charges can still exhaust the approved limits. Size the cumulative allowance for the next reservation after earlier usage, including up to 64,000 tokens per solver turn and 16,384 per judgment.
+Upstream LAB’s metrics cover the solver. The additional `gateway` field in the public scores gives request counts, cache-inclusive input tokens, output tokens and settled microdollars for each phase and for the entire run. The gateway needs both cache dimensions even when they are zero. Incomplete usage leaves the charge ambiguous. Publication requires at least one settled request per solver turn and per graded criterion, with matching gateway and journal counts. Every forwarded request counts. Each controller instance can be claimed once, even when its first attempt never settles. Use a fresh run ID and enforce the attempt limit in the spend authority across restarts. The gateway rejects transport retries marked by the pinned SDK because the first request may already have incurred a charge. A failed reservation, interrupted stream, upstream error or unresolved settlement stops further forwarding. The host must provide room for at least one solver request, its 64,000-token output reservation and one request per criterion. Additional turns and actual charges can still exhaust the approved limits. Size the cumulative allowance for the next reservation after earlier usage, including up to 64,000 tokens per solver turn and 16,384 per judgment.
 
-This library path does not enable the protected native-thin experiment. The native tool container has no network, but the SDK processes run outside it. A loopback base URL routes their requests without restricting their other network access. The protected worker still needs a supported way to run the upstream Podman sandbox without granting access to a host control socket. The existing standalone command below uses direct provider access and does not supply this metering or containment.
+With a gateway, both SDK processes run in separate rootless Linux network, PID and mount namespaces. Each has loopback only and creates a listener there. The host gateway accepts requests on that socket, so it never opens a host port for the SDK. The launcher masks the host runtime sockets under `/run` and closes its startup channel before starting LAB. If setup fails, neither phase falls back to host networking. The trusted LAB code uses local Podman to start its unchanged, networkless tool container. The SDK still needs access to the local image store and task files. This is network isolation for the pinned package, not a filesystem sandbox for arbitrary SDK code.
+
+Use a dedicated rootless Podman runtime directory outside `/run` and a matching image store. Install `unshare`, `mount` and `ip` on a Linux system with process file descriptor support. The launcher opens a process file descriptor for the sender identified by the kernel during the socket handoff. On timeout or Ctrl-C, the launcher interrupts that process first so LAB can remove the tool container while the Podman wrappers are still running.
+
+To reproduce the offline test after preparing the image above, run the following in a subshell from the benchmark checkout. Set `LAB_CORE_ROOT` and `LAB_CORE_PYTHON` to the absolute paths used for the probe.
+
+```bash
+(
+  set -euo pipefail
+  lab_store="$(mktemp -d)"
+  export LAB_CORE_ROOT LAB_CORE_PYTHON
+  export LAB_CORE_SANDBOX_IMAGE="$LAB_IMAGE_ID"
+  unset DOCKER_HOST CONTAINER_HOST
+  podman save --format oci-archive "$LAB_IMAGE_ID" >"$lab_store/image.tar"
+  export XDG_RUNTIME_DIR="$lab_store/run" XDG_DATA_HOME="$lab_store/data"
+  mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME"
+  podman load -i "$lab_store/image.tar"
+  LFB_LAB_NETWORK_E2E=1 uv run --locked pytest -q \
+    tests/test_harvey_lab_private_network.py tests/test_harvey_lab_native_gateway.py
+)
+```
+
+The tests check that a host listener is unreachable and run the real pinned solver, DOCX sandbox and judge with local simulated Messages replies and a test journal. They exercise two solver turns and 23 judgments, including a single failing verdict. They establish neither a model score nor actual provider charges. The protected experiment remains disabled. The standalone command below uses direct provider access and does not supply this metering or isolation.
 
 ## Contributor-funded run
 

@@ -220,7 +220,7 @@ def establish_process_containment(
             prepared.unit_name,
             control_group,
         )
-        handle.gate_pidfd = _pidfd_open(gate_pid)
+        handle.gate_pidfd = open_pidfd(gate_pid)
         _require_exact_process_cgroup(gate_pid, control_group)
     finally:
         prepared.listener.close()
@@ -445,7 +445,7 @@ def _require_systemd_scope_primitives() -> None:
         )
     _required_executable("systemd-run")
     _required_executable("systemctl")
-    if not hasattr(_LIBC, "pidfd_open") or not hasattr(_LIBC, "pidfd_send_signal"):
+    if not supports_pidfd_signaling():
         raise ProcessContainmentError(
             "systemd scope containment requires pidfd signaling",
             establishment="unsupported",
@@ -484,9 +484,9 @@ def _exercise_systemd_scope_preflight() -> None:
             raise ProcessContainmentError(
                 "systemd scope preflight found no contained process"
             )
-        pid_fd = _pidfd_open(process_ids[0])
+        pid_fd = open_pidfd(process_ids[0])
         try:
-            _pidfd_send_signal(pid_fd, 0)
+            send_pidfd_signal(pid_fd, 0)
         finally:
             os.close(pid_fd)
         _kill_cgroup(cgroup_fd)
@@ -666,7 +666,7 @@ def _signal_cgroup_members(
     delivered = False
     for process_id in _cgroup_process_ids(cgroup_fd):
         try:
-            pid_fd = _pidfd_open(process_id)
+            pid_fd = open_pidfd(process_id)
         except ProcessLookupError:
             continue
         try:
@@ -675,7 +675,7 @@ def _signal_cgroup_members(
             # must never receive the graceful signal.
             if process_id not in _cgroup_process_ids(cgroup_fd):
                 continue
-            _pidfd_send_signal(pid_fd, requested_signal)
+            send_pidfd_signal(pid_fd, requested_signal)
         except ProcessLookupError:
             continue
         finally:
@@ -839,7 +839,13 @@ def _required_executable(name: str) -> str:
     return executable
 
 
-def _pidfd_open(process_id: int) -> int:
+def supports_pidfd_signaling() -> bool:
+    """Check for both libc entrypoints before launching a contained process."""
+    return hasattr(_LIBC, "pidfd_open") and hasattr(_LIBC, "pidfd_send_signal")
+
+
+def open_pidfd(process_id: int) -> int:
+    """Open a Linux process handle even if Python lacks os.pidfd_open."""
     function = _LIBC.pidfd_open
     function.argtypes = (ctypes.c_int, ctypes.c_uint)
     function.restype = ctypes.c_int
@@ -850,10 +856,11 @@ def _pidfd_open(process_id: int) -> int:
     return file_descriptor
 
 
-def _pidfd_send_signal(
+def send_pidfd_signal(
     file_descriptor: int,
     requested_signal: int | signal.Signals,
 ) -> None:
+    """Signal only the process originally bound to this file descriptor."""
     function = _LIBC.pidfd_send_signal
     function.argtypes = (
         ctypes.c_int,
