@@ -158,9 +158,11 @@ class GhRecoveryClient:
     def list_attempt_jobs(
         self, repo: str, run_id: int, run_attempt: int
     ) -> tuple[Mapping[str, object], ...]:
+        # Full benchmark attempts can time out with HTTP 502 when GitHub
+        # expands all job steps in one response. Still read every page.
         endpoint = (
             f"repos/{repo}/actions/runs/{run_id}/attempts/{run_attempt}"
-            "/jobs?per_page=100"
+            "/jobs?per_page=30"
         )
         jobs: list[Mapping[str, object]] = []
         for page in self._json_pages(endpoint):
