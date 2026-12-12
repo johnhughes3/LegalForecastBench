@@ -343,6 +343,19 @@
     "type": "research paper"
   },
   {
+    "key": "panRewards",
+    "title": "Reward Modeling for Reinforcement Learning-Based LLM Reasoning: Design, Challenges, and Evaluation",
+    "authors": [
+      "Pei-Chi Pan",
+      "Yingbin Liang",
+      "Sen Lin"
+    ],
+    "year": 2026,
+    "venue": "arXiv:2602.09305v2",
+    "url": "https://arxiv.org/abs/2602.09305v2",
+    "type": "research paper"
+  },
+  {
     "key": "dpo",
     "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
     "authors": [
