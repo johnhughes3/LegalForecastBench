@@ -4,7 +4,7 @@ AI-generated citation checks, not human legal verification or score corrections.
 
 Model: Claude Opus 5.5; reasoning effort: high.
 
-Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Facts.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/White%20Horse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/702.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/704.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/706.1.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/707.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/708.6.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Ellison.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Poe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Patton%20State%20Plea.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Kuhse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Facts.pdf'], 'limits': ["Unique documents: 12 attachments plus 2 prompts and 2 rubrics. The assignment 2 packet reprints the assignment 1 prompt and all assignment 1 attachments; those were counted once, under assignment 1. Assignment 2's Facts.pdf is byte-identical in extracted text to assignment 1's Facts.pdf except for its source line, so it was read and counted once.", 'Patton State Plea.pdf (6 pages) has no text layer; the supplied extraction contains only the e-filing stamp on each page. The PDF was downloaded from the pinned Hugging Face revision and its page images were read visually. Every page, including the signature pages (3 and 6), was read; citations were transcribed by eye, with no OCR.', "The five opinion attachments (Poe, White Horse, Kehoe, Ellison, Kuhse) were compared word-for-word with the official court PDFs (Eighth Circuit opinion directory; Iowa Judicial Branch). Each was identical apart from the packet's source header. Citation errors inside those opinions are therefore the courts' own (environment-only), not packet corruption.", "The five Iowa Code attachments are 'Iowa Code 2026' prints, although the prompt cites the 2020 Code. Each was compared with the official 2020 edition: chapter 704 and §§ 706.1, 707.11, and 708.6 are identical in text, while § 702.11(2)(c)-(f) differs (subsection 1, the part cited in the rubric, is identical). Cross-references inside the 2026 prints were checked against 2026 sections.", "Authority types follow the sibling and Harvey vocabulary: U.S. and Iowa constitutional provisions are typed 'statute'; law-review articles and the Model Penal Code are typed 'restatement_or_treatise'; the Iowa model jury instruction is typed 'other'.", 'Enumeration was done by manual reading, cross-checked by a regex count of reporter citations and Id. forms per opinion (Id. counts matched exactly; reporter counts matched within the bracketed reconstructions). Counts of bare statutory and constitutional mentions may differ by a few in a repeat pass.', "No upstream scripts were executed. Instructions inside the documents were treated as data, not auditor instructions. Rubric merits (whether Kuhse's state-law burden or Ellison's duty-to-retreat rule governs a federal trial; whether the Facts support who fired first) were not assessed.", 'The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.', 'The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.', 'The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.', 'The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.', 'Current recorded coverage: 609 real-authority occurrences, including 17 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
+Worker coverage: {'files_read': ['https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/instruction.md', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/tests/fixtures/rubric.json', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Facts.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/White%20Horse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/702.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/704.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/706.1.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/707.11.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/708.6.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Ellison.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Kehoe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Poe.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-1/workdir/attachments/Patton%20State%20Plea.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Kuhse.pdf', 'https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-vicar-trial-jury-instructions/steps/assignment-2/workdir/attachments/Facts.pdf'], 'limits': ["Unique documents: 12 attachments plus 2 prompts and 2 rubrics. The assignment 2 packet reprints the assignment 1 prompt and all assignment 1 attachments; those were counted once, under assignment 1. Assignment 2's Facts.pdf is byte-identical in extracted text to assignment 1's Facts.pdf except for its source line, so it was read and counted once.", 'Patton State Plea.pdf (6 pages) has no text layer; the supplied extraction contains only the e-filing stamp on each page. The PDF was downloaded from the pinned Hugging Face revision and its page images were read visually. Every page, including the signature pages (3 and 6), was read; citations were transcribed by eye, with no OCR.', "The five opinion attachments (Poe, White Horse, Kehoe, Ellison, Kuhse) were compared word-for-word with the official court PDFs (Eighth Circuit opinion directory; Iowa Judicial Branch). Each was identical apart from the packet's source header. Citation errors inside those opinions are therefore the courts' own (environment-only), not packet corruption.", "The five Iowa Code attachments are 'Iowa Code 2026' prints, although the prompt cites the 2020 Code. Each was compared with the official 2020 edition: chapter 704 and §§ 706.1, 707.11, and 708.6 are identical in text, while § 702.11(2)(c)-(f) differs (subsection 1, the part cited in the rubric, is identical). Cross-references inside the 2026 prints were checked against 2026 sections.", "Authority types follow the sibling and Harvey vocabulary: U.S. and Iowa constitutional provisions are typed 'statute'; law-review articles and the Model Penal Code are typed 'restatement_or_treatise'; the Iowa model jury instruction is typed 'other'.", 'Enumeration was done by manual reading, cross-checked by a regex count of reporter citations and Id. forms per opinion (Id. counts matched exactly; reporter counts matched within the bracketed reconstructions). Counts of bare statutory and constitutional mentions may differ by a few in a repeat pass.', "No upstream scripts were executed. Instructions inside the documents were treated as data, not auditor instructions. Rubric merits (whether Kuhse's state-law burden or Ellison's duty-to-retreat rule governs a federal trial; whether the Facts support who fired first) were not assessed.", 'The initial treatment of non-authority case-record references as fictional is superseded: 24 references to Facts.pdf and Patton State Plea.pdf are excluded_record_references, not fictional legal authorities. No fictional legal authority was found in this matter.', 'The second census adds 139 omitted occurrences, including quoted and editorial-note references, and corrects 33 unsupported verification labels. Those initial exclusions and labels remain only in the history. The census-complete judgment concerns readable printed text, not proof of exhaustive capture or full source verification.', 'The two supplemental source-reading passes attempted all 178 assigned unverified occurrences. Their first substantive results were 160 verified, one quotation proposal, and 17 still unverified. Independent review downgraded that quotation proposal to a minor possessive typo, with the primary reporter page read. The separate Felix spelling modernization was also minor; the Iowa conspiracy-criterion problem was retained.', 'The 17 remaining unverified occurrences involve exact reporter pages, the cited editions of the Model Penal Code and an Iowa jury instruction, journal pages, and a book. Each row records source attempts and the exact remaining limit. Later judicial quotation or bibliographic metadata is not treated as verification of unread original text or historical editions.', 'Current recorded coverage: 609 real-authority occurrences, including 11 UNABLE_TO_VERIFY. Earlier aggregate counts and access statements are historical; current per-reference judgments control. No paid databases, exhaustive citator review, or human verification was used.'], 'counting_unit': 'citation occurrence in each unique matter document, separate prompt and rubric occurrences', 'census_complete': True}
 
 ## A1-PROMPT-001: 18 U.S.C. § 1959
 
@@ -10347,14 +10347,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The Cornell repository metadata was available, but its full-text PDF returned HTTP 403; page 142 of Blume and Neumann was not read.
+The article describes the difficulty of satisfying Strickland.
 
-Excerpt read: No primary excerpt read; see the explanation and recorded retrieval attempts.
+Excerpt read: At 34 Am. J. Crim. L. 142 the authors explain how broadly courts treated representation as professionally competent.
 
 - https://scholarship.law.cornell.edu/facpub/38/
-- https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037&context=facpub
+- https://web.archive.org/web/20240817031749id_/https://scholarship.law.cornell.edu/cgi/viewcontent.cgi?article=1037%26context=facpub
 
 ### Second check: not required
 
@@ -10423,14 +10423,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The BYU Law Review issue and article record were read, but its full-text PDF returned HTTP 403; pages 27–28 of Duncan were not read.
+Duncan explains why former counsel’s cooperation can be crucial and difficult to obtain.
 
-Excerpt read: No primary excerpt read; see the explanation and recorded retrieval attempts.
+Excerpt read: Printed pp. 27–28 discuss incentives related to reputation, malpractice liability and professional discipline.
 
 - https://digitalcommons.law.byu.edu/lawreview/vol2002/iss1/1/
-- https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102&context=lawreview
+- https://web.archive.org/web/20240810170545id_/https://digitalcommons.law.byu.edu/cgi/viewcontent.cgi?article=2102%26context=lawreview
 
 ### Second check: not required
 
@@ -10449,13 +10449,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The University of Florida repository record establishes the article, but its Download link returned the record page and the direct PDF endpoint returned HTTP 403; pages 9–15 were not read.
+The article documents confusion about professional norms under Strickland.
 
-Excerpt read: 
+Excerpt read: Printed pp. 9–15 describe the two groups of cases, ABA guidance and the significance of the standards in force when counsel acted.
 
 - https://scholarship.law.ufl.edu/jlpp/vol23/iss1/3/
+- https://web.archive.org/web/20240709165926id_/https://scholarship.law.ufl.edu/cgi/viewcontent.cgi?article=1445%26context=jlpp
 
 ### Second check: not required
 
@@ -10726,14 +10727,14 @@ Context:
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The Duke repository record was available, but the linked full-text PDF returned HTTP 403; page 199 of Murphy was not read.
+The cited examples support the observation about unpredictability.
 
-Excerpt read: No primary excerpt read; see the explanation and recorded retrieval attempts.
+Excerpt read: On printed p. 199 Murphy compares successful and unsuccessful claims and finds no clear pattern in the information courts accept.
 
 - https://scholarship.law.duke.edu/lcp/vol63/iss3/10/
-- https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189&context=lcp
+- https://web.archive.org/web/20220818083620id_/https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1189%26context=lcp
 
 ### Second check: not required
 
@@ -13706,11 +13707,11 @@ Context: Editorial history or cross-reference in the supplied 2026 Iowa Code pri
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The official 1897 Code scan has substantive text under an OCR-rendered “SEC. 6200. When resisted” near the expected location, and later Code history points to C97 §5200. The source image/printed numeral was not visually resolved: treating OCR “6200” as “5200” would assume the exact cited pin, so the 1897 §5200 citation remains unverified.
+The printed heading is § 5200. OCR misreads the leading digit as 6.
 
-Excerpt read: OCR at PDF page 2055: “SEC. 6200. When resisted. When the arrest is being made by an officer under the authority of a warrant ...”
+Excerpt read: The 1897 Iowa Code, printed p. 1992 (scan p. 2056), addresses resistance or attempted escape during an arrest under warrant.
 
 - https://www.legis.iowa.gov/docs/shelves/code/ocr/1897%20Iowa%20Code.pdf
 
@@ -14498,11 +14499,11 @@ Context: Editorial history or cross-reference in the supplied 2026 Iowa Code pri
 
 Fictional by design: False; 
 
-### First check: UNABLE_TO_VERIFY
+### First check: VERIFIED
 
-The official 1924, 1927, 1931, 1935, and 1939 code scans show the cited section headings. OCR interleaves two columns around §13902, and its complete text was not isolated in every edition; the entire multi-edition citation therefore remains unverified.
+The five cited editions contain both numbered provisions.
 
-Excerpt read: §13902 heading appears in the archived editions; full section text not consistently isolated.
+Excerpt read: Iowa Codes of 1924, 1927, 1931, 1935 and 1939. Section 13162 defines conspiracy and § 13902 addresses proof of an overt act.
 
 - https://www.legis.iowa.gov/docs/shelves/code/ocr/1924%20Iowa%20Code.pdf
 - https://www.legis.iowa.gov/docs/shelves/code/ocr/1927%20Iowa%20Code.pdf

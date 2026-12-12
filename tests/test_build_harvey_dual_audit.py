@@ -94,3 +94,10 @@ def test_scrub_removes_local_paths() -> None:
         "and /var/folders/zz/T/c.txt."
     )
     assert cli.scrub({"k": [text]}) == {"k": ["read a.docx.txt, b.md, and c.txt."]}
+
+
+def test_scrub_preserves_public_url_paths_beside_file_paths() -> None:
+    url = "https://casesearch.perb.dc.gov/home/getfile?fileid=record"
+    assert (
+        cli.scrub(f"{url} (copy=/home/user/source.pdf)") == f"{url} (copy=source.pdf)"
+    )
