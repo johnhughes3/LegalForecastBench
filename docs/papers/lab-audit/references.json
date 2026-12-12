@@ -304,6 +304,58 @@
     "type": "book"
   },
   {
+    "key": "lengthControl",
+    "title": "L1: Controlling How Long A Reasoning Model Thinks With Reinforcement Learning",
+    "authors": [
+      "Pranjal Aggarwal",
+      "Sean Welleck"
+    ],
+    "year": 2025,
+    "venue": "arXiv:2503.04697",
+    "url": "https://arxiv.org/abs/2503.04697",
+    "type": "research paper"
+  },
+  {
+    "key": "constitutionalAI",
+    "title": "Constitutional AI: Harmlessness from AI Feedback",
+    "authors": [
+      "Yuntao Bai",
+      "et al."
+    ],
+    "year": 2022,
+    "venue": "arXiv:2212.08073",
+    "url": "https://arxiv.org/abs/2212.08073",
+    "type": "research paper"
+  },
+  {
+    "key": "nrt",
+    "title": "Native Reasoning Models: Training Language Models to Reason on Unverifiable Data",
+    "authors": [
+      "Yuanfu Wang",
+      "Zhixuan Liu",
+      "Xiangtian Li",
+      "Chaochao Lu",
+      "Chao Yang"
+    ],
+    "year": 2026,
+    "venue": "arXiv:2602.11549v2",
+    "url": "https://arxiv.org/abs/2602.11549v2",
+    "type": "research paper"
+  },
+  {
+    "key": "panRewards",
+    "title": "Reward Modeling for Reinforcement Learning-Based LLM Reasoning: Design, Challenges, and Evaluation",
+    "authors": [
+      "Pei-Chi Pan",
+      "Yingbin Liang",
+      "Sen Lin"
+    ],
+    "year": 2026,
+    "venue": "arXiv:2602.09305v2",
+    "url": "https://arxiv.org/abs/2602.09305v2",
+    "type": "research paper"
+  },
+  {
     "key": "dpo",
     "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
     "authors": [
