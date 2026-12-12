@@ -37,6 +37,13 @@ def test_terminal_job_reuses_locked_inputs_and_gates_native_matrix() -> None:
         "Issue protected paid gateway descriptor"
     )
     assert "stage_terminal_release_run(" in terminal
+    assert "always() && steps.handoff.outcome != 'success'" in terminal
+    assert "stage_terminal_accounting(" in terminal
+    assert "always() && steps.accounting.outcome == 'success'" in terminal
+    assert "steps.accounting.outputs.recovered == 'true'" in terminal
+    assert "name: official-terminal-accounting-" in terminal
+    assert "path: /tmp/lfb-terminal-paid/accounting" in terminal
+    assert "path: /tmp/lfb-terminal-paid/release" not in terminal
     upload = terminal.split(
         "      - name: Upload outcome-blinded terminal forecast package", 1
     )[1]

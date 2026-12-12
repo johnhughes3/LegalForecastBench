@@ -311,15 +311,37 @@ def test_paid_wrapper_requires_durable_settlement(
 
     monkeypatch.setattr(hermes_paid.CommandAdapter, "run_with_tools", run)
     if failure:
+        from legalforecast.multiharness.terminal_release_handoff import (
+            stage_terminal_accounting,
+        )
+
+        row = Path("rows/row-0123456789abcdef")
+        workspace = tmp_path / "run" / row
+        workspace.mkdir(parents=True)
         expected_error = (
             pytest.raises(RuntimeError, match="child command failed")
             if failure == "delegate_error"
             else pytest.raises(ValueError, match="fully settle")
         )
         with expected_error:
-            admitted.run_with_tools(paid_request(admitted), tmp_path, object())
+            admitted.run_with_tools(paid_request(admitted), workspace, object())
         accounting = json.loads(
-            (tmp_path / "private-logs/gateway/settlement.json").read_bytes()
+            (workspace / "private-logs/gateway/settlement.json").read_bytes()
+        )
+        recovered = tmp_path / "recovered"
+        assert stage_terminal_accounting(tmp_path / "run", recovered)
+        gateway = recovered / row / "private-logs/gateway"
+        assert {item.name for item in gateway.iterdir()} == {
+            "settlement.json",
+            "usage.json",
+        }
+        assert (
+            json.loads((gateway / "usage.json").read_bytes())["request_count"]
+            == accounting["gateway_request_count"]
+        )
+        assert (
+            json.loads((gateway / "settlement.json").read_bytes())["settled_microusd"]
+            == accounting["settled_microusd"]
         )
         assert accounting["settlement_status"] == "unsettled"
         assert (
