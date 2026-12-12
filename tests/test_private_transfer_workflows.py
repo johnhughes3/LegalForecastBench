@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -52,11 +53,25 @@ _PUBLIC = Counter(
 )
 _OFFICIAL = {"run-benchmark", "prepare-jev-summaries", "recover-benchmark"}
 _DUMP = re.compile(
-    r"(?im)^\s*(?:env|printenv|export -p|set(?:\s+-x)?)\s*(?:$|[|;>])"
-    r"|tojson\(\s*(?:env|secrets|github)\s*\)"
-    r"|(?:print|dump|dumps|pprint)\(\s*(?:dict\()?os\.environ\s*[,)]"
+    r"(?im)(?:^|[;&|])\s*(?:env|printenv|export\s+-p|set)\s*(?:$|[|;>])"
+    r"|(?:^|[;&|])\s*set\s+-[a-z]*x[a-z]*\b"
+    r"|tojson\s*\(\s*(?:env|secrets|github)\s*\)"
+    r"|(?:print|dump|dumps|pprint|console\.log)\(\s*(?:dict\()?"
+    r"(?:os\.environ(?:\.copy\(\))?|process\.env)\s*[,)]"
     r"|(?:gh\s+release\s+upload|::debug::.*\benv\b)"
 )
+
+
+def _check_console(path: Path, workflow: object) -> None:
+    # Include job/step env and composite inputs, not just inline commands.
+    if isinstance(workflow, str):
+        assert not _DUMP.search(workflow), f"environment dump in {path.name}"
+    elif isinstance(workflow, dict):
+        for value in cast(dict[object, object], workflow).values():
+            _check_console(path, value)
+    elif isinstance(workflow, list):
+        for value in cast(list[object], workflow):
+            _check_console(path, value)
 
 
 def _check_uploads(root: Path) -> None:
@@ -64,11 +79,11 @@ def _check_uploads(root: Path) -> None:
     protected: Counter[str] = Counter()
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
         workflow = yaml.safe_load(path.read_text())
+        _check_console(path, workflow)
         for job_id, job in workflow["jobs"].items():
             for step in job.get("steps", []):
                 action = step.get("uses", "")
                 if path.stem in _OFFICIAL:
-                    assert not _DUMP.search(step.get("run", "")), (path.name, job_id)
                     assert action.split("@", 1)[0] in {
                         "",
                         _PRIVATE,
@@ -140,6 +155,8 @@ def test_composite_has_one_opaque_upload_and_no_failure_fallback(
     pytestconfig: pytest.Config,
 ) -> None:
     actions = pytestconfig.rootpath / ".github/actions"
+    for path in actions.rglob("action.y*ml"):
+        _check_console(path, yaml.safe_load(path.read_text()))
     uploaders = [
         (path.parent.name, step)
         for path in actions.rglob("action.y*ml")
@@ -180,6 +197,12 @@ def test_composite_has_one_opaque_upload_and_no_failure_fallback(
         "echo '${{ toJSON(secrets) }}'",
         "print(json.dumps(dict(os.environ)))",
         "set -x",
+        "set -euxo pipefail",
+        "echo 'debug'; printenv | sort",
+        "print(os.environ.copy())",
+        "console.log(process.env)",
+        "gh release upload v1 diagnostics.zip",
+        "echo '${{ toJSON ( env ) }}'",
     ],
 )
 def test_detect_environment_dumps(script: str) -> None:
@@ -200,4 +223,21 @@ def test_new_provider_cannot_bypass_protection_on_failure(
         "        with:\n          path: /tmp/diagnostics\n"
     )
     with pytest.raises(AssertionError, match="future-harness"):
+        _check_uploads(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "leak",
+    [
+        "run: printenv",
+        "env: {ALL: '${{ toJSON(secrets) }}'}\n        run: echo \"$ALL\"",
+    ],
+)
+def test_unfamiliar_workflow_cannot_dump_environment(tmp_path: Path, leak: str) -> None:
+    root = tmp_path / ".github/workflows"
+    root.mkdir(parents=True)
+    (root / "another-provider.yaml").write_text(
+        f"jobs:\n  debug:\n    steps:\n      - if: always()\n        {leak}\n"
+    )
+    with pytest.raises(AssertionError, match="environment dump"):
         _check_uploads(tmp_path)
