@@ -18,6 +18,7 @@ from legalforecast.multiharness.release_harness import (
 )
 from legalforecast.multiharness.spec import (
     AdapterCapabilities,
+    ArtifactRecord,
     RunRequest,
     RunResult,
 )
@@ -240,6 +241,209 @@ def test_scoreless_execution_round_trip_scores_unequal_case_failure(
     assert model["micro_brier"] == (0.25**2 + 0.25**2 + 1.0) / 3
     assert model["equal_case_brier"] == (0.25**2 + 1.0) / 2
     assert report["headline_metrics_available"] is True
+
+
+def test_terminal_handoff_scores_without_runtime_files_or_raw_errors(
+    tmp_path: Path,
+) -> None:
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_release_run,
+    )
+
+    class ScratchAdapter(CaseBatchFixtureAdapter):
+        def run_with_solver_input(
+            self, request: RunRequest, workspace: Path, solver_input_root: Path
+        ) -> RunResult:
+            for scratch in (
+                workspace.parents[1]
+                / "container-runs"
+                / workspace.name
+                / "logs/harness.stdout",
+                workspace / "private-logs/hermes-attempt/request.json",
+                workspace / "private-logs/container/package/debug.json",
+                workspace / "other-unreferenced-data.txt",
+            ):
+                scratch.parent.mkdir(parents=True, exist_ok=True)
+                scratch.write_text("private-runtime-sentinel")
+            return super().run_with_solver_input(request, workspace, solver_input_root)
+
+    release_root, artifact_root = _issue_unequal_case_release(tmp_path)
+    source = tmp_path / "run"
+    options = _options(release_root, artifact_root, source)
+    execute_terminal_release_only(
+        options, adapter=ScratchAdapter(error_case_id="case-002")
+    )
+    original_index = (source / "artifact-index.json").read_bytes()
+    assert b"harness.stdout" in original_index and b"error.txt" in original_index
+    staged = tmp_path / "handoff"
+    stage_terminal_release_run(source, staged)
+    assert (source / "artifact-index.json").read_bytes() == original_index
+    assert any(source.rglob("harness.stdout"))
+    assert not (staged / "container-runs").exists()
+    assert not (staged / "solver-inputs").exists()
+    for path in staged.rglob("*"):
+        if path.is_file():
+            payload = path.read_bytes()
+            assert b"private-runtime-sentinel" not in payload
+            assert b"fixture pre-projection failure" not in payload
+    assert b"error.txt" not in (staged / "artifact-index.json").read_bytes()
+    assert [r.result.status for r in load_terminal_release_run(staged).rows] == [
+        "succeeded",
+        "failed",
+    ]
+    report = score_terminal_release(
+        run_dir=staged,
+        forecast_release_path=options.forecast_release,
+        labels_release_path=release_root / "labels-release.json",
+        artifact_root=artifact_root,
+        score=score_multiharness_release,
+        output_path=tmp_path / "scores.json",
+    )
+    assert report["models"][0]["completed_unit_count"] == 2
+    assert report["models"][0]["failed_unit_count"] == 1
+
+
+@pytest.mark.parametrize("harness", ["openclaw", "claude"])
+@pytest.mark.parametrize("invalid", [None, "extra_field", "duplicate_key"])
+def test_handoff_keeps_only_numeric_gateway_evidence_on_failure(
+    tmp_path: Path, harness: str, invalid: str | None
+) -> None:
+    from legalforecast.multiharness.release_runtime import release_canonical_bytes
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_release_run,
+    )
+
+    usage = release_canonical_bytes(
+        {
+            "schema_version": 1,
+            "request_count": 2,
+            "rejected_count": 0,
+            "accounted_input_tokens": 120,
+            "accounted_output_tokens": 12,
+            "reserved_input_tokens": 50,
+            "reserved_output_tokens": 10,
+            "observed_input_tokens": 120,
+            "observed_output_tokens": None,
+            **({"log": "private-runtime-sentinel"} if invalid == "extra_field" else {}),
+        }
+    )
+    if invalid == "duplicate_key":
+        usage = b'{"request_count":"private-runtime-sentinel",' + usage[1:]
+
+    class AccountingAdapter(CaseBatchFixtureAdapter):
+        def run_with_solver_input(
+            self, request: RunRequest, workspace: Path, solver_input_root: Path
+        ) -> RunResult:
+            if request.task.metadata["case_id"] == self.error_case_id:
+                key = request.request_sha256.removeprefix("sha256:")[:16]
+                if harness == "openclaw":
+                    logs = workspace / "private-logs/container"
+                else:
+                    logs = workspace.parents[1] / "container-runs" / key / "logs"
+                logs.mkdir(parents=True)
+                stem = f"lfb-{harness}-{key}-0123456789abcdef-gateway"
+                (logs / f"{stem}.gateway-usage.json").write_bytes(usage)
+                (logs / "debug.gateway-usage.json").write_text(
+                    "private-runtime-sentinel"
+                )
+            return super().run_with_solver_input(request, workspace, solver_input_root)
+
+    release_root, artifact_root = _issue_unequal_case_release(tmp_path)
+    options = _options(release_root, artifact_root, tmp_path / "run")
+    adapter = AccountingAdapter(error_case_id="case-002")
+    execute_terminal_release_only(options, adapter=adapter)
+    staged = tmp_path / "handoff"
+    if invalid:
+        with pytest.raises(ValueError, match="gateway usage evidence"):
+            stage_terminal_release_run(options.output_dir, staged)
+        assert not staged.exists()
+        return
+    stage_terminal_release_run(options.output_dir, staged)
+    assert [p.read_bytes() for p in staged.rglob("*.gateway-usage.json")] == [usage]
+    assert load_terminal_release_run(staged).rows[1].result.status == "failed"
+    # A hard interruption may leave the gateway snapshot but no run index.
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_accounting,
+    )
+
+    (options.output_dir / "artifact-index.json").unlink()
+    recovered = tmp_path / "recovered"
+    assert stage_terminal_accounting(options.output_dir, recovered)
+    assert [p.read_bytes() for p in recovered.rglob("*") if p.is_file()] == [usage]
+
+
+def test_handoff_refuses_symlinked_run_directory(tmp_path: Path) -> None:
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_release_run,
+    )
+
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="existing run directory"):
+        stage_terminal_release_run(link, tmp_path / "handoff")
+
+
+def test_unindexed_hermes_accounting_drops_private_fields(tmp_path: Path) -> None:
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_accounting,
+    )
+
+    run_dir = tmp_path / "run"
+    gateway = run_dir / "rows/row-0123456789abcdef/private-logs/gateway"
+    gateway.mkdir(parents=True)
+    (gateway / "route.json").write_text(
+        '{"capability_token":"private-runtime-sentinel"}'
+    )
+    (gateway / "usage.json").write_text('{"request_count":')
+    destination = tmp_path / "accounting"
+    assert not stage_terminal_accounting(run_dir, destination)
+    assert not destination.exists()
+    (gateway / "settlement.json").write_text(
+        json.dumps(
+            {
+                "gateway_request_count": 2,
+                "settled_requests": 1,
+                "settled_microusd": 121,
+                "extra": "private-runtime-sentinel",
+            }
+        )
+    )
+    assert stage_terminal_accounting(run_dir, destination)
+    assert [
+        json.loads(p.read_bytes()) for p in destination.rglob("*") if p.is_file()
+    ] == [{"gateway_request_count": 2, "settled_requests": 1, "settled_microusd": 121}]
+
+
+def test_handoff_rejects_runtime_file_declared_as_a_forecast(tmp_path: Path) -> None:
+    from legalforecast.multiharness.terminal_release_handoff import (
+        stage_terminal_release_run,
+    )
+
+    class ExtraArtifactAdapter(CaseBatchFixtureAdapter):
+        def run_with_solver_input(
+            self, request: RunRequest, workspace: Path, solver_input_root: Path
+        ) -> RunResult:
+            result = super().run_with_solver_input(
+                request, workspace, solver_input_root
+            )
+            payload = b'{"runtime":"private-runtime-sentinel"}'
+            raw = ArtifactRecord(
+                artifact_id="claude-code-forecast",
+                path="private-logs/request.json",
+                sha256=release_bytes_sha256(payload),
+                media_type="application/json",
+                size_bytes=len(payload),
+            )
+            (workspace / raw.path).write_bytes(payload)
+            return replace(result, artifacts=(*result.artifacts, raw))
+
+    release_root, artifact_root = _issue_unequal_case_release(tmp_path)
+    options = _options(release_root, artifact_root, tmp_path / "run")
+    execute_terminal_release_only(options, adapter=ExtraArtifactAdapter())
+    staged = tmp_path / "handoff"
+    with pytest.raises(ValueError, match="unexpected artifact"):
+        stage_terminal_release_run(options.output_dir, staged)
+    assert not staged.exists()
 
 
 def test_release_execute_returns_failure_when_a_row_is_recorded_as_failed(

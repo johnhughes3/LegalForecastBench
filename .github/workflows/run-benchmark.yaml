@@ -651,6 +651,8 @@ jobs:
           enable-cache: true
       - name: Install locked project environment
         run: uv sync --locked
+      - name: Require scoring handoff support before paid execution
+        run: uv run python -c 'from legalforecast.multiharness.terminal_release_handoff import stage_terminal_release_run, stage_terminal_accounting'
       - name: Checkout pinned Hermes runtime
         if: ${{ inputs.execution_mode == 'hermes-agent' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -790,12 +792,20 @@ jobs:
             --gateway-upstream-base-url https://api.anthropic.com:443 \
             --timeout-seconds 900 \
             --run-id "${LFB_TERMINAL_RUN_PREFIX}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-      - name: Preserve locked scoreless package inputs
+      - name: Preserve locked scoreless package inputs and stage scoring evidence
+        id: handoff
         if: ${{ always() }}
         shell: bash
         run: |
           set -euo pipefail
-          input_root=/tmp/lfb-terminal-paid/release/inputs
+          uv run python - <<'PYTHON'
+          from pathlib import Path
+          from legalforecast.multiharness.terminal_release_handoff import stage_terminal_release_run
+
+          root = Path("/tmp/lfb-terminal-paid")
+          stage_terminal_release_run(root / "release", root / "handoff")
+          PYTHON
+          input_root=/tmp/lfb-terminal-paid/handoff/inputs
           mkdir -p "${input_root}"
           for name in run-manifest.json forecast-release.json model-registry.json; do
             test -f "/tmp/lfb-terminal-inputs/${name}"
@@ -809,13 +819,37 @@ jobs:
             echo "scoreless package inputs must not contain symlinks" >&2
             exit 1
           fi
+      - name: Recover gateway counts if the scoring package could not be staged
+        id: accounting
+        if: ${{ always() && steps.handoff.outcome != 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from legalforecast.multiharness.terminal_release_handoff import stage_terminal_accounting
+
+          root = Path("/tmp/lfb-terminal-paid")
+          if stage_terminal_accounting(root / "release", root / "accounting"):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  print("recovered=true", file=output)
+          PYTHON
+      - name: Preserve incomplete terminal accounting separately from scoring
+        if: ${{ always() && steps.accounting.outcome == 'success' && steps.accounting.outputs.recovered == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
+        with:
+          name: official-terminal-accounting-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: /tmp/lfb-terminal-paid/accounting
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
       - name: Upload outcome-blinded terminal forecast package
-        if: ${{ always() }}
+        if: ${{ always() && steps.handoff.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.0
         with:
           name: official-terminal-forecast-results-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: /tmp/lfb-terminal-paid/release
-          if-no-files-found: ignore
+          path: /tmp/lfb-terminal-paid/handoff
+          if-no-files-found: error
           retention-days: ${{ inputs.artifact_retention_days }}
 
   run-openai:

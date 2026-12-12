@@ -196,10 +196,26 @@ def test_gateway_runtime_projection_has_no_provider_credential(
     assert config["gateway"]["capability_token"] == "synthetic-capability"
     assert result.public_summary["provider"] == "anthropic"
     assert result.public_summary["auth_mode"] == "host-gateway"
-    assert {a.artifact_id for a in result.artifacts} >= {
+    assert {a.artifact_id for a in result.artifacts} == {
         "release-forecast-output-private",
         "release-harness-transcript-private",
     }
+
+    transcript = next(
+        a
+        for a in result.artifacts
+        if a.artifact_id == "release-harness-transcript-private"
+    )
+    record = json.loads((tmp_path / transcript.path).read_bytes())
+    assert set(record) == {
+        "request_sha256",
+        "packet_sha256",
+        "prompt_sha256",
+        "response_sha256",
+        "trajectory_sha256",
+    }
+    assert record["trajectory_sha256"] == result.public_summary["trajectory_sha256"]
+    assert (tmp_path / transcript.path).with_name("trajectory.json").is_file()
 
 
 @pytest.mark.parametrize(
@@ -295,15 +311,37 @@ def test_paid_wrapper_requires_durable_settlement(
 
     monkeypatch.setattr(hermes_paid.CommandAdapter, "run_with_tools", run)
     if failure:
+        from legalforecast.multiharness.terminal_release_handoff import (
+            stage_terminal_accounting,
+        )
+
+        row = Path("rows/row-0123456789abcdef")
+        workspace = tmp_path / "run" / row
+        workspace.mkdir(parents=True)
         expected_error = (
             pytest.raises(RuntimeError, match="child command failed")
             if failure == "delegate_error"
             else pytest.raises(ValueError, match="fully settle")
         )
         with expected_error:
-            admitted.run_with_tools(paid_request(admitted), tmp_path, object())
+            admitted.run_with_tools(paid_request(admitted), workspace, object())
         accounting = json.loads(
-            (tmp_path / "private-logs/gateway/settlement.json").read_bytes()
+            (workspace / "private-logs/gateway/settlement.json").read_bytes()
+        )
+        recovered = tmp_path / "recovered"
+        assert stage_terminal_accounting(tmp_path / "run", recovered)
+        gateway = recovered / row / "private-logs/gateway"
+        assert {item.name for item in gateway.iterdir()} == {
+            "settlement.json",
+            "usage.json",
+        }
+        assert (
+            json.loads((gateway / "usage.json").read_bytes())["request_count"]
+            == accounting["gateway_request_count"]
+        )
+        assert (
+            json.loads((gateway / "settlement.json").read_bytes())["settled_microusd"]
+            == accounting["settled_microusd"]
         )
         assert accounting["settlement_status"] == "unsettled"
         assert (

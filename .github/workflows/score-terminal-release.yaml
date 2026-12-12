@@ -229,9 +229,9 @@ jobs:
               "branch": run.get("head_branch") == "main",
               "event": run.get("event") == "workflow_dispatch",
               "workflow path": run.get("path") == ".github/workflows/run-benchmark.yaml",
-              # The producer uploads its package with always(), so a completed
-              # partial/interrupted forecast remains scoreable as a failure
-              # census. Canceled, timed-out, and in-progress runs are rejected.
+              # A completed partial run can still have a validated scoring
+              # package. Accounting recovered without a run index is separate
+              # and cannot satisfy the named forecast artifact check below.
               "completed usable run": run.get("status") == "completed" and run.get("conclusion") in {"success", "failure", "neutral"},
           }
           for label, valid in checks.items():

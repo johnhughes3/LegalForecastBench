@@ -1373,26 +1373,21 @@ def _failure_result(plan: _RowPlan, exc: Exception) -> RunResult:
         "adapter_id": plan.adapter.manifest.adapter_id,
         "model_key": plan.model_config.model_key,
         "error_type": exc.__class__.__name__,
-        "error_message": _plain_error(exc),
+        # The portable release must not repeat raw worker diagnostics.
+        "error_message": "adapter failed; see private logs"
+        if release_harness.is_release_task(plan.request)
+        else _plain_error(exc),
     }
     try:
         validate_public_record(summary, "failure.public_summary")
-        validate_no_secret_values(
-            summary,
-            secret_values,
-            "failure.public_summary",
-        )
+        validate_no_secret_values(summary, secret_values, "failure.public_summary")
     except ValueError:
         summary = {
             "error_type": exc.__class__.__name__,
             "error_message": "adapter failed; see private logs",
         }
         try:
-            validate_no_secret_values(
-                summary,
-                secret_values,
-                "failure.public_summary",
-            )
+            validate_no_secret_values(summary, secret_values, "failure.public_summary")
         except ValueError:
             summary = {}
     return RunResult(
@@ -1411,7 +1406,9 @@ def _interrupted_result(plan: _RowPlan, exc: BaseException) -> RunResult:
         "model_key": plan.model_config.model_key,
         "interrupt_class": "interrupted",
         "error_type": exc.__class__.__name__,
-        "error_message": _plain_error(exc),
+        "error_message": "run was interrupted"
+        if release_harness.is_release_task(plan.request)
+        else _plain_error(exc),
     }
     try:
         validate_public_record(summary, "interrupt.public_summary")
@@ -1514,10 +1511,7 @@ def _media_type(path: Path) -> str:
 
 
 def _plain_error(exc: BaseException) -> str:
-    text = str(exc).strip()
-    if not text:
-        text = exc.__class__.__name__
-    return text
+    return str(exc).strip() or exc.__class__.__name__
 
 
 def _slug(value: str) -> str:
