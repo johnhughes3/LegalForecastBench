@@ -8,7 +8,7 @@ import io
 import os
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import IO, cast
 
@@ -127,21 +127,22 @@ def test_unfinished_drain_join_is_recorded_as_truncation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def unfinished(threads: object, *, timeout_seconds: float) -> bool:
-        del threads, timeout_seconds
+    """A missed join with no remaining live thread flags both streams."""
+
+    def finished_after_timeout(
+        threads: Sequence[threading.Thread], *, timeout_seconds: float
+    ) -> bool:
+        # Simulate the last drain exiting between timeout and attribution.
+        # Leaving either real thread alive would instead exercise a single miss.
+        assert join_pipe_drains(threads, timeout_seconds=timeout_seconds)
         return False
 
     monkeypatch.setattr(
         "legalforecast.multiharness.local_cli_runtime.join_pipe_drains",
-        unfinished,
+        finished_after_timeout,
     )
     result = execute_local_cli(
-        LocalCliRunSpec(
-            spec_id="join-timeout",
-            manifest=_manifest(),
-            auth_profile=FIXTURE_NONE,
-            extra_args=("--mode", "succeed-json"),
-        ),
+        _succeed_spec("join-timeout"),
         tmp_path / "join-timeout",
         parent_env=_CANARY_ENV,
     )
@@ -163,6 +164,11 @@ def test_mark_truncated_sets_the_flag_without_touching_capture() -> None:
     assert captured.startswith(b"abc")
     assert captured.endswith(b"\n[truncated]\n")
     assert drain.total == 3
+    # A late read and EOF after the timeout must preserve the missed join.
+    drain.feed(b"def")
+    drain.mark_completed()
+    assert drain.completed_tail() == b"abcdef"
+    assert drain.finish() == (captured, True)
 
 
 def test_drain_pipe_signals_completion_at_end_of_file() -> None:
@@ -228,6 +234,7 @@ def test_missed_stdout_drain_join_publishes_no_cost(
     assert result.cost_usd is None
     assert result.to_public_record()["cost_usd"] is None
     assert result.stdout_truncated is True
+    assert result.stderr_truncated is False
 
 
 def test_missed_stderr_drain_join_keeps_the_stdout_cost(
