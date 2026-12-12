@@ -14,6 +14,7 @@ import tempfile
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -401,6 +402,13 @@ def _upload_phase(
     workers: int,
     source_run_id: int | None = None,
 ) -> int:
+    # Only the protected storage phase needs the dev-group AWS SDK.
+    from legalforecast.archive_store import (
+        ArchiveReadError,
+        read_client,
+        verify_or_create,
+    )
+
     snapshot_path = output_dir / "archive-snapshot.json"
     snapshot = _read_state(snapshot_path)
     index = _read_state(output_dir / "download-state.json")
@@ -448,26 +456,39 @@ def _upload_phase(
         try:
             if destination.stat().st_size != result.get("archive_bytes"):
                 raise ValueError("Downloaded artifact size mismatch")
-            if _file_sha256(destination) != result.get("download_sha256"):
+            download_digest = _file_sha256(destination)
+            if download_digest != result.get("download_sha256"):
                 raise ValueError("Artifact changed between download and upload")
             key = str(result["key"])
-            _upload(bucket, destination, key)
-            digest = readback_archive_object(bucket, key, destination)
+            digest = verify_or_create(
+                client, bucket, key, destination, download_digest, _upload
+            )
             if digest != result["download_sha256"]:
                 raise ValueError("Stored artifact differs from original download")
             pointer = _pointer(repository, artifact)
             if pointer is not None:
                 pointer_path = output_dir / f"{artifact['id']}.pointer.json"
                 write_file_replace_safe(pointer_path, pointer[1])
-                _upload(bucket, pointer_path, pointer[0])
-                readback_archive_object(bucket, pointer[0], pointer_path)
+                verify_or_create(
+                    client,
+                    bucket,
+                    pointer[0],
+                    pointer_path,
+                    hashlib.sha256(pointer[1]).hexdigest(),
+                    _upload,
+                )
                 result["pointer_key"] = pointer[0]
             result.update(status="copied", readback_sha256=digest)
+        except ArchiveReadError as exc:
+            result.update(status="failed", error=str(exc))
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             result.update(status="failed", error=_error(exc))
         return result
 
-    with ThreadPoolExecutor(max_workers=workers) as executor:
+    with (
+        closing(read_client()) as client,
+        ThreadPoolExecutor(max_workers=workers) as executor,
+    ):
         results = list(executor.map(copy, results))
     failures = sum(result["status"] == "failed" for result in results)
     index.update(

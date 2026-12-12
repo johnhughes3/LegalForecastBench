@@ -73,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          uv run python -m legalforecast.artifact_archive \
+          uv run --no-sync python -m legalforecast.artifact_archive \
             --repository "$SOURCE_REPOSITORY" \
             --bucket "$LFB_RESULTS_BUCKET" \
             --archive-id "$ARCHIVE_ID" \
@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          uv run python -m legalforecast.artifact_archive \
+          uv run --no-sync python -m legalforecast.artifact_archive \
             --repository "$SOURCE_REPOSITORY" \
             --bucket "$LFB_RESULTS_BUCKET" \
             --archive-id "$ARCHIVE_ID" \
