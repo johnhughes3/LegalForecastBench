@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -142,7 +143,9 @@ def test_published_source_lookup_handles_missing_and_expired_artifacts(
         section.split("run: |\n", 1)[1].split("\n      - name:", 1)[0]
     )
     # Keep workflow temporary files isolated under xdist.
-    script = script.replace("/tmp/site-artifacts.tsv", str(tmp_path / "artifacts.tsv"))
+    script = script.replace(
+        "/tmp/site-artifacts.tsv", shlex.quote(str(tmp_path / "artifacts.tsv"))
+    )
     fake_gh = tmp_path / "gh"
     fake_gh.write_text('#!/usr/bin/env bash\nprintf "%s" "$ARTIFACT_LISTING"\n')
     fake_gh.chmod(0o755)

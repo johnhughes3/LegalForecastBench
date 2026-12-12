@@ -778,8 +778,8 @@ shutil.copyfile(sources[sys.argv[3]], sys.argv[4])
     fetch = textwrap.dedent(
         WORKFLOW[fetch_start:fetch_end].split("        run: |\n", 1)[1]
     )
-    fetch = fetch.replace("/tmp/lfb-fan-in-reference", str(reference))
-    fetch = fetch.replace("/tmp/lfb-forecast", str(forecast))
+    fetch = fetch.replace("/tmp/lfb-fan-in-reference", shlex.quote(str(reference)))
+    fetch = fetch.replace("/tmp/lfb-forecast", shlex.quote(str(forecast)))
     fetched = subprocess.run(
         ["bash", "-c", fetch],
         cwd=checkout,
