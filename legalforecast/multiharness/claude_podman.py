@@ -161,9 +161,10 @@ def _launch(args: list[str]) -> None:
         raise SystemExit("missing Claude authentication directory")
     for path in ("/proc", auth):
         args[index:index] = ["--tmpfs", path, "--remount-ro", path]
-    descriptor = os.open(_POLICY, os.O_RDONLY)
-    os.set_inheritable(descriptor, True)
-    os.execv(_BWRAP, [_BWRAP, "--add-seccomp-fd", str(descriptor), *args])
+    with _POLICY.open("rb") as policy:
+        descriptor = policy.fileno()
+        os.set_inheritable(descriptor, True)
+        os.execv(_BWRAP, [_BWRAP, "--add-seccomp-fd", str(descriptor), *args])
 
 
 if __name__ == "__main__":
