@@ -56,11 +56,13 @@ def _prepare_podman_launch_double(
     *,
     execution_cwd: Path,
     executable: Path,
+    executable_sha256: str,
     read_paths: Sequence[Path],
     write_paths: Sequence[Path],
     container_environment: Mapping[str, str],
 ) -> _PodmanLaunchDouble:
-    del execution_cwd, executable, read_paths, write_paths
+    del execution_cwd, read_paths, write_paths
+    assert executable_sha256 == sha256_file(executable)
     return _PodmanLaunchDouble(argv, container_environment)
 
 

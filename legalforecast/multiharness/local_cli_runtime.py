@@ -821,37 +821,29 @@ def _run_contained_cli(
             prepare_rootless_podman_boundary,
         )
 
+        read_paths = (*subscription_access.read_paths, *filesystem_read_paths)
+        write_paths = (
+            *subscription_access.write_paths,
+            *filesystem_write_paths,
+            execution_cwd,
+        )
         try:
             if spec.filesystem_scope == LINUX_LANDLOCK_FS_SCOPE:
                 require_filesystem_scope(spec.filesystem_scope)
                 argv, boundary_identity = wrap_argv_for_contributor_boundary(
                     argv,
                     scratch_root=scratch_root,
-                    extra_read_paths=(
-                        *subscription_access.read_paths,
-                        *filesystem_read_paths,
-                        execution_cwd,
-                    ),
-                    extra_write_paths=(
-                        *subscription_access.write_paths,
-                        *filesystem_write_paths,
-                        execution_cwd,
-                    ),
+                    extra_read_paths=(*read_paths, execution_cwd),
+                    extra_write_paths=write_paths,
                 )
             elif spec.filesystem_scope == ROOTLESS_PODMAN_FILESYSTEM_SCOPE:
                 podman_launch = prepare_rootless_podman_boundary(
                     argv,
                     execution_cwd=execution_cwd,
                     executable=Path(observed.resolved_argv[0]),
-                    read_paths=(
-                        *subscription_access.read_paths,
-                        *filesystem_read_paths,
-                    ),
-                    write_paths=(
-                        *subscription_access.write_paths,
-                        *filesystem_write_paths,
-                        execution_cwd,
-                    ),
+                    executable_sha256=observed.sha256,
+                    read_paths=read_paths,
+                    write_paths=write_paths,
                     container_environment=environment,
                 )
                 argv = podman_launch.argv
