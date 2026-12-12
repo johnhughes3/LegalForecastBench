@@ -584,6 +584,83 @@ def test_successful_transcript_restores_typed_replay_payload_without_transport(
                 )
 
 
+def _record_gateway_transcript(
+    tmp_path: Path,
+    entry: ModelRegistryEntry,
+    model_name: str,
+    metadata: dict[str, str],
+    agent_status: str,
+) -> tuple[Path, managed_execution.ManagedToolAgentResult]:
+    prompt = _prompt()
+    turns = [
+        _gateway_response(
+            [
+                ToolCallPart(
+                    "read",
+                    {"file_path": "/workspace/documents/0000.txt"},
+                    tool_call_id="read-1",
+                )
+            ],
+            inputs=100,
+            outputs=10,
+            model_name=model_name,
+            metadata=metadata,
+        ),
+        _gateway_response(
+            [
+                ToolCallPart(
+                    "final_result",
+                    {
+                        "case_assessment": "The claim likely survives.",
+                        "predictions": [
+                            {
+                                "unit_id": "unit-a",
+                                "probability_fully_dismissed": 0.25,
+                            }
+                        ],
+                    },
+                    tool_call_id="final-1",
+                )
+            ],
+            inputs=150,
+            outputs=20,
+            model_name=model_name,
+            metadata=metadata,
+        ),
+    ]
+
+    async def scripted(_messages: list[Any], _info: Any) -> ModelResponse:
+        return turns.pop(0)
+
+    transcript_path = tmp_path / "gateway-transcript.json"
+    live_result = run_managed_tool_agent(
+        entry,
+        initial_prompt=prompt,
+        required_unit_ids=("unit-a",),
+        executor=_Executor(),
+        workspace=tmp_path / "workspace",
+        request_id="cell-1",
+        model=FunctionModel(scripted, model_name=model_name),
+        transcript_path=transcript_path,
+    )
+    transcript = json.loads(transcript_path.read_text())
+    for message in transcript["messages"]:
+        if message.get("kind") == "response":
+            # FunctionModel replaces provider-owned identity fields in its
+            # transcript; restore the native Gateway response projection while
+            # retaining the SDK adapter's actual provider name.
+            message["provider_name"] = "openai"
+            message["finish_reason"] = "stop"
+            message["provider_details"] = {
+                "finish_reason": "STOP",
+                "service_tier": "standard",
+                "gateway_metadata": metadata,
+            }
+    transcript["agent_status"] = agent_status
+    transcript_path.write_text(json.dumps(transcript, sort_keys=True))
+    return transcript_path, live_result
+
+
 @pytest.mark.parametrize(
     ("entry", "model_name", "metadata", "agent_status", "expected_cost"),
     [
@@ -658,73 +735,9 @@ def test_gateway_transcript_recovery_preserves_route_metadata_and_charged_cost(
     durable_format: str,
 ) -> None:
     prompt = _prompt()
-    turns = [
-        _gateway_response(
-            [
-                ToolCallPart(
-                    "read",
-                    {"file_path": "/workspace/documents/0000.txt"},
-                    tool_call_id="read-1",
-                )
-            ],
-            inputs=100,
-            outputs=10,
-            model_name=model_name,
-            metadata=metadata,
-        ),
-        _gateway_response(
-            [
-                ToolCallPart(
-                    "final_result",
-                    {
-                        "case_assessment": "The claim likely survives.",
-                        "predictions": [
-                            {
-                                "unit_id": "unit-a",
-                                "probability_fully_dismissed": 0.25,
-                            }
-                        ],
-                    },
-                    tool_call_id="final-1",
-                )
-            ],
-            inputs=150,
-            outputs=20,
-            model_name=model_name,
-            metadata=metadata,
-        ),
-    ]
-
-    async def scripted(_messages: list[Any], _info: Any) -> ModelResponse:
-        return turns.pop(0)
-
-    transcript_path = tmp_path / "gateway-transcript.json"
-    live_result = run_managed_tool_agent(
-        entry,
-        initial_prompt=prompt,
-        required_unit_ids=("unit-a",),
-        executor=_Executor(),
-        workspace=tmp_path / "workspace",
-        request_id="cell-1",
-        model=FunctionModel(scripted),
-        transcript_path=transcript_path,
+    transcript_path, live_result = _record_gateway_transcript(
+        tmp_path, entry, model_name, metadata, agent_status
     )
-    transcript = json.loads(transcript_path.read_text())
-    for message in transcript["messages"]:
-        if message.get("kind") == "response":
-            # FunctionModel replaces provider-owned identity fields in its
-            # transcript; restore the native Gateway response projection while
-            # retaining the SDK adapter's actual provider name.
-            message["model_name"] = model_name
-            message["provider_name"] = "openai"
-            message["finish_reason"] = "stop"
-            message["provider_details"] = {
-                "finish_reason": "STOP",
-                "service_tier": "standard",
-                "gateway_metadata": metadata,
-            }
-    transcript["agent_status"] = agent_status
-    transcript_path.write_text(json.dumps(transcript, sort_keys=True))
 
     def fail_if_provider_constructed(*_args: Any, **_kwargs: Any) -> None:
         raise AssertionError("Gateway recovery must not construct provider transport")

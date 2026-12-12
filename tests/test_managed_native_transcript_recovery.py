@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import legalforecast.runner.managed_transcript_recovery as transcript_recovery
 import pytest
-from legalforecast.runner.ledger import RunnerLedger
+from legalforecast.contracts import ARTIFACT_CANONICAL_JSON_V1
+from legalforecast.runner.ledger import RunnerLedger, RunValidationError
 from legalforecast.runner.managed_execution import run_managed_tool_agent
 from pydantic_ai import ModelResponse
 from pydantic_ai.messages import TextPart, ToolCallPart
@@ -18,7 +20,10 @@ from tests.test_managed_transcript_recovery import (
     _anthropic_entry,
     _anthropic_response,
     _Executor,
+    _gateway_entry,
+    _gateway_metadata,
     _prompt,
+    _record_gateway_transcript,
     _reserve_cell,
 )
 
@@ -145,3 +150,52 @@ def test_anthropic_native_text_output_transcript_recovers_without_final_tool(
         assert evidence["cache_pricing_ttl"] == "5m"
         assert evidence["cost_method"] == "anthropic_cache_aware_usage_reconstruction"
         assert payload["estimated_cost_usd"] == pytest.approx(0.0065025)
+
+
+def test_legacy_ember_text_requires_completed_matching_response(tmp_path: Path) -> None:
+    entry = _gateway_entry("meta/muse-ember")
+    metadata = {
+        **_gateway_metadata(),
+        "original_model_id": entry.model_id,
+        "canonical_slug": entry.model_id,
+        "resolved_provider_api_model_id": "muse-ember-1.0",
+    }
+    path, live = _record_gateway_transcript(
+        tmp_path, entry, "muse-ember-1.0", metadata, "succeeded"
+    )
+    with RunnerLedger(
+        tmp_path / "ledger.sqlite3", state_only_provider_attempts=True
+    ) as ledger:
+        _reserve_cell(ledger, entry, _prompt())
+        pending = ledger.read_cell_for_recovery("cell-1")
+    # The old SDK schema could finish with the same envelope as JSON text.
+    result = transcript_recovery.managed_result_from_transcript(
+        path, entry=entry, cell=pending
+    )
+    payload = ARTIFACT_CANONICAL_JSON_V1.encode(
+        transcript_recovery.managed_replay_payload(result, entry=entry)
+    )
+    completed = replace(
+        pending, status="completed", response_payload=payload, receipt_payload=b"{}"
+    )
+    transcript = json.loads(path.read_text())
+    messages = transcript["messages"]
+    final_return = messages.pop()
+    assert final_return["parts"][0]["tool_name"] == "final_result"
+    messages[-1]["parts"] = [{"part_kind": "text", "content": live.raw_output}]
+    path.write_text(json.dumps(transcript))
+
+    with pytest.raises(RunValidationError, match="one final result"):
+        transcript_recovery.managed_result_from_transcript(
+            path, entry=entry, cell=replace(completed, status="ambiguous")
+        )
+    recovered = transcript_recovery.managed_result_from_transcript(
+        path, entry=entry, cell=completed
+    )
+    assert recovered == result
+    messages[-1]["usage"]["output_tokens"] += 1
+    path.write_text(json.dumps(transcript))
+    with pytest.raises(RunValidationError, match="durable response differs"):
+        transcript_recovery.managed_result_from_transcript(
+            path, entry=entry, cell=completed
+        )
