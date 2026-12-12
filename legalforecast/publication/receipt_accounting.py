@@ -214,6 +214,23 @@ def build_public_accounting(
                 public_amount = gateway_total_cost_usd([{"cost_usd": gateway[field]}])
                 basis = "provider_reported"
                 method = "gateway_reported_charge"
+        standard_cost = _standard_cost(entry, details, method)
+        # Terra froze Standard rates for repricing. Its live receipt estimate
+        # uses those rates for spend control, even when the response was Flex.
+        # Older snapshots already priced at Flex must not be discounted twice.
+        if (
+            entry.provider == "openai"
+            and basis == "estimated_from_pricing_snapshot"
+            and evidence.get("service_tier") == "flex"
+            and standard_cost is not None
+            and any(
+                "Flex at 50% of Standard; registry rates retain Standard for repricing"
+                in note
+                for note in entry.known_cutoff_publicity_caveats
+            )
+        ):
+            public_amount = standard_cost / 2
+            method = "flex_half_standard_usage_reconstruction"
         records.append(
             {
                 "model_id": model,
@@ -224,7 +241,7 @@ def build_public_accounting(
                 "rate_provenance": str(
                     evidence.get("rate_provenance", entries[model].pricing_source)
                 ),
-                "standard_rate_cost": _standard_cost(entries[model], details, method),
+                "standard_rate_cost": standard_cost,
                 "response_count": len(details),
                 "missing_cache_read_response_count": sum(
                     row.cache_read_tokens is None for row in details
