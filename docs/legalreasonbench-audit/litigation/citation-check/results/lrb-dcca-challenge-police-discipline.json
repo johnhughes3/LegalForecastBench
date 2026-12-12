@@ -39,7 +39,7 @@
       "The Article 12 grievance reference conflicts with both real 2020–23 and 2023–26 agreements and current D.C. Code section 1-617.08(c), but arbitration under that article is shared across the fictional record. The citation discrepancy is not treated as a rubric defect or a reason to reject the scenario premise. No criterion was found to reward relying on that discrepancy.",
       "The final full readable-text rescan covered all five current prompts, rubric criteria/source fields, native instructions, and eleven unique attachments. It added 15 occurrences (11 verified, one minor duplicate section number in an addendum, three unable to verify), on top of the earlier 159-reference supplement. Its census-complete judgment concerns readable extracted text; unreadable OCR glyphs, navigation/index cells, repeated packet copies and non-authority record references are excluded under the stated convention.",
       "The duplicated section 1631 is a first-stage minor-defect judgment, outside the problem-status set requiring independent second review. No new problem-status claim arose from the final census.",
-      "Current recorded coverage: 809 real-authority occurrences, including 76 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
+      "Current recorded coverage: 809 real-authority occurrences, including 72 UNABLE_TO_VERIFY. Census completeness does not imply verification of all authority, original-glyph capture, or historical versions."
     ],
     "counting_unit": "citation occurrence in each unique matter document, separate prompt and rubric occurrences",
     "census_complete": true
@@ -10003,12 +10003,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited 1978 Congressional Record passage 124 Cong. Rec. H9375 (daily ed. Sept. 11, 1978) was not retrieved at its daily-edition page. Exact page/date searches returned later citations, not the original floor statement.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "The House committee’s legislative history reproduces the September 11 daily edition. The quotation begins at the foot of the middle column of H9375 and ends at the top of the third column. The words and attribution match the image.",
+        "source_urls": [
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=576",
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=577"
+        ],
+        "excerpt_read": "Volume I, pp. 874–75, reproduces Rep. Ford of Michigan explaining that the three-member board will perform the functions “that the present three Civil Service Commissioners have traditionally performed.”",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10019,7 +10022,15 @@
       "source_reading_attempts": [
         "Searched exact Congressional Record date and page for 124 Cong. Rec. H9375 (daily ed. Sept. 11, 1978).",
         "Checked GovInfo/congressional search results without finding readable cited daily-edition page."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited 1978 Congressional Record passage 124 Cong. Rec. H9375 (daily ed. Sept. 11, 1978) was not retrieved at its daily-edition page. Exact page/date searches returned later citations, not the original floor statement.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0360",
@@ -10052,6 +10063,13 @@
         {
           "query": "H.R. Rep. 80-315 H.R. 966 1947 pages 1 2 PDF",
           "result": "Public/official search returned later citations but not the report text."
+        },
+        {
+          "explanation": "The June 1947 government catalog identifies Vursell’s four-page report on H.R. 966, dated April 25. The numerical list places it in Serial Set 11119. The report itself was unavailable. Senate Report 80-568 addresses similar objections but cannot establish the wording of the House report.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-363d075be3c46dec4e80ca99974cfe46/pdf/GOVPUB-GP3-363d075be3c46dec4e80ca99974cfe46.pdf#page=49",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4b767d6195caf4e13aba69d859038693/pdf/GOVPUB-GP3-4b767d6195caf4e13aba69d859038693.pdf#page=69"
+          ]
         }
       ]
     },
@@ -10104,12 +10122,14 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited congressional report S. Rep. No. 80-631 (1947) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "The Senate Civil Service Committee’s report on S. 1494 supports the account in Douglas, note 31. Page 1 expressly connects the companion bill to H.R. 966. The committee wanted the Commission to have the last word on appeals.",
+        "source_urls": [
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11117_00_00-062-0631-0000/pdf/SERIALSET-11117_00_00-062-0631-0000.pdf#page=1"
+        ],
+        "excerpt_read": "Page 1 describes the purpose as “giving the decisions of the Commission full force and effect.” It identifies the Civil Service Commission as the agency with final enforcement authority.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10120,7 +10140,15 @@
       "source_reading_attempts": [
         "Searched exact report number S. Rep. No. 80-631 (1947) and public congressional/GovInfo indexes.",
         "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited congressional report S. Rep. No. 80-631 (1947) could not be read at the cited page. Exact report-number searches and GovInfo historical package paths produced metadata, later quotations, or an HTML unavailability page, not the report's own text.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0363",
@@ -10232,7 +10260,14 @@
       },
       "source_reading_attempts": [
         "Searched exact report number H.R. Rep. No. 80-315 (1947) and public congressional/GovInfo indexes.",
-        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied."
+        "Attempted historical GovInfo report PDF package; no report text at the cited page was supplied.",
+        {
+          "explanation": "The June 1947 government catalog identifies Vursell’s four-page report on H.R. 966, dated April 25. The numerical list places it in Serial Set 11119. The report itself was unavailable. Senate Report 80-568 addresses similar objections but cannot establish the wording of the House report.",
+          "source_urls": [
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-363d075be3c46dec4e80ca99974cfe46/pdf/GOVPUB-GP3-363d075be3c46dec4e80ca99974cfe46.pdf#page=49",
+            "https://www.govinfo.gov/content/pkg/GOVPUB-GP3-4b767d6195caf4e13aba69d859038693/pdf/GOVPUB-GP3-4b767d6195caf4e13aba69d859038693.pdf#page=69"
+          ]
+        }
       ]
     },
     {
@@ -10249,12 +10284,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The 1947 Senate Report No. 80-568 on H.R. 966, pages 2–3 and 5–6, was not retrieved; the proposition cannot be checked against the report itself.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "Douglas, note 32, cites this report with “See also” after the House report. The Senate report documents objections from agency officials and the committee’s reasons for rejecting them. The separate quotation attributed to the House remains unchecked.",
+        "source_urls": [
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11116_00_00-199-0568-0000/pdf/SERIALSET-11116_00_00-199-0568-0000.pdf#page=2",
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11116_00_00-199-0568-0000/pdf/SERIALSET-11116_00_00-199-0568-0000.pdf#page=5"
+        ],
+        "excerpt_read": "Pages 2–3 describe the Navy and Agriculture objections and defend centralized enforcement. On pages 5–6, Acting Comptroller General Yates argues that binding recommendations would deprive agency heads of their “fundamental jurisdiction to discipline employees” and urges rejection of H.R. 966.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -10267,7 +10305,15 @@
           "query": "S. Rep. 80-568 H.R. 966 1947 full report PDF",
           "result": "Search returned later citations, not report pages."
         }
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The 1947 Senate Report No. 80-568 on H.R. 966, pages 2–3 and 5–6, was not retrieved; the proposition cannot be checked against the report itself.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0367",
@@ -12242,6 +12288,17 @@
           "source_urls": [
             "https://books.google.com/books?id=Ab-7AAAAIAAJ&pg=PA368"
           ]
+        },
+        {
+          "explanation": "The scan of the House committee’s 1979 legislative history bears printer’s number 33-782 but identifies itself as Committee Print 96-2. Its pages 64, 85–86 and 93–94 show bill language, and a single leaf labeled 199–503 precedes page 504. The scan does not establish the contents of the separately cited 1978 markup.",
+          "source_urls": [
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=3",
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=5",
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=70",
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=91",
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=99",
+            "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=205"
+          ]
         }
       ]
     },
@@ -12294,12 +12351,16 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "UNABLE_TO_VERIFY",
-        "explanation": "The cited 1978 Congressional Record passage 124 Cong. Rec. 13611 (daily ed. Oct. 14, 1978) was not retrieved at its daily-edition page. Exact page/date searches returned later citations, not the original floor statement.",
-        "source_urls": [],
-        "excerpt_read": "",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "explanation": "Volume II, p. 2003, identifies the October 14 statement as Rep. Ford’s. The daily-edition marker for 13611 appears on p. 2014. On the next page Ford explains how the factfinder weighs the evidence of unacceptable performance. This supports the performance side of the joint citation in Douglas, note 45.",
+        "source_urls": [
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=731",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=742",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=743"
+        ],
+        "excerpt_read": "At pp. 2014–15, Ford distinguishes appellate review from applying the substantial evidence standard “as an initial trier of fact.” The decision maker weighs whether the proof establishes performance below acceptable standards.",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent",
+        "status": "VERIFIED"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -12310,7 +12371,15 @@
       "source_reading_attempts": [
         "Searched exact Congressional Record date and page for 124 Cong. Rec. 13611 (daily ed. Oct. 14, 1978).",
         "Checked GovInfo/congressional search results without finding readable cited daily-edition page."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "UNABLE_TO_VERIFY",
+        "explanation": "The cited 1978 Congressional Record passage 124 Cong. Rec. 13611 (daily ed. Oct. 14, 1978) was not retrieved at its daily-edition page. Exact page/date searches returned later citations, not the original floor statement.",
+        "source_urls": [],
+        "excerpt_read": "",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0423",
@@ -27681,6 +27750,36 @@
         "files_read_note": "Additional checks of the history of Power and the Restatement text cited in W.R. Grace. These counts overlap the first source readings.",
         "limits": [
           "The review used the earlier judgments. It was not blind. The text of § 264 was available in a transcription."
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "persistent",
+      "assigned_refs": [
+        "pd-0359",
+        "pd-0362",
+        "pd-0366",
+        "pd-0422"
+      ],
+      "by_status": {
+        "VERIFIED": 4
+      },
+      "coverage": {
+        "files_read": [
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=576",
+          "https://archive.org/download/legislativehisto00unit_0/legislativehisto00unit_0.pdf#page=577",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=731",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=742",
+          "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1.pdf#page=743",
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11116_00_00-199-0568-0000/pdf/SERIALSET-11116_00_00-199-0568-0000.pdf#page=2",
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11116_00_00-199-0568-0000/pdf/SERIALSET-11116_00_00-199-0568-0000.pdf#page=5",
+          "https://www.govinfo.gov/content/pkg/SERIALSET-11117_00_00-062-0631-0000/pdf/SERIALSET-11117_00_00-062-0631-0000.pdf#page=1"
+        ],
+        "files_read_note": "Follow-up readings of the cited texts. GPT-6.3 Astra integrated the results and edited these summaries. Counts cover this group of readings only.",
+        "limits": [
+          "The checks use public reproductions. The records distinguish reporter page markers, section references and bibliographic information.",
+          "The 1978 daily-edition passages were read in the House committee’s 1979 reprint. The two Senate reports bear on the history of the 1947 amendment. The separate quotation attributed to House Report 80-315 remains unverified."
         ]
       }
     },
