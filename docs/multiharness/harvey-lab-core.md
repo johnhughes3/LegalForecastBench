@@ -44,7 +44,9 @@ Upstream LAB’s metrics cover the solver. The additional `gateway` field in the
 
 With a gateway, both SDK processes run in separate rootless Linux network, PID and mount namespaces. Each has loopback only and creates a listener there. The host gateway accepts requests on that socket, so it never opens a host port for the SDK. The launcher masks the host runtime sockets under `/run` and closes its startup channel before starting LAB. If setup fails, neither phase falls back to host networking. The trusted LAB code uses local Podman to start its unchanged, networkless tool container. The SDK still needs access to the local image store and task files. This is network isolation for the pinned package, not a filesystem sandbox for arbitrary SDK code.
 
-Use a dedicated rootless Podman runtime directory outside `/run` and a matching image store. Install `unshare`, `mount` and `ip`. To reproduce the offline test after preparing the image above, run the following in a subshell from the benchmark checkout. Set `LAB_CORE_ROOT` and `LAB_CORE_PYTHON` to the absolute paths used for the probe.
+Use a dedicated rootless Podman runtime directory outside `/run` and a matching image store. Install `unshare`, `mount` and `ip` on a Linux system with process file descriptor support. The launcher opens a process file descriptor for the sender identified by the kernel during the socket handoff. On timeout or Ctrl-C, the launcher interrupts that process first so LAB can remove the tool container while the Podman wrappers are still running.
+
+To reproduce the offline test after preparing the image above, run the following in a subshell from the benchmark checkout. Set `LAB_CORE_ROOT` and `LAB_CORE_PYTHON` to the absolute paths used for the probe.
 
 ```bash
 (

@@ -6,10 +6,11 @@ import os
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import sys
 from collections.abc import Generator
-from contextlib import ExitStack, contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext, suppress
 from pathlib import Path
 from time import monotonic
 
@@ -17,6 +18,9 @@ from legalforecast.multiharness.harvey_lab.core_request import LabCoreError, Lab
 from legalforecast.multiharness.process_containment import (
     ProcessContainmentHandle,
     cleanup_process_containment,
+    open_pidfd,
+    send_pidfd_signal,
+    supports_pidfd_signaling,
 )
 from legalforecast.multiharness.spec import POSIX_PROCESS_GROUP_CONTAINMENT
 
@@ -26,8 +30,10 @@ def _isolated_argv(argv: list[str], env: dict[str, str]) -> list[str]:
     if (
         sys.platform != "linux"
         or os.getuid() == 0
+        or not supports_pidfd_signaling()
         or not runtime
-        or Path(runtime).is_relative_to("/run")
+        or not Path(runtime).is_absolute()
+        or Path(runtime).resolve().is_relative_to("/run")
         or any(
             (Path(runtime) / name).exists()
             for name in ("docker.sock", "podman/podman.sock", "bus")
@@ -38,7 +44,7 @@ def _isolated_argv(argv: list[str], env: dict[str, str]) -> list[str]:
         )
     ):
         raise LabCoreError(
-            "LAB private network requires Linux, rootless Podman, ip, mount, "
+            "LAB private network requires Linux pidfds, rootless Podman, ip, mount, "
             "unshare and a dedicated XDG_RUNTIME_DIR outside /run"
         )
     env.pop("DOCKER_HOST", None)
@@ -68,36 +74,53 @@ def _isolated_argv(argv: list[str], env: dict[str, str]) -> list[str]:
 
 
 @contextmanager
-def _ingress(
-    route: LabRoute, channel: socket.socket, timeout: float
-) -> Generator[None]:
+def _ingress(route: LabRoute, channel: socket.socket, timeout: float) -> Generator[int]:
     """Use the child namespace's listener directly, with no proxy or host port."""
-    try:
-        channel.settimeout(min(timeout, 30))
-        message, fds, flags, _ = socket.recv_fds(channel, 1, 1)
-        if message != b"L" or flags or len(fds) != 1:
-            for fd in fds:
-                os.close(fd)
-            raise LabCoreError("LAB private network startup failed")
+    with ExitStack() as handles:
         try:
-            listener = socket.socket(fileno=fds[0])
-        except OSError:
-            os.close(fds[0])
-            raise
-    except OSError as exc:
-        raise LabCoreError("LAB private network listener unavailable") from exc
-    with listener:
-        listener.set_inheritable(False)
-        if (
-            listener.family != socket.AF_INET
-            or listener.getsockname()[0] != "127.0.0.1"
-            or not listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
-        ):
-            raise LabCoreError("LAB requires a private loopback listener")
-        with route.serve(listener):
+            channel.settimeout(min(timeout, 30))
+            # The kernel reports the sender in the host PID namespace.
+            # Keep its handle across exec, so a timeout reaches only the SDK.
+            space = socket.CMSG_SPACE(struct.calcsize("iII")) + socket.CMSG_SPACE(
+                struct.calcsize("i")
+            )
+            message, control, flags, _ = channel.recvmsg(1, space)
+            fds: list[int] = []
+            pid = 0
+            for level, kind, data in control:
+                if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+                    fds.extend(fd for (fd,) in struct.iter_unpack("i", data))
+                elif level == socket.SOL_SOCKET and kind == socket.SCM_CREDENTIALS:
+                    pid, uid, _ = struct.unpack("iII", data)
+                    if uid != os.getuid():
+                        pid = 0
+            if message != b"L" or flags or len(fds) != 1 or pid <= 0:
+                for fd in fds:
+                    os.close(fd)
+                raise LabCoreError("LAB private network startup failed")
+            fd = fds[0]
+            try:
+                listener = socket.socket(fileno=fd)
+            except OSError:
+                os.close(fd)
+                raise
+            handles.enter_context(listener)
+            listener.set_inheritable(False)
+            sdk = open_pidfd(pid)
+            handles.callback(os.close, sdk)
+            send_pidfd_signal(sdk, 0)
+            if (
+                listener.family != socket.AF_INET
+                or listener.getsockname()[0] != "127.0.0.1"
+                or not listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+            ):
+                raise LabCoreError("LAB requires a private loopback listener")
+            handles.enter_context(route.serve(listener))
             channel.sendall(b"R")
             channel.close()
-            yield
+        except OSError as exc:
+            raise LabCoreError("LAB private network listener unavailable") from exc
+        yield sdk
 
 
 def run_lab_process(
@@ -122,6 +145,7 @@ def run_lab_process(
             parent, child = socket.socketpair()
             channels.enter_context(parent)
             channels.enter_context(child)
+            parent.setsockopt(socket.SOL_SOCKET, socket.SO_PASSCRED, 1)
             ingress = _ingress(route, parent, timeout)
         deadline = monotonic() + timeout
         process = subprocess.Popen(
@@ -139,19 +163,22 @@ def run_lab_process(
         try:
             if child is not None:
                 child.close()
-            with ingress:
+            with ingress as sdk:
                 try:
                     returncode = process.wait(timeout=max(0, deadline - monotonic()))
-                except subprocess.TimeoutExpired as exc:
-                    # Give the upstream sandbox's cleanup handlers a chance.
-                    if route is not None:
-                        os.killpg(process.pid, signal.SIGINT)
+                except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
+                    # The sandbox needs its wrappers alive while it removes the
+                    # tool container. Only interrupt the SDK itself first.
+                    if sdk is not None:
+                        with suppress(ProcessLookupError):
+                            send_pidfd_signal(sdk, signal.SIGINT)
                     else:
                         process.send_signal(signal.SIGINT)
-                    try:
+                    # The outer finally terminates any remaining processes.
+                    with suppress(subprocess.TimeoutExpired):
                         process.wait(timeout=65)
-                    except subprocess.TimeoutExpired:
-                        pass
+                    if isinstance(exc, KeyboardInterrupt):
+                        raise
                     raise LabCoreError(
                         f"LAB {phase} exceeded its timeout; inspect private logs"
                     ) from exc

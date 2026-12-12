@@ -15,8 +15,10 @@ from legalforecast.multiharness.harvey_lab.core_runtime import (
     LabCoreRuntime,
 )
 
+import test_harvey_lab_gateway as gateway
 from test_harvey_lab_gateway import REQUEST, _gateway, _Journal
-from test_harvey_lab_gateway import upstream as upstream
+
+upstream = gateway.upstream
 
 
 def test_metered_sdk_never_falls_back_to_the_host_network(

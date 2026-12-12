@@ -14,8 +14,7 @@ import sys
 from pathlib import Path
 
 
-def main() -> None:
-    owner, network, mounts, *command = sys.argv[1:]
+def _prepare_network(owner: str, network: str, mounts: str) -> None:
     uid_map = Path("/proc/self/uid_map").read_text().splitlines()[0].split()
     if (
         os.getpid() != 1
@@ -50,13 +49,25 @@ def main() -> None:
     subprocess.run(
         ["ip", "link", "set", "dev", "lo", "up"], stdin=subprocess.DEVNULL, check=True
     )
-    with socket.socket(fileno=0) as channel, socket.socket() as listener:
+
+
+def _gateway_port(channel: socket.socket) -> int:
+    with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         port = listener.getsockname()[1]
         socket.send_fds(channel, [b"L"], [listener.fileno()])
         if channel.recv(1) != b"R":
             raise RuntimeError("LAB gateway did not accept the private listener")
+        return port
+
+
+def main() -> None:
+    """Start the upstream SDK after handing the gateway its private listener."""
+    owner, network, mounts, *command = sys.argv[1:]
+    _prepare_network(owner, network, mounts)
+    with socket.socket(fileno=0) as channel:
+        port = _gateway_port(channel)
     # The SDK never receives an endpoint outside this network or a channel
     # back to the host. Its helper processes can still use local Podman.
     with open(os.devnull, "rb") as null:

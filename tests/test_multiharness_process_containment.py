@@ -109,12 +109,12 @@ def test_graceful_signal_revalidates_pid_membership_after_pidfd_open(
     )
     monkeypatch.setattr(
         process_containment_module,
-        "_pidfd_open",
+        "open_pidfd",
         open_pidfd,
     )
     monkeypatch.setattr(
         process_containment_module,
-        "_pidfd_send_signal",
+        "send_pidfd_signal",
         send_signal,
     )
 
