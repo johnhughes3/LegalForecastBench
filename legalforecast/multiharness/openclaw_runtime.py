@@ -128,7 +128,7 @@ def build_config(
         "tools": {
             "profile": "minimal",
             "alsoAllow": allowed_tools,
-            "deny": ["session_status", "gateway"],
+            "deny": ["session_status", "gateway", "presence"],
             "codeMode": {"enabled": False},
             "toolSearch": False,
         },
@@ -151,12 +151,13 @@ def build_config(
         config["plugins"]["allow"] = ["lfb-container-tool"]
         defaults = config["agents"]["defaults"]
         defaults["models"][f"{provider}/{model}"]["agentRuntime"]["id"] = provider
-        # On this OpenClaw pin an empty allowBundled list permits every skill.
+        # The CLI backend should receive no OpenClaw skill prompts or local skill paths.
         defaults.update(thinkingDefault="high", skipBootstrap=True, skills=[])
+        # The global allowlist also applies to the CLI. A per-agent copy
+        # would require Template consent state in every fresh profile.
         del config["tools"]["profile"]
         del config["tools"]["alsoAllow"]
         config["tools"]["allow"] = allowed_tools
-        config["agents"]["entries"] = {"main": {"tools": {"allow": allowed_tools}}}
     if gateway is not None:
         config["agents"]["defaults"]["thinkingDefault"] = gateway.reasoning_effort
         config["models"] = {
@@ -313,7 +314,6 @@ def run_openclaw(
             if subscription_auth:
                 agent_dir = state / "agent"
                 agent_dir.mkdir(mode=0o700)
-                config["agents"]["entries"]["main"]["agentDir"] = str(agent_dir)
             write_json_object(config_path, config)
             config_path.chmod(0o600)
             prompt_path = root / "prompt.txt"
