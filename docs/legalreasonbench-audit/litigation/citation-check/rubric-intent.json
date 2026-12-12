@@ -642,7 +642,7 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",
@@ -652,7 +652,7 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",
@@ -672,7 +672,7 @@
       "rewards_reliance": [],
       "explanation": "Garbled citation inside a real opinion's attachment copy (OCR or Justia print artifact, or an error in the original print). No instruction or criterion reaches this citation; it is an environment defect and does not imply a rubric defect.",
       "first_check_status": "WRONG_CITATION_REAL_CASE",
-      "final_status": "WRONG_CITATION_REAL_CASE"
+      "final_status": "VERIFIED_MINOR_DEFECT"
     },
     {
       "matter": "lrb-dcca-challenge-police-discipline",

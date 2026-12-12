@@ -8,19 +8,19 @@ Complete: True. Available matter reports: 4 / 4.
 
 Checked real citations in available reports: 2312. Fictional by design (excluded): 70. Pending checks: 0.
 
-Problem rate: 3.2% (74 / 2312).
+Problem rate: 3.1% (71 / 2312).
 
 Final statuses for completed real-citation checks only:
 
 | Status | Count |
 |---|---|
-| VERIFIED | 2012 |
-| VERIFIED_MINOR_DEFECT | 118 |
+| VERIFIED | 2011 |
+| VERIFIED_MINOR_DEFECT | 122 |
 | NOT_FOUND_LIKELY_FABRICATED | 0 |
 | CITATION_POINTS_TO_DIFFERENT_CASE | 0 |
 | MISCHARACTERIZED | 48 |
 | MISQUOTED | 5 |
-| WRONG_CITATION_REAL_CASE | 21 |
+| WRONG_CITATION_REAL_CASE | 18 |
 | UNABLE_TO_VERIFY | 108 |
 
 ## lrb-certiorari-quasi-judicial-land-use

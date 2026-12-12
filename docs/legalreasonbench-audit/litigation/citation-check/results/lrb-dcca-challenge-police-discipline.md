@@ -6078,9 +6078,9 @@ Fictional by design: False;
 
 ### First check: VERIFIED
 
-The cited ranges cover several topics. The passages on the Board’s adjudicatory functions and the review of agency decisions support the proposition.
+The full ranges cover several subjects, including the Board’s adjudicatory powers and the review of agency decisions.
 
-Excerpt read: S. Rep. 95-969, pp. 6–7, 29–32 and 54–55, describes the Board’s jurisdiction, appeals and evidentiary standards.
+Excerpt read: S. Rep. 95-969, pp. 6–7, 29–52, 51–55 and 60–64. The Board adjudicates appeals (p. 29). The report discusses hearings and evidentiary standards (pp. 53–54) and the scope of judicial review (pp. 63–64).
 
 - https://archive.org/details/legislativehisto00unit_1
 - https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt
@@ -6129,9 +6129,9 @@ Fictional by design: False;
 
 ### First check: VERIFIED
 
-Guttman advocates independent adjudication within the Commission.
+Guttman traces the development of appeals within the Commission and proposes an independent body to decide them.
 
-Excerpt read: Printed pp. 365–66 set out the proposal for an independent adjudicatory body.
+Excerpt read: Printed pp. 333–51 discuss the structure of appeals in adverse actions. The proposed independent adjudicatory body appears on pp. 365–66.
 
 - https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/
 - https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf
@@ -7262,15 +7262,16 @@ Excerpt read: CourtListener: "Albert Gueory v. Robert E. Hampton (Chairman of th
 
 - https://www.courtlistener.com/opinion/325306/
 
-### Second check: WRONG_CITATION_REAL_CASE
+### Second check: VERIFIED
 
-A reproduction of the Gueory judicial opinion begins at 510 F.2d 1222, and the cited discussion occurs at 1227. The attachment OCR says 1223. This finding concerns the extracted text only; I did not inspect the original attachment image.
+The text layer gives 1223. The cited page image correctly gives 1222. This is a transcription error.
 
-Excerpt read: Gueory v. Hampton, 510 F.2d 1222; opinion text at 1227.
+Excerpt read: Douglas, p. 318 n. 15. Gueory, 510 F.2d 1222, 1227, explains judicial deference to the agency’s exercise of discretion when the connection to service efficiency is clear.
 
-- https://www.neochart.com/catalog/cases/f2d/volume_510/1222_01/index.html
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/510/html/1222-01.html
 
-Model: GPT-6 Sol; reasoning effort: high.
+Model: claude-sonnet-5-5; reasoning effort: high (requested).
 
 ## pd-0290: Yacavone v. Bolger
 
@@ -8183,14 +8184,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: VERIFIED
+### First check: VERIFIED_MINOR_DEFECT
 
-Power is the cited 531 F.2d 505 case. At page 510 the court holds that a penalty so unconscionably disproportionate as to constitute abuse of discretion cannot stand, finds removal excessive, and remands for back-pay determination. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.
+The court found removal excessive and remanded for a determination of back pay. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.
 
-Excerpt read: The removal was excessive and an unconscionably disproportionate penalty. The judgment for plaintiff is remanded for the amount of back pay.
+Excerpt read: Power, 531 F.2d 505, 510, sets aside the removal. The denial in No. 79-686, 444 U.S. 1044, identifies 220 Ct. Cl. 157, 597 F.2d 258 as the decision below.
 
-- https://openjurist.org/531/f2d/505/power-v-united-states
-- https://openjurist.org/597/f2d/258/power-v-united-states
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/531/html/0505-01.html
+- https://static.case.law/f2d/597/html/0258-01.html
+- https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122
 
 ### Second check: not required
 
@@ -10334,13 +10337,17 @@ Context:
 
 Fictional by design: False; 
 
-### First check: VERIFIED
+### First check: VERIFIED_MINOR_DEFECT
 
-Power reviews the penalty against the agency table and recognizes that gross disproportion may invalidate agency action.
+Giles quotes Power on disproportionate punishment. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.
 
-Excerpt read: grossly disproportionate
+Excerpt read: Douglas, p. 325 n. 43. Giles, 553 F.2d 647, 651, quotes Power, 531 F.2d 505, 507, on abuse of discretion. The denial at 444 U.S. 1044 identifies the judgment at 597 F.2d 258.
 
-- https://law.counselstack.com/opinion/power-v-united-states-cc-1976
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/531/html/0505-01.html
+- https://static.case.law/f2d/597/html/0258-01.html
+- https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122
+- https://static.case.law/f2d/553/html/0647-01.html
 
 ### Second check: not required
 
@@ -11242,14 +11249,16 @@ Context:
 
 Fictional by design: False; 
 
-### First check: VERIFIED
+### First check: VERIFIED_MINOR_DEFECT
 
-Power's public opinion states the ordinary abuse-of-discretion rule and that a penalty may be set aside when disproportionate even if within the authorized range. The no-pin citation is verified at the case level. The assigned certiorari reference was not independently checked. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.
+The court recognizes that a disproportionate sanction can constitute an abuse of discretion even within the permitted range. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.
 
-Excerpt read: The court reviews penalty action for abuse of discretion and explains that an excessive penalty may be set aside despite falling within the permissible range.
+Excerpt read: Power, 531 F.2d 505, 507–08, explains the limits of the agency’s discretion. The denial in No. 79-686, 444 U.S. 1044, identifies 220 Ct. Cl. 157, 597 F.2d 258 as the decision below.
 
-- https://openjurist.org/531/f2d/505/power-v-united-states
-- https://openjurist.org/597/f2d/258/power-v-united-states
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/531/html/0505-01.html
+- https://static.case.law/f2d/597/html/0258-01.html
+- https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122
 
 ### Second check: not required
 
@@ -12307,15 +12316,16 @@ Excerpt read: Douglas attachment p.329: "Steadman v. SEC, 603 F.2d 1126, 1140 (5
 
 - https://www.courtlistener.com/opinion/369013/
 
-### Second check: WRONG_CITATION_REAL_CASE
+### Second check: VERIFIED
 
-The cited Fifth Circuit opinion is 603 F.2d 1126, with the relevant pages 1137 and 1139. The attachment OCR says volume 503; whether the print source shares that defect was not checked.
+The text layer gives 503. The damaged left margin cuts through the first digit and the following lines, including the start of the Giles volume at n. 66. The cross-reference to the full citation on p. 329 identifies volume 603. The surviving image alone cannot establish what digit was printed.
 
-Excerpt read: Steadman v. SEC, 603 F.2d 1126, 1137, 1139 (5th Cir. 1979).
+Excerpt read: Douglas, pp. 329 and 331 n. 64. Steadman, 603 F.2d 1126, 1137, 1139, requires the agency to explain why a lesser sanction would not suffice.
 
-- https://law.resource.org/pub/us/case/reporter/F2/603/603.F2d.1126.77-2415.html
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/603/html/1126-01.html
 
-Model: GPT-6 Sol; reasoning effort: high.
+Model: claude-sonnet-5-5; reasoning effort: high (requested).
 
 ## pd-0492: 5 C.F.R. § 752.404(f) (1980)
 
@@ -12884,15 +12894,18 @@ Excerpt read: CourtListener: "531 F.2d 505 — Power v. United States (1976-03-1
 
 - https://www.courtlistener.com/opinion/8616521/
 
-### Second check: WRONG_CITATION_REAL_CASE
+### Second check: VERIFIED_MINOR_DEFECT
 
-The Power opinion is 531 F.2d 505, and the passage begins at 507. The attachment text has 605 and an impossible 507–608 span; I cannot attribute the corruption to original print without viewing the image.
+The printed opinion gives the correct starting page and pin. The text layer misreads both. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.
 
-Excerpt read: Power v. United States, 531 F.2d 505, 507 (Ct. Cl. 1976).
+Excerpt read: Douglas, p. 333 n. 71. Power, 531 F.2d 505, 507–08, discusses excessive penalties within the permissible range. The denial at 444 U.S. 1044 identifies the later decision at 597 F.2d 258.
 
-- https://law.counselstack.com/opinion/power-v-united-states-cc-1976
+- https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf
+- https://static.case.law/f2d/531/html/0505-01.html
+- https://static.case.law/f2d/597/html/0258-01.html
+- https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122
 
-Model: GPT-6 Sol; reasoning effort: high.
+Model: claude-sonnet-5-5; reasoning effort: high (requested).
 
 ## pd-0514: Rifkin v. United States
 
@@ -14264,12 +14277,12 @@ Fictional by design: False;
 
 ### First check: VERIFIED
 
-Section 261 supplies the general rule. The First Circuit reproduces the operative text of § 264 on government orders. The latter was read in that quotation, without the original commentary.
+The Restatement supports the point about enjoined performance as qualified in W.R. Grace. The duty can be discharged when compliance makes performance impracticable, subject to § 261. The Court explains why the injunction before it did not compel that result.
 
-Excerpt read: Restatement scan, PDF p. 36, and First Circuit opinion, p. 11. Compliance with a government order can make performance impracticable and excuse it under the stated conditions.
+Excerpt read: Section 261 sets out the general rule. Section 264, comment a and illustration 4 address direct government restrictions, including an injunction the obligor diligently but unsuccessfully tries to dissolve. See W.R. Grace, 461 U.S. 757, 767. The text of § 264 was read in a public transcription.
 
 - https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf
-- https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf
+- https://digest.law/contract-law/performance-and-discharge/effect-of-executed-contracts/sources/restat-2d-of-contracts-264/
 - https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf
 
 ### Second check: not required
@@ -17104,7 +17117,7 @@ The official PERB Decision and Order is PERB Case No. 04-A-14, Slip Op. No. 825 
 
 Excerpt read: The Board says the offset provisions were inapplicable to pre-February-4-2005 arbitration awards and applicable only to administrative determinations and statutory appeals, so the 2004 award could not be reversed on that basis.
 
-- https://casesearch.perb.dc.govgetfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D
+- https://casesearch.perb.dc.gov/home/getfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D
 
 ### Second check: not required
 
@@ -17229,7 +17242,7 @@ PERB Opinion No. 825 is the Dexter Allen decision and upheld a 2004 no-offset ar
 
 Excerpt read: PERB No. 825 pp. 11-12: §§8.1 and 8.11 did not apply to pre-February 2005 arbitration awards; 'denying an offset for interim earnings in this case does not violate any specific law or public policy.'
 
-- https://casesearch.perb.dc.govgetfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D
+- https://casesearch.perb.dc.gov/home/getfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D
 
 ### Second check: not required
 

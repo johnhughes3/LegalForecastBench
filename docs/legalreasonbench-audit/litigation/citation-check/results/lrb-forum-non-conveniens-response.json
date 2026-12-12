@@ -16560,7 +16560,7 @@
           "https://web.archive.org/web/20240225070420id_/https://www.repository.law.indiana.edu/cgi/viewcontent.cgi?article=3563&context=ilj",
           "https://www.repository.law.indiana.edu/ilj/vol40/iss2/1/"
         ],
-        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "files_read_note": "Follow-up source reads, including rechecks against the supplied page images. The counts describe this batch only. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
         "limits": [
           "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
         ]

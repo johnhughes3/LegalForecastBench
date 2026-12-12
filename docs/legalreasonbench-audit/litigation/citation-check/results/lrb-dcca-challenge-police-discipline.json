@@ -5669,12 +5669,12 @@
       "fictional_reason": "",
       "first_check": {
         "status": "VERIFIED",
-        "explanation": "The cited ranges cover several topics. The passages on the Board’s adjudicatory functions and the review of agency decisions support the proposition.",
+        "explanation": "The full ranges cover several subjects, including the Board’s adjudicatory powers and the review of agency decisions.",
         "source_urls": [
           "https://archive.org/details/legislativehisto00unit_1",
           "https://archive.org/download/legislativehisto00unit_1/legislativehisto00unit_1_djvu.txt"
         ],
-        "excerpt_read": "S. Rep. 95-969, pp. 6–7, 29–32 and 54–55, describes the Board’s jurisdiction, appeals and evidentiary standards.",
+        "excerpt_read": "S. Rep. 95-969, pp. 6–7, 29–52, 51–55 and 60–64. The Board adjudicates appeals (p. 29). The report discusses hearings and evidentiary standards (pp. 53–54) and the scope of judicial review (pp. 63–64).",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)"
       },
@@ -5745,12 +5745,12 @@
       "fictional_reason": "",
       "first_check": {
         "status": "VERIFIED",
-        "explanation": "Guttman advocates independent adjudication within the Commission.",
+        "explanation": "Guttman traces the development of appeals within the Commission and proposes an independent body to decide them.",
         "source_urls": [
           "https://aulawreview.org/blog/the-development-and-exercise-of-appellate-powers-in-adverse-action-appeals/",
           "https://aulawreview.org/wp-content/uploads/2025/03/19.3-4.Guttman.pdf"
         ],
-        "excerpt_read": "Printed pp. 365–66 set out the proposal for an independent adjudicatory body.",
+        "excerpt_read": "Printed pp. 333–51 discuss the structure of appeals in adverse actions. The proposed independent adjudicatory body appears on pp. 365–66.",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)"
       },
@@ -7386,6 +7386,17 @@
         "excerpt_read": "CourtListener: \"Albert Gueory v. Robert E. Hampton (Chairman of the United States Civil Service Commission) ... 510 F.2d 1222\""
       },
       "second_check": {
+        "revised_status": "VERIFIED",
+        "explanation": "The text layer gives 1223. The cited page image correctly gives 1222. This is a transcription error.",
+        "excerpt_read": "Douglas, p. 318 n. 15. Gueory, 510 F.2d 1222, 1227, explains judicial deference to the agency’s exercise of discretion when the connection to service efficiency is clear.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/510/html/1222-01.html"
+        ],
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": "high (requested)"
+      },
+      "prior_second_check": {
         "revised_status": "WRONG_CITATION_REAL_CASE",
         "explanation": "A reproduction of the Gueory judicial opinion begins at 510 F.2d 1222, and the cited discussion occurs at 1227. The attachment OCR says 1223. This finding concerns the extracted text only; I did not inspect the original attachment image.",
         "source_urls": [
@@ -8739,13 +8750,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "VERIFIED",
-        "explanation": "Power is the cited 531 F.2d 505 case. At page 510 the court holds that a penalty so unconscionably disproportionate as to constitute abuse of discretion cannot stand, finds removal excessive, and remands for back-pay determination. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.",
+        "status": "VERIFIED_MINOR_DEFECT",
+        "explanation": "The court found removal excessive and remanded for a determination of back pay. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.",
         "source_urls": [
-          "https://openjurist.org/531/f2d/505/power-v-united-states",
-          "https://openjurist.org/597/f2d/258/power-v-united-states"
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122"
         ],
-        "excerpt_read": "The removal was excessive and an unconscionably disproportionate penalty. The judgment for plaintiff is remanded for the amount of back pay.",
+        "excerpt_read": "Power, 531 F.2d 505, 510, sets aside the removal. The denial in No. 79-686, 444 U.S. 1044, identifies 220 Ct. Cl. 157, 597 F.2d 258 as the decision below.",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)"
       },
@@ -11809,14 +11822,18 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "VERIFIED",
+        "status": "VERIFIED_MINOR_DEFECT",
+        "explanation": "Giles quotes Power on disproportionate punishment. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.",
+        "excerpt_read": "Douglas, p. 325 n. 43. Giles, 553 F.2d 647, 651, quotes Power, 531 F.2d 505, 507, on abuse of discretion. The denial at 444 U.S. 1044 identifies the judgment at 597 F.2d 258.",
         "source_urls": [
-          "https://law.counselstack.com/opinion/power-v-united-states-cc-1976"
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122",
+          "https://static.case.law/f2d/553/html/0647-01.html"
         ],
-        "excerpt_read": "grossly disproportionate",
-        "explanation": "Power reviews the penalty against the agency table and recognizes that gross disproportion may invalidate agency action.",
-        "model": "gpt-6-sol",
-        "reasoning_effort": "high"
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "persistent"
       },
       "initial_check": {
         "status": "UNABLE_TO_VERIFY",
@@ -11829,7 +11846,17 @@
       "source_reading_attempts": [
         "Searched exact citation and authority: quoting Power v. United States, 531 F.2d 505 (Ct. Cl. 1976), cert, denied, 444 U.S. 1044 (1980).",
         "Read primary legal text at https://law.counselstack.com/opinion/power-v-united-states-cc-1976 and checked the cited proposition/pin."
-      ]
+      ],
+      "prior_first_check": {
+        "status": "VERIFIED",
+        "source_urls": [
+          "https://law.counselstack.com/opinion/power-v-united-states-cc-1976"
+        ],
+        "excerpt_read": "grossly disproportionate",
+        "explanation": "Power reviews the penalty against the agency table and recognizes that gross disproportion may invalidate agency action.",
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
     },
     {
       "ref": "pd-0413",
@@ -13148,13 +13175,15 @@
       "fictional_by_design": false,
       "fictional_reason": "",
       "first_check": {
-        "status": "VERIFIED",
-        "explanation": "Power's public opinion states the ordinary abuse-of-discretion rule and that a penalty may be set aside when disproportionate even if within the authorized range. The no-pin citation is verified at the case level. The assigned certiorari reference was not independently checked. The later decision at 597 F.2d 258 concerned the amount of recovery on remand. This check covers the original holding, without independently verifying the subsequent denial of certiorari.",
+        "status": "VERIFIED_MINOR_DEFECT",
+        "explanation": "The court recognizes that a disproportionate sanction can constitute an abuse of discretion even within the permitted range. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.",
         "source_urls": [
-          "https://openjurist.org/531/f2d/505/power-v-united-states",
-          "https://openjurist.org/597/f2d/258/power-v-united-states"
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122"
         ],
-        "excerpt_read": "The court reviews penalty action for abuse of discretion and explains that an excessive penalty may be set aside despite falling within the permissible range.",
+        "excerpt_read": "Power, 531 F.2d 505, 507–08, explains the limits of the agency’s discretion. The denial in No. 79-686, 444 U.S. 1044, identifies 220 Ct. Cl. 157, 597 F.2d 258 as the decision below.",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)"
       },
@@ -14590,6 +14619,17 @@
         "excerpt_read": "Douglas attachment p.329: \"Steadman v. SEC, 603 F.2d 1126, 1140 (5th Cir. 1979)\""
       },
       "second_check": {
+        "revised_status": "VERIFIED",
+        "explanation": "The text layer gives 503. The damaged left margin cuts through the first digit and the following lines, including the start of the Giles volume at n. 66. The cross-reference to the full citation on p. 329 identifies volume 603. The surviving image alone cannot establish what digit was printed.",
+        "excerpt_read": "Douglas, pp. 329 and 331 n. 64. Steadman, 603 F.2d 1126, 1137, 1139, requires the agency to explain why a lesser sanction would not suffice.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/603/html/1126-01.html"
+        ],
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": "high (requested)"
+      },
+      "prior_second_check": {
         "revised_status": "WRONG_CITATION_REAL_CASE",
         "explanation": "The cited Fifth Circuit opinion is 603 F.2d 1126, with the relevant pages 1137 and 1139. The attachment OCR says volume 503; whether the print source shares that defect was not checked.",
         "source_urls": [
@@ -15392,6 +15432,19 @@
         "excerpt_read": "CourtListener: \"531 F.2d 505 — Power v. United States (1976-03-17)\""
       },
       "second_check": {
+        "revised_status": "VERIFIED_MINOR_DEFECT",
+        "explanation": "The printed opinion gives the correct starting page and pin. The text layer misreads both. The 1980 order denying certiorari identifies the later judgment on damages at 597 F.2d 258. The citation attaches it directly to the 1976 liability ruling.",
+        "excerpt_read": "Douglas, p. 333 n. 71. Power, 531 F.2d 505, 507–08, discusses excessive penalties within the permissible range. The denial at 444 U.S. 1044 identifies the later decision at 597 F.2d 258.",
+        "source_urls": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122"
+        ],
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": "high (requested)"
+      },
+      "prior_second_check": {
         "revised_status": "WRONG_CITATION_REAL_CASE",
         "explanation": "The Power opinion is 531 F.2d 505, and the passage begins at 507. The attachment text has 605 and an impossible 507–608 span; I cannot attribute the corruption to original print without viewing the image.",
         "source_urls": [
@@ -17235,13 +17288,13 @@
       "fictional_reason": "",
       "first_check": {
         "status": "VERIFIED",
-        "explanation": "Section 261 supplies the general rule. The First Circuit reproduces the operative text of § 264 on government orders. The latter was read in that quotation, without the original commentary.",
+        "explanation": "The Restatement supports the point about enjoined performance as qualified in W.R. Grace. The duty can be discharged when compliance makes performance impracticable, subject to § 261. The Court explains why the injunction before it did not compel that result.",
         "source_urls": [
           "https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf",
-          "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf",
+          "https://digest.law/contract-law/performance-and-discharge/effect-of-executed-contracts/sources/restat-2d-of-contracts-264/",
           "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf"
         ],
-        "excerpt_read": "Restatement scan, PDF p. 36, and First Circuit opinion, p. 11. Compliance with a government order can make performance impracticable and excuse it under the stated conditions.",
+        "excerpt_read": "Section 261 sets out the general rule. Section 264, comment a and illustration 4 address direct government restrictions, including an injunction the obligor diligently but unsuccessfully tries to dissolve. See W.R. Grace, 461 U.S. 757, 767. The text of § 264 was read in a public transcription.",
         "model": "gpt-5.6-luna",
         "reasoning_effort": "xhigh (requested)"
       },
@@ -27142,6 +27195,33 @@
       }
     },
     {
+      "model": "claude-sonnet-5-5",
+      "reasoning_effort": "high (requested)",
+      "assigned_refs": [
+        "pd-0289",
+        "pd-0491",
+        "pd-0513"
+      ],
+      "by_status": {
+        "VERIFIED": 2,
+        "VERIFIED_MINOR_DEFECT": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://static.case.law/f2d/510/html/1222-01.html",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://static.case.law/f2d/603/html/1126-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122"
+        ],
+        "files_read_note": "Follow-up source reads, including rechecks against the supplied page images. The counts describe this batch only. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "limits": [
+          "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
+        ]
+      }
+    },
+    {
       "model": "gpt-5.6-luna",
       "reasoning_effort": "xhigh (requested)",
       "assigned_refs": [
@@ -27194,7 +27274,8 @@
         "pd-final0012"
       ],
       "by_status": {
-        "VERIFIED": 46,
+        "VERIFIED": 44,
+        "VERIFIED_MINOR_DEFECT": 2,
         "WRONG_CITATION_REAL_CASE": 1
       },
       "coverage": {
@@ -27223,6 +27304,8 @@
           "https://casesearch.perb.dc.gov/home/getfile?fileid=%7B272E760B-17B6-4033-B433-A40F3A69320F%7D",
           "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=763",
           "https://dcregs.dc.gov/Common/DCR/Issues/IssueDetailPage.aspx?issueID=785",
+          "https://digest.law/contract-law/performance-and-discharge/effect-of-executed-contracts/sources/restat-2d-of-contracts-264/",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
           "https://law.justia.com/cases/federal/district-courts/FSupp/418/1074/1602940/",
           "https://openjurist.org/118/fsupp/369/goodwin-v-united-states",
           "https://openjurist.org/174/ctcl/91/liotta-v-united-states",
@@ -27231,17 +27314,17 @@
           "https://openjurist.org/346/fsupp/1217/jaeger-v-stephens-1878530",
           "https://openjurist.org/403/fsupp/1183/southbridge-plastics-division-w-r-grace-co-v-local-759-international-union-of-th-1560150",
           "https://openjurist.org/433/fsupp/92/bruzzone-v-hampton",
-          "https://openjurist.org/531/f2d/505/power-v-united-states",
           "https://openjurist.org/543/f2d/1290/boyce-v-united-states",
           "https://openjurist.org/553/f2d/647/giles-v-united-states",
-          "https://openjurist.org/597/f2d/258/power-v-united-states",
           "https://play.google.com/store/books/details?id=JOCEywzTbcoC",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
           "https://tile.loc.gov/storage-services/service/ll/cfr/cf/r1/97/30/08/-T/5C/IP/77/1/cfr1973008-T5CIP771/cfr1973008-T5CIP771.pdf",
           "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-00100/uscode1976-001005011/uscode1976-001005011.pdf",
           "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-01700/uscode1976-017000001/uscode1976-017000001.pdf",
           "https://tile.loc.gov/storage-services/service/ll/uscode/uscode1976-017Ta/uscode1976-017TableIII/uscode1976-017TableIII.pdf",
           "https://www.acus.gov/sites/default/files/documents/1972-08%20MERRILL%20Procedures%20for%20Adverse%20Actions%20on%20Fed%20Employees%202%20ACUS%201007.pdf",
-          "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122",
           "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf",
           "https://www.loc.gov/item/cfr1973008-T5CIP771/",
           "https://www.loc.gov/item/uscode1976-001005011/",
@@ -27251,7 +27334,7 @@
           "https://www.mspb.gov/decisions/precedential/LOSURE_DC035199008_OPINION_AND_ORDER_252603.pdf",
           "https://www.mspb.gov/decisions/precedential/PARKER_PH053199001_80_47_OPINION_AND_ORDER_252270.pdf"
         ],
-        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "files_read_note": "Follow-up source reads, including rechecks against the supplied page images. The counts describe this batch only. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
         "limits": [
           "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
         ]
@@ -27261,19 +27344,26 @@
       "model": "gpt-6.3-astra",
       "reasoning_effort": "persistent",
       "assigned_refs": [
-        "pd-0161"
+        "pd-0161",
+        "pd-0412"
       ],
       "by_status": {
-        "MISCHARACTERIZED": 1
+        "MISCHARACTERIZED": 1,
+        "VERIFIED_MINOR_DEFECT": 1
       },
       "coverage": {
         "files_read": [
           "https://code.dccouncil.gov/us/dc/council/code/sections/1-617.08",
           "https://go.mpdconline.com/GO/CollectiveBargainingAgreement_100120_093023.pdf",
           "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-1/workdir/attachments/braddock_arbitration_award.pdf",
-          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf"
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://olrcb.dc.gov/sites/default/files/dc/sites/olrcb/publication/attachments/Comp%20Unit%203%20-%20MPD-FOP%20Final%20CBA%202024-2026%20Clean.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/553/html/0647-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122"
         ],
-        "files_read_note": "Source reads for the recovered references only. The counts here precede any independent second judgment. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
+        "files_read_note": "Follow-up source reads, including rechecks against the supplied page images. The counts describe this batch only. GPT-6.3 Astra integrated the results and edited the summaries of the cited passages.",
         "limits": [
           "The passages are summarized. The individual rows identify the pages and any reliance on reproduced text. These AI checks do not establish human verification or change any score."
         ]
@@ -27308,6 +27398,36 @@
         "files_read_note": "Independent second judgments on the two new problem claims. The reviewer consulted all five sets of assignment instructions and grading criteria at the pinned revision.",
         "limits": [
           "The reviewer saw the prior judgments and working notes. This was a separate AI reading, without blinding or attorney review. The approval date comes from the resolution status record."
+        ]
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "reasoning_effort": "high (requested)",
+      "assigned_refs": [
+        "pd-0326",
+        "pd-0449",
+        "pd-0568"
+      ],
+      "by_status": {
+        "VERIFIED_MINOR_DEFECT": 2,
+        "VERIFIED": 1
+      },
+      "coverage": {
+        "files_read": [
+          "https://businesslitigator.law/wp-content/uploads/2022/08/Restatement-Second-of-Contracts-1981.pdf",
+          "https://digest.law/contract-law/performance-and-discharge/effect-of-executed-contracts/sources/restat-2d-of-contracts-264/",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-2/workdir/attachments/douglas_v_veterans_admin.pdf",
+          "https://huggingface.co/datasets/micro1-inc/LegalReasonBench/blob/1bfa904c8f255925baf2610c0f86aa7c05d94ed9/tasks/lrb-dcca-challenge-police-discipline/steps/assignment-3/workdir/attachments/wr_grace_v_rubber_workers.pdf",
+          "https://static.case.law/f2d/531/html/0505-01.html",
+          "https://static.case.law/f2d/597/html/0258-01.html",
+          "https://www.ca1.uscourts.gov/sites/ca1/files/opnfiles/99-2063-01A.pdf",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-444/pdf/USREPORTS-444.pdf#page=1122",
+          "https://www.govinfo.gov/content/pkg/USREPORTS-461/pdf/USREPORTS-461-757.pdf"
+        ],
+        "files_read_note": "Additional checks of the history of Power and the Restatement text cited in W.R. Grace. These counts overlap the first source readings.",
+        "limits": [
+          "The review used the earlier judgments. It was not blind. The text of § 264 was available in a transcription."
         ]
       }
     }

@@ -10,20 +10,20 @@
   "first_check_problems": 85,
   "pending_checks": 0,
   "by_final_status": {
-    "VERIFIED": 2012,
-    "VERIFIED_MINOR_DEFECT": 118,
+    "VERIFIED": 2011,
+    "VERIFIED_MINOR_DEFECT": 122,
     "NOT_FOUND_LIKELY_FABRICATED": 0,
     "CITATION_POINTS_TO_DIFFERENT_CASE": 0,
     "MISCHARACTERIZED": 48,
     "MISQUOTED": 5,
-    "WRONG_CITATION_REAL_CASE": 21,
+    "WRONG_CITATION_REAL_CASE": 18,
     "UNABLE_TO_VERIFY": 108
   },
-  "observed_final_problems": 74,
-  "problems": 74,
-  "problem_rate": 0.03200692041522491,
+  "observed_final_problems": 71,
+  "problems": 71,
+  "problem_rate": 0.030709342560553632,
   "checks_complete": true,
-  "observed_problem_rate": 0.03200692041522491,
+  "observed_problem_rate": 0.030709342560553632,
   "per_matter": [
     {
       "matter": "lrb-certiorari-quasi-judicial-land-use",
