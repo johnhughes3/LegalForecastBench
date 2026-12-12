@@ -307,6 +307,9 @@
       "legalforecast/evals/provider_spend_control.py",
       "legalforecast/evals/provider_spend_dynamodb.py"
     ],
+    "tests/test_release_check.py": [
+      "legalforecast/__init__.py"
+    ],
     "tests/test_site_workflows.py": [
       "legalforecast/scoring.py"
     ]

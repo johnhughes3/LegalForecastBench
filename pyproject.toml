@@ -60,13 +60,38 @@ dev = [
   "ruff>=0.17.0",
 ]
 
+[tool.hatch.build]
+# Hatchling can ignore the entire .gitignore when a parent of the checkout
+# matches a rule such as tmp/. Keep private and generated files out either way.
+skip-excluded-dirs = true
+exclude = [
+  ".env", ".env.*", "*.log", ".DS_Store", ".idea/", ".vscode/",
+  ".beads/", ".beads.gate.lock", ".beads-credential-key", ".dolt/", ".bv/",
+  ".claude/", ".gc/", ".ntm/", ".gc-skill-ownership.json", "core.gc-*",
+  "*.db", "*.db-*", "*.sqlite", "*.sqlite-*", "*.sqlite3", "*.sqlite3-*",
+  ".venv/", ".pytest_cache/", ".mypy_cache/", ".ruff_cache/", ".pyright/", ".pyre/",
+  ".hypothesis/", ".coverage", ".coverage.*", "coverage.xml", "htmlcov/", "*.egg-info/",
+  "tmp/", "artifacts/", "runs/", "outputs/", "downloads/", "local-data/",
+  "node_modules/", "build/", "dist/", ".astro/", ".vercel/", ".texpadtmp/",
+  "*.aux", "*.fdb_latexmk", "*.fls", "*.out", "*.synctex.gz", "*.toc",
+  "/docs/papers/legalforecastbench/LegalForecastBench-paper.pdf",
+  ".terraform/", "*.tfplan", "*.tfstate", "*.tfstate.*", "*.tfvars", "*.tfvars.json",
+  "override.tf", "override.tf.json", "*_override.tf", "*_override.tf.json", "backend.s3.tf",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["legalforecast"]
 
 [tool.hatch.build.targets.sdist]
-# Optional adapter installations are reproducible from their lockfiles.
-# Never bundle their dependency trees (including upstream pyproject files).
-exclude = ["**/node_modules/**"]
+# Keep the public checkout, including the reproduction inputs and tests.
+# Hatchling supplies the build metadata, README, license and VCS ignore file.
+include = [
+  "/.agents/", "/.github/", "/.pre-commit-config.yaml", "/.python-version",
+  "/AGENTS.md", "/CITATION.cff", "/LICENSE-DATA",
+  "/community/", "/docs/", "/examples/", "/infra/", "/integrations/",
+  "/legalforecast/", "/model_registries/", "/scripts/", "/site/", "/tests/",
+  "/package.json", "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/uv.lock",
+]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
