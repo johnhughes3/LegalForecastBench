@@ -303,6 +303,9 @@
     "tests/test_local_cli_adapter_manifest.py": [
       "legalforecast/cli.py"
     ],
+    "tests/test_locked_manifest_workflow.py": [
+      "legalforecast/runner/recovery_checkpoints.py"
+    ],
     "tests/test_provider_spend_settlement_contract.py": [
       "legalforecast/evals/provider_spend_control.py",
       "legalforecast/evals/provider_spend_dynamodb.py"
