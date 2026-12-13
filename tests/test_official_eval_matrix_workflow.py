@@ -80,4 +80,8 @@ def test_forecast_workflow_ends_at_durable_state_not_scoring() -> None:
     assert "legalforecast report" not in WORKFLOW
     assert "/tmp/lfb-run/failure-summary.json" in WORKFLOW
     assert "if-no-files-found: error" in WORKFLOW
-    assert "continue-on-error" not in WORKFLOW
+    # Keep the archive request's failure policy and token out of every
+    # forecast job, including any future provider or harness.
+    forecast = WORKFLOW.replace(_job("archive-child", "transfer-key"), "")
+    assert "continue-on-error" not in forecast
+    assert "actions: write" not in forecast

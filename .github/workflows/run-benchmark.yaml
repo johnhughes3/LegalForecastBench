@@ -104,6 +104,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A child dispatched using GITHUB_TOKEN does not reliably trigger the
+  # downstream workflow_run archive. Dispatch it separately so that a storage
+  # outage cannot invalidate an otherwise scoreable paid attempt. Keep this
+  # job free of checkout, input expressions, cloud roles and provider secrets.
+  archive-child:
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.actor == 'github-actions[bot]' }}
+    needs:
+      - prepare-inputs
+      - run-terminal
+      - run-openai
+      - run-anthropic
+      - run-gemini
+      - run-gateway
+      - persist-forecast-results
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - name: Request a separate protected archive for this run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh workflow run archive-github-artifacts.yaml --repo "$GITHUB_REPOSITORY" \
+            --ref main -f source_run_id="$GITHUB_RUN_ID"; then
+            echo "::warning::Check for an archive run. If missing, dispatch archive-github-artifacts.yaml on main with source_run_id=$GITHUB_RUN_ID. Do not rerun the benchmark."
+            exit 1
+          fi
+
   transfer-key:
     permissions:
       contents: read

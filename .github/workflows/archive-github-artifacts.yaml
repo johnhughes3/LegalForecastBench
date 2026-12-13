@@ -7,9 +7,10 @@ on:
         description: Archive only this workflow run (blank archives every available artifact)
         required: false
         default: ''
-  # Every result-producing run is copied to S3 as soon as it finishes, whatever
-  # its conclusion: failed runs carry recovery checkpoints. GitHub artifacts
-  # expire; the S3 copy does not.
+  # Include failures because they carry recovery checkpoints. Benchmarks
+  # dispatched by GITHUB_TOKEN request this archive directly via workflow_dispatch
+  # because their workflow_run event can be suppressed. If another producer
+  # below starts accepting such dispatches it needs the same explicit request.
   workflow_run:
     workflows:
       - Run Benchmark
