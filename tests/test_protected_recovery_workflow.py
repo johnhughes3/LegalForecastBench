@@ -216,7 +216,10 @@ def test_child_dispatch_persists_exact_identity_or_unresolved_success(
                     "account": "account",
                     "repeat_count": 1,
                 },
-                "recovery": {"resume_sources": [{"run_id": 123, "run_attempt": 2}]},
+                "recovery": {
+                    "resume_sources": [{"run_id": 123, "run_attempt": 2}],
+                    "completed_cells": 32,
+                },
             }
         )
     )
@@ -232,6 +235,8 @@ def test_child_dispatch_persists_exact_identity_or_unresolved_success(
             calls.append((repo, workflow, ref))
             assert inputs["terminal_case_id"] == case_id
             assert inputs["ceiling_microusd"] == "100"
+            assert inputs["recovery_archive"] == "archived-recovery-inputs-333-1"
+            assert inputs["recovery_completed_cells"] == "32"
             return dispatched_workflow_record(
                 repo,
                 workflow,
@@ -243,6 +248,7 @@ def test_child_dispatch_persists_exact_identity_or_unresolved_success(
     for key, value in {
         "GITHUB_REPOSITORY": "owner/bench",
         "GITHUB_RUN_ID": "333",
+        "RECOVERY_ARCHIVE": "archived-recovery-inputs-333-1",
         "GITHUB_RUN_ATTEMPT": "1",
         "GITHUB_SHA": "a" * 40,
         "MAX_PARALLEL": "8",

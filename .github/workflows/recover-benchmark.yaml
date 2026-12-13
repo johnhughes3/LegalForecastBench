@@ -321,6 +321,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RECOVERY_ARCHIVE: ${{ needs.restore-archive.outputs.restored_name }}
           MAX_PARALLEL: ${{ inputs.max_parallel }}
         run: |
           set -euo pipefail
@@ -361,6 +362,8 @@ jobs:
               # rather than inheriting a shorter source retention.
               "artifact_retention_days": "90",
               "resume_sources": json.dumps(recovery["resume_sources"], separators=(",", ":")),
+              "recovery_archive": os.environ["RECOVERY_ARCHIVE"],
+              "recovery_completed_cells": str(recovery["completed_cells"]),
           }
           dispatch = client.dispatch(repo, "run-benchmark.yaml", "main", inputs)
           Path("/tmp/lfb-child-dispatch.json").write_text(json.dumps({

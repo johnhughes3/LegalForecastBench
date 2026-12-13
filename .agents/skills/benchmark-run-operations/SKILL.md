@@ -36,6 +36,8 @@ GitHub's native watcher refreshes once a minute to limit shared API usage and ke
 
 ## Exact recovery dispatch handoff
 
+For archived or withdrawn checkpoints use protected recovery. It passes the exact encrypted archive name and the number of completed cells to the child automatically. The child combines archived checkpoints with surviving GitHub artifacts, validates the original receipts and stops before scheduling if fewer completed cells can be restored. A saved terminal response that still needs worker validation travels with the encrypted child inputs. A manual dispatch with only `resume_sources` can see only the remaining GitHub artifacts.
+
 `uv run legalforecast run resume --github-run RUN_ID --ref main --max-parallel 8 --execute` reports the dispatched protected recovery workflow in its JSON `dispatch` field. When the brokered CLI supplies a same-repository workflow URL, retain its `run_id` and `run_url` for monitoring. `dispatched_unresolved` still means dispatch succeeded: do not repeat it or select the newest workflow run to guess its identity. Protected recovery saves its subsequent benchmark child handoff in `recovery-child-dispatch-RUN_ID-ATTEMPT`, including the original source run and recovery attempt. This artifact records the exact CLI handoff for completion tooling; it does not approve a protected stage or prove the benchmark finished.
 
 ## Transfer unused budget during recovery
