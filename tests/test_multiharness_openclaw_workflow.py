@@ -15,6 +15,15 @@ WORKFLOW = (
 TERMINAL = WORKFLOW.split("  run-terminal:\n", 1)[1].split("  run-openai:\n", 1)[0]
 
 
+def test_offline_openclaw_uses_the_worker_node_version() -> None:
+    """A runtime switch in the launcher drops the inherited task sockets."""
+    root = Path(__file__).resolve().parents[1]
+    container = (root / "infra/openclaw-runtime/Containerfile").read_text("utf-8")
+    workflow = (root / ".github/workflows/openclaw-adapter.yaml").read_text("utf-8")
+    version = container.split("FROM node:", 1)[1].split("-", 1)[0]
+    assert f"node-version: '{version}'" in workflow
+
+
 def _script(name: str) -> str:
     step = WORKFLOW.split(f"      - name: {name}\n", 1)[1].split("      - name:", 1)[0]
     return textwrap.dedent(step.split("        run: |\n", 1)[1])
@@ -181,12 +190,3 @@ def test_openclaw_keeps_existing_protected_custody_and_scoreless_contract() -> N
         "official-terminal-forecast-results-${{ github.run_id }}-attempt-"
         "${{ github.run_attempt }}" in TERMINAL
     )
-
-
-def test_offline_openclaw_uses_the_worker_node_version() -> None:
-    """A runtime switch in the launcher drops the inherited task sockets."""
-    root = Path(__file__).resolve().parents[1]
-    container = (root / "infra/openclaw-runtime/Containerfile").read_text("utf-8")
-    workflow = (root / ".github/workflows/openclaw-adapter.yaml").read_text("utf-8")
-    version = container.split("FROM node:", 1)[1].split("-", 1)[0]
-    assert f"node-version: '{version}'" in workflow
