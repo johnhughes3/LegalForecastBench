@@ -13,7 +13,15 @@ from zipfile import ZipFile
 import pytest
 from legalforecast.contracts.schemas import PROTECTED_RECOVERY_PLAN_V1
 from legalforecast.private_artifacts import envelope, keys
+from legalforecast.private_artifacts.selection import pack
+from legalforecast.runner.protected_recovery import (
+    ProtectedRecoveryPlan,
+    RecoveryOperation,
+)
 from legalforecast.runner.recovery import RECOVERY_WORKFLOW, SOURCE_WORKFLOW
+from legalforecast.runner.recovery_checkpoints import (
+    _required_checkpoints,  # pyright: ignore[reportPrivateUsage]
+)
 from legalforecast.runner.recovery_client import GhRecoveryClient
 from tests.test_cross_workflow_state_import import (
     _terminal_transcript,  # pyright: ignore[reportPrivateUsage]
@@ -59,25 +67,42 @@ def test_apply_binds_archive_and_ordered_sources_only_in_private_result(
     )
     monkeypatch.setattr(_recovery, "_load_evidence", Mock(return_value=(Mock(), [], 1)))
     monkeypatch.setattr(_recovery, "AwsCliDynamoCommandRunner", Mock())
-    plan = Mock(dispatch_safe=True)
-    plan.to_record.return_value = {
-        "source_run_id": 123,
-        "source_run_attempt": 3,
-        "dispatch_safe": True,
-        "blocked_reasons": [],
-        "cap_microusd": 21,
-        "committed_microusd": 7,
-        "projected_committed_microusd": 9,
-    }
+    plan = ProtectedRecoveryPlan(
+        source_run_id=123,
+        source_run_attempt=3,
+        authority_identity_sha256="e" * 64,
+        authority_key="test",
+        run_identity_sha256="f" * 64,
+        cap_amendment_reference=None,
+        cap_amendment_owner_reference=None,
+        cap_microusd=21,
+        committed_microusd=7,
+        projected_committed_microusd=9,
+        failure_threshold=3,
+        failure_window_seconds=60,
+        operations=(
+            RecoveryOperation("a" * 64, "first", "completed"),
+            RecoveryOperation("b" * 64, "second", "replay_terminal"),
+            RecoveryOperation("c" * 64, "third", "authorize_on_dispatch"),
+            RecoveryOperation("d" * 64, "fourth", "adopt_pretransport"),
+        ),
+        blocked_reasons=(),
+    )
     monkeypatch.setattr(_recovery, "apply_protected_recovery", Mock(return_value=plan))
     assert _recovery.main() == 0
     receipt = json.loads(output.read_bytes())
     assert json.loads(capsys.readouterr().out) == receipt
     assert "resume_sources" not in receipt and "recovery_archive" not in receipt
-    private = json.loads(output.with_suffix(".private.json").read_bytes())
-    assert (
-        private["resume_sources"] == sources and private["recovery_archive"] == HANDOFF
-    )
+    payload = pack(str(output.with_suffix(".private.json")))
+    assert payload is not None
+    attempts = [("123", 3), ("123", 1)]
+    assert _required_checkpoints(
+        payload, HANDOFF, attempts, plan.run_identity_sha256
+    ) == ({"a" * 64}, {"b" * 64})
+    with pytest.raises(ValueError, match="does not match protected recovery"):
+        _required_checkpoints(
+            payload, HANDOFF, attempts[::-1], plan.run_identity_sha256
+        )
 
 
 @pytest.mark.parametrize(
@@ -100,6 +125,7 @@ def test_apply_binds_archive_and_ordered_sources_only_in_private_result(
         ("blocked", "does not match protected recovery"),
         ("duplicate", "invalid recovery operation"),
         ("unknown", "invalid recovery operation"),
+        ("pre-apply", "invalid recovery operation"),
         ("missing-operation-id", "invalid recovery operation"),
         ("empty-operations", "does not match protected recovery"),
         ("partial-rerun", ""),
@@ -196,6 +222,7 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
         fresh = ""
     disposition = {
         "unknown": "unknown",
+        "pre-apply": "settle_terminal",
         "replay": "replay_terminal",
         "lost-replay": "replay_terminal",
     }.get(scenario, "authorize_on_dispatch")

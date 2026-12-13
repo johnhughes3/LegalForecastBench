@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import cast, get_args
+from typing import cast
 
 from legalforecast.artifact_archive import extract_artifact
 from legalforecast.contracts.schemas import PROTECTED_RECOVERY_PLAN_V1
 from legalforecast.private_artifacts.envelope import open_archive
 from legalforecast.runner.completion_artifacts import artifact_record, exact_artifact
-from legalforecast.runner.protected_recovery import RecoveryDisposition
 from legalforecast.runner.recovery import RECOVERY_WORKFLOW
 from legalforecast.runner.recovery_client import (
     GhRecoveryClient,
@@ -56,8 +55,15 @@ def _required_checkpoints(
             not isinstance(cell, str)
             or not re.fullmatch(r"[0-9a-f]{64}", cell)
             or cell in seen
-            or disposition not in get_args(RecoveryDisposition)
-            or disposition == "blocked"
+            # Settlement and replacement decisions belong to the pre-apply
+            # plan. Only the four post-apply outcomes can schedule a child.
+            or disposition
+            not in (
+                "completed",
+                "replay_terminal",
+                "adopt_pretransport",
+                "authorize_on_dispatch",
+            )
         ):
             raise RecoveryError("invalid recovery operation")
         seen.add(cell)
