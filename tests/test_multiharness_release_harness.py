@@ -914,11 +914,11 @@ def test_release_adapters_refuse_unauthenticated_or_symlinked_output(
     assert tuple(outside.iterdir()) == ()
 
     hostile_run = tmp_path / "hostile-run"
-    rows_root = hostile_run / "rows"
-    row_workspace = rows_root / request_run.rows[0].row_id
-    rows_root.mkdir(mode=0o700, parents=True)
-    hostile_run.chmod(0o700)
-    row_workspace.mkdir(mode=0o755)
+    row_workspace = hostile_run / "rows" / request_run.rows[0].row_id
+    hostile_run.mkdir(mode=0o700)
+    row_workspace.parent.mkdir(mode=0o700)
+    row_workspace.mkdir()
+    row_workspace.chmod(0o755)
     with pytest.raises(ValueError, match="owner-only"):
         run_multi_harness(
             MultiHarnessRunConfig(

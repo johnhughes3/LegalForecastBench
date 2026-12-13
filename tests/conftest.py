@@ -10,6 +10,17 @@ COURTLISTENER_LIVE_ENV = "LFB_COURTLISTENER_LIVE"
 LFB_LIVE_SMOKE_ENV = "LFB_LIVE_SMOKE"
 
 
+@pytest.fixture(params=[0o022, 0o077], ids=["standard", "owner-only"])
+def solver_input_umask(request: pytest.FixtureRequest) -> Iterator[int]:
+    """Exercise both file-creation policies in the provider-free staging tests."""
+    mask = int(request.param)
+    previous = os.umask(mask)
+    try:
+        yield mask
+    finally:
+        os.umask(previous)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def isolate_git_repositories() -> Iterator[None]:
     """Let Git discover each fixture's checkout, even inside a Git hook."""

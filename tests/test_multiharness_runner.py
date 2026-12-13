@@ -1294,9 +1294,7 @@ def test_runner_refuses_symlinked_runtime_record_without_write_through(
     assert outside.read_text(encoding="utf-8") == "sentinel\n"
 
 
-def test_runner_refuses_unsafe_row_even_when_recording_failures(
-    tmp_path: Path,
-) -> None:
+def test_runner_refuses_unsafe_row_even_when_recording_failures(tmp_path: Path) -> None:
     adapter = _command_adapter(
         tmp_path,
         supported_families=("legalforecast_mtd",),
@@ -1316,9 +1314,10 @@ def test_runner_refuses_unsafe_row_even_when_recording_failures(
         stage=None,
     )
     hostile_row = config.output_dir / "rows" / row_id
-    hostile_row.mkdir(mode=0o755, parents=True)
-    config.output_dir.chmod(0o700)
-    (config.output_dir / "rows").chmod(0o700)
+    config.output_dir.mkdir(mode=0o700)
+    hostile_row.parent.mkdir(mode=0o700)
+    hostile_row.mkdir()
+    hostile_row.chmod(0o755)
 
     with pytest.raises(ValueError, match="owner-only"):
         run_multi_harness(config)
