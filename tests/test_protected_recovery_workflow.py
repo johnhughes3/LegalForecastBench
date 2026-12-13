@@ -66,6 +66,11 @@ def test_recovery_persists_plan_and_result_before_dispatch() -> None:
     # Apply refreshes source-job cancellation proof before mutating spend state.
     assert "GH_TOKEN: ${{ github.token }}" in RECOVERY[apply:result]
     assert "protected-benchmark-recovery.py" in RECOVERY
+    assert "recovery_completed_cells" not in (RECOVERY + RUN).lower()
+    assert (
+        "RECOVERY_ARCHIVE: ${{ needs.restore-archive.outputs.restored_name }}"
+        in RECOVERY[apply:result]
+    )
     assert "--execute" in RECOVERY
     assert '"resume_sources"' in RECOVERY
     assert '"jev_summaries_uri": frozen.get("jev_summaries_uri", "")' in RECOVERY
@@ -236,7 +241,7 @@ def test_child_dispatch_persists_exact_identity_or_unresolved_success(
             assert inputs["terminal_case_id"] == case_id
             assert inputs["ceiling_microusd"] == "100"
             assert inputs["recovery_archive"] == "archived-recovery-inputs-333-1"
-            assert inputs["recovery_completed_cells"] == "32"
+            assert "recovery_completed_cells" not in inputs
             return dispatched_workflow_record(
                 repo,
                 workflow,

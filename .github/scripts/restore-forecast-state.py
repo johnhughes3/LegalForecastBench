@@ -651,17 +651,18 @@ def prepare(
     )
     os.environ["METADATA_PATH"] = str(metadata)
     archive_name = os.environ.get("RECOVERY_ARCHIVE", "")
-    completed = os.environ.get("RECOVERY_COMPLETED_CELLS", "")
     checkpoints = None
-    if archive_name or completed:
+    if archive_name:
         checkpoints = RecoveryCheckpoints(
             repository,
             _resume_sources(),
             archive_name,
-            completed,
+            identity,
             Path(os.environ["RUNNER_TEMP"]) / "source-checkpoints",
         )
     bundle.mkdir(parents=True, exist_ok=True)
+    restored: set[str] = set()
+    replays: set[str] = set()
     for provider, rows in matrices.items():
         pending = []
         for cell in rows:
@@ -685,6 +686,7 @@ def prepare(
                     root, cell["cell_id"]
                 ):
                     shutil.copytree(root, inputs / "recovery" / cell["cell_id"])
+                    replays.add(cell["cell_id"])
                 pending.append(cell)
                 continue
             with zipfile.ZipFile(
@@ -693,11 +695,11 @@ def prepare(
                 for path in sorted(root.rglob("*")):
                     if path.is_file():
                         archive.write(path, path.relative_to(root).as_posix())
+            restored.add(cell["cell_id"])
         matrices[provider] = pending
-    restored = len(cells) - sum(map(len, matrices.values()))
-    if checkpoints is not None and restored < checkpoints.minimum:
-        raise ValueError("fewer completed cells restored than protected recovery found")
-    print(f"Restored {restored} of {len(cells)} cells before scheduling")
+    if checkpoints is not None:
+        checkpoints.verify_restored(restored, replays)
+    print(f"Restored {len(restored)} of {len(cells)} cells before scheduling")
 
 
 def expand_bundle(bundle: Path, destination: Path) -> None:
