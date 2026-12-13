@@ -422,6 +422,22 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     git("add", ".github/scripts")
     (repository / "history.txt").write_text("past\n", encoding="utf-8")
     git("commit", "--quiet", "-am", "past main commit")
+    old = git("rev-parse", "HEAD")
+    restore = scripts / "restore-forecast-state.py"
+    current_restore = "# verify paid cells before scheduling\n"
+    restore.write_text(current_restore)
+    git("add", ".github/scripts")
+    git("commit", "--quiet", "-m", "restore script alone")
+    missing_reader = git("rev-parse", "HEAD")
+    reader = repository / "legalforecast/runner/recovery_checkpoints.py"
+    reader.parent.mkdir(parents=True)
+    reader.write_text("# read protected result\n")
+    restore.write_text("# legacy restore\n")
+    git("add", "legalforecast")
+    git("commit", "--quiet", "-am", "protected reader with legacy caller")
+    old_caller = git("rev-parse", "HEAD")
+    restore.write_text(current_restore)
+    git("commit", "--quiet", "-am", "verify exact cells")
     past = git("rev-parse", "HEAD")
     (repository / "history.txt").write_text("current\n", encoding="utf-8")
     git("commit", "--quiet", "-am", "current main commit")
@@ -460,14 +476,17 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     assert incomplete.returncode != 0
     assert "private case selectors" in incomplete.stderr
 
-    valid = run_source_check(past)
+    valid = run_source_check(old)
     assert valid.returncode == 0, valid.stderr
 
-    stale = run_source_check(past, archived=True)
-    assert stale.returncode != 0
-    assert "Archived recovery requires the workflow revision" in stale.stderr
-    current = run_source_check(main, archived=True)
-    assert current.returncode == 0, current.stderr
+    for revision in (old, missing_reader, old_caller):
+        stale = run_source_check(revision, archived=True)
+        assert stale.returncode != 0
+        assert "Archived recovery requires" in stale.stderr
+    # A protected parent can keep its pinned SHA after an unrelated main commit.
+    for revision in (past, main):
+        current = run_source_check(revision, archived=True)
+        assert current.returncode == 0, current.stderr
 
     invalid = run_source_check(unmerged)
     assert invalid.returncode != 0

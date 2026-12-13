@@ -156,9 +156,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${RELEASE_SHA:-$(git rev-parse HEAD)}"
-          # Older source revisions can ignore the private recovery result.
-          if [[ "${ARCHIVED_RECOVERY}" == true && "$(git rev-parse HEAD)" != "${GITHUB_SHA}" ]]; then
-            echo "Archived recovery requires the workflow revision." >&2
+          # The parent pins its source revision. Unrelated main updates are
+          # safe, but an older restore path can skip the private result check.
+          if [[ "${ARCHIVED_RECOVERY}" == true ]] && ! git diff --quiet "${GITHUB_SHA}" HEAD -- \
+              .github/scripts/restore-forecast-state.py legalforecast/runner/recovery_checkpoints.py; then
+            echo "Archived recovery requires the current checkpoint reader and restore script." >&2
             exit 1
           fi
           git merge-base --is-ancestor HEAD origin/main
