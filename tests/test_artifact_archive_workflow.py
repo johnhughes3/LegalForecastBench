@@ -25,6 +25,7 @@ def test_actions_dispatched_benchmarks_archive_their_own_completed_uploads(
         for name, job in jobs.items()
         if any(
             step.get("uses") == "./.github/actions/upload-private-artifact"
+            or step.get("uses", "").startswith("actions/upload-artifact@")
             for step in job.get("steps", [])
         )
     }

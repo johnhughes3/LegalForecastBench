@@ -9,7 +9,8 @@ on:
         default: ''
   # Include failures because they carry recovery checkpoints. Benchmarks
   # dispatched by GITHUB_TOKEN request this archive directly via workflow_dispatch
-  # because their workflow_run event can be suppressed.
+  # because their workflow_run event can be suppressed. If another producer
+  # below starts accepting such dispatches it needs the same explicit request.
   workflow_run:
     workflows:
       - Run Benchmark
