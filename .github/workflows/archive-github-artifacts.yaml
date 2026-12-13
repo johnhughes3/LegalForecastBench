@@ -7,15 +7,9 @@ on:
         description: Archive only this workflow run (blank archives every available artifact)
         required: false
         default: ''
-  # The recovery child calls this job directly. It has the dispatch event of
-  # the caller, so the same main and environment restrictions apply.
-  workflow_call:
-    inputs:
-      source_run_id:
-        type: string
-        required: true
-  # Other runs still archive on completion, including failed runs that carry
-  # recovery checkpoints.
+  # Include failures because they carry recovery checkpoints. Benchmarks
+  # dispatched by GITHUB_TOKEN request this archive directly via workflow_dispatch
+  # because their workflow_run event can be suppressed.
   workflow_run:
     workflows:
       - Run Benchmark

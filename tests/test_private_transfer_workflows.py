@@ -55,16 +55,6 @@ _PUBLIC = Counter(
     }
 )
 _OFFICIAL = {"run-benchmark", "prepare-jev-summaries", "recover-benchmark"}
-_REUSABLE = {
-    (workflow, "transfer-key", "./.github/workflows/private-transfer-key.yaml")
-    for workflow in _OFFICIAL
-} | {
-    (
-        "run-benchmark",
-        "archive-child",
-        "./.github/workflows/archive-github-artifacts.yaml",
-    )
-}
 _DUMP = re.compile(
     r"(?im)(?:^|[;&|])\s*(?:(?:env|printenv)(?:\s+(?:-0|--null))?|export\s+-p|set)\s*(?:$|[|;>])"
     r"|(?:^|[;&|])\s*set\s+-(?:[a-z]*x[a-z]*|o\s+xtrace)\b"
@@ -97,12 +87,11 @@ def _check_uploads(root: Path) -> None:
             # Reusable workflows run as jobs without any steps to inspect here.
             if "uses" in job:
                 assert (
-                    path.stem,
-                    job_id,
-                    job["uses"],
-                ) in _REUSABLE and "secrets" not in job, (
-                    f"unreviewed reusable workflow in {path.name}"
-                )
+                    path.stem in _OFFICIAL
+                    and job_id == "transfer-key"
+                    and job["uses"] == "./.github/workflows/private-transfer-key.yaml"
+                    and "secrets" not in job
+                ), f"unreviewed reusable workflow in {path.name}"
             for step in job.get("steps", []):
                 action = step.get("uses", "")
                 if path.stem in _OFFICIAL:

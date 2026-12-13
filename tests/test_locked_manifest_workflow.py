@@ -509,7 +509,10 @@ def test_restore_is_attempt_qualified_and_fail_closed() -> None:
     assert "if status != 0:" in WORKFLOW
     assert "CREATE TABLE runs(status TEXT NOT NULL)" in WORKFLOW
     assert "if-no-files-found: error" in WORKFLOW
-    assert "continue-on-error" not in WORKFLOW
+    # Only the separate archive request can fail without invalidating the run.
+    # Never tolerate failures in preparation, execution or result persistence.
+    assert WORKFLOW.count("continue-on-error") == 1
+    assert "    continue-on-error: true\n" in _job("archive-child", "transfer-key")
     assert "path: /tmp/lfb-run\n" not in WORKFLOW
     assert "/tmp/lfb-run/failure-summary.json" in WORKFLOW
 
@@ -563,7 +566,6 @@ def test_workflow_actions_are_immutable_sha_pins() -> None:
         if action.startswith("./"):
             assert action in {
                 "./.github/actions/upload-private-artifact",
-                "./.github/workflows/archive-github-artifacts.yaml",
                 "./.github/workflows/private-transfer-key.yaml",
             }
             continue

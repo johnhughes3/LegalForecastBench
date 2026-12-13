@@ -1,7 +1,9 @@
 """Keep artifact archival inside the protected publication boundary."""
 
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = (ROOT / ".github/workflows/archive-github-artifacts.yaml").read_text()
 
 
-def test_actions_dispatched_benchmarks_archive_their_own_completed_uploads() -> None:
+@pytest.mark.parametrize("dispatch_status", [0, 1])
+def test_actions_dispatched_benchmarks_archive_their_own_completed_uploads(
+    tmp_path: Path, dispatch_status: int
+) -> None:
     """A GITHUB_TOKEN child cannot rely on another workflow_run event."""
     jobs = yaml.safe_load((ROOT / ".github/workflows/run-benchmark.yaml").read_text())[
         "jobs"
@@ -32,20 +37,51 @@ def test_actions_dispatched_benchmarks_archive_their_own_completed_uploads() -> 
         "${{ always() && github.ref == 'refs/heads/main' && "
         "github.actor == 'github-actions[bot]' }}"
     )
-    assert archive["uses"] == "./.github/workflows/archive-github-artifacts.yaml"
-    assert archive["with"] == {"source_run_id": "${{ github.run_id }}"}
-    assert "secrets" not in archive
-    assert archive["permissions"] == {
-        "actions": "read",
-        "contents": "read",
-        "id-token": "write",
-    }
-    # Use the base loader to keep the literal YAML key "on".
-    triggers = yaml.load(WORKFLOW, Loader=yaml.BaseLoader)["on"]
-    assert triggers["workflow_call"]["inputs"] == {
-        "source_run_id": {"type": "string", "required": "true"}
-    }
-    assert triggers["workflow_dispatch"]["inputs"]["source_run_id"]["default"] == ""
+    # Fan-in accepts only a successful forecast attempt. The separate archive
+    # and even a lost dispatch must never invalidate an otherwise usable result.
+    assert archive["continue-on-error"] is True
+    assert archive["permissions"] == {"actions": "write"}
+    assert "environment" not in archive and "env" not in archive
+    (dispatch,) = archive["steps"]
+    assert set(dispatch) == {"name", "shell", "env", "run"}
+    assert dispatch["shell"] == "bash"
+    assert dispatch["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert "${{" not in dispatch["run"]
+    # Execute the actual shell with only a recording CLI on PATH, including
+    # the failure path. No external requests, credentials or workflow runner.
+    gh = tmp_path / "gh"
+    gh.write_text(
+        f"#!/bin/sh\nprintf '%s\\n' \"$@\" >> arguments\nexit {dispatch_status}\n"
+    )
+    gh.chmod(0o700)
+    result = subprocess.run(
+        ["/bin/bash", "-eo", "pipefail", "-c", dispatch["run"]],
+        cwd=tmp_path,
+        env={
+            "PATH": str(tmp_path),
+            "GITHUB_RUN_ID": "420",
+            "GITHUB_REPOSITORY": "owner/project",
+        },
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert (tmp_path / "arguments").read_text().splitlines() == [
+        "workflow",
+        "run",
+        "archive-github-artifacts.yaml",
+        "--repo",
+        "owner/project",
+        "--ref",
+        "main",
+        "-f",
+        "source_run_id=420",
+    ]
+    assert result.returncode == dispatch_status
+    if dispatch_status:
+        assert "::warning::" in result.stdout and "source_run_id=420" in result.stdout
+    else:
+        assert "::warning::" not in result.stdout
 
 
 def test_private_draft_access_is_scoped_to_protected_preservation_job() -> None:
