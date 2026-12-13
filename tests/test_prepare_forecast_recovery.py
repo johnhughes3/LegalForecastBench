@@ -108,7 +108,8 @@ def _prepare_environment(
         assert paginate
         return [{"total_count": 0, "artifacts": []}]
 
-    def fake_restore() -> None:
+    def fake_restore(checkpoints: object) -> None:
+        assert checkpoints is None
         cell_id = os.environ["CELL_ID"]
         if cell_id not in complete_cells:
             return

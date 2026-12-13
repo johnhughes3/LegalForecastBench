@@ -25,6 +25,7 @@ from legalforecast.runner.managed_transcript_recovery import (
     NonReplayableTranscript,
     managed_result_from_transcript,
 )
+from legalforecast.runner.recovery_checkpoints import RecoveryCheckpoints
 from legalforecast.runner.service import _restore_or_validate_completed_receipt
 from legalforecast.runner.transcript_candidate import (
     has_terminal_transcript_candidate,
@@ -452,7 +453,11 @@ def _candidate_artifacts(
     for item in artifacts:
         name = item.get("name")
         artifact_id = item.get("id")
-        created_at = item.get("created_at")
+        # An archived source has a unique exact attempt, so it needs no
+        # creation timestamp to rank it against earlier attempts.
+        created_at = item.get(
+            "created_at", "" if item.get("archive_available") else None
+        )
         match = pattern.fullmatch(name) if isinstance(name, str) else None
         if (
             item.get("expired") is not True
@@ -477,6 +482,7 @@ def _restore_candidates(
     cell_id: str,
     source_run_id: str | None,
     source_attempt: int | None,
+    checkpoints: RecoveryCheckpoints | None = None,
 ) -> tuple[Path, int] | None:
     if not candidates:
         return None
@@ -491,13 +497,17 @@ def _restore_candidates(
         root = Path(os.environ["RUNNER_TEMP"]) / f"forecast-state-{artifact_id}"
         shutil.rmtree(root, ignore_errors=True)
         root.mkdir()
-        _download_artifact(artifact_id, archive)
+        if checkpoints is not None:
+            checkpoints.download(artifact_id, archive)
+        else:
+            _download_artifact(artifact_id, archive)
         try:
-            _open_checkpoint(
-                archive,
-                source_run_id or os.environ["GITHUB_RUN_ID"],
-                f"{_STATE_ARTIFACT_PREFIX}{provider}-{os.environ['CELL_ID_SLUG']}-attempt-{attempt}",
-            )
+            if checkpoints is None:
+                _open_checkpoint(
+                    archive,
+                    source_run_id or os.environ["GITHUB_RUN_ID"],
+                    f"{_STATE_ARTIFACT_PREFIX}{provider}-{os.environ['CELL_ID_SLUG']}-attempt-{attempt}",
+                )
             _unpack_state(archive, root)
             state = _read_object(root / "state.json")
             _read_object(root / "failure-summary.json")
@@ -547,6 +557,7 @@ def _restore_bundle(
     cell_id: str,
     run_id: str,
     attempt: int,
+    checkpoints: RecoveryCheckpoints | None = None,
 ) -> Path | None:
     name = f"{_BUNDLE_ARTIFACT_PREFIX}{run_id}-attempt-{attempt}"
     matches = [
@@ -561,8 +572,11 @@ def _restore_bundle(
     archive = (
         Path(os.environ["RUNNER_TEMP"]) / f"forecast-bundle-{matches[0]['id']}.zip"
     )
-    _download_artifact(matches[0]["id"], archive)
-    _open_checkpoint(archive, run_id, name)
+    if checkpoints is not None:
+        checkpoints.download(matches[0]["id"], archive)
+    else:
+        _download_artifact(matches[0]["id"], archive)
+        _open_checkpoint(archive, run_id, name)
     with zipfile.ZipFile(archive) as bundle:
         member = f"{cell_id}.zip"
         if member not in bundle.namelist():
@@ -636,6 +650,17 @@ def prepare(
         )
     )
     os.environ["METADATA_PATH"] = str(metadata)
+    archive_name = os.environ.get("RECOVERY_ARCHIVE", "")
+    completed = os.environ.get("RECOVERY_COMPLETED_CELLS", "")
+    checkpoints = None
+    if archive_name or completed:
+        checkpoints = RecoveryCheckpoints(
+            repository,
+            _resume_sources(),
+            archive_name,
+            completed,
+            Path(os.environ["RUNNER_TEMP"]) / "source-checkpoints",
+        )
     bundle.mkdir(parents=True, exist_ok=True)
     for provider, rows in matrices.items():
         pending = []
@@ -649,10 +674,17 @@ def prepare(
                 LFB_RUN_ROOT=str(root),
                 LFB_FORECAST_INPUTS_ROOT=str(inputs),
             )
-            restore()
+            restore(checkpoints)
             if not (root / "state.json").exists() or not validate_completed(
                 root, cell, identity
             ):
+                # A terminal response still needs worker-side replay validation.
+                # Carry just that candidate in the encrypted child inputs. The
+                # worker cannot fetch withdrawn ZIPs from the original run.
+                if checkpoints is not None and _has_transcript_recovery(
+                    root, cell["cell_id"]
+                ):
+                    shutil.copytree(root, inputs / "recovery" / cell["cell_id"])
                 pending.append(cell)
                 continue
             with zipfile.ZipFile(
@@ -662,10 +694,10 @@ def prepare(
                     if path.is_file():
                         archive.write(path, path.relative_to(root).as_posix())
         matrices[provider] = pending
-    print(
-        f"Restored {len(cells) - sum(map(len, matrices.values()))} "
-        f"of {len(cells)} cells before scheduling"
-    )
+    restored = len(cells) - sum(map(len, matrices.values()))
+    if checkpoints is not None and restored < checkpoints.minimum:
+        raise ValueError("fewer completed cells restored than protected recovery found")
+    print(f"Restored {restored} of {len(cells)} cells before scheduling")
 
 
 def expand_bundle(bundle: Path, destination: Path) -> None:
@@ -682,7 +714,7 @@ def expand_bundle(bundle: Path, destination: Path) -> None:
             raise ValueError("bundled cell identity mismatch")
 
 
-def restore() -> None:
+def restore(checkpoints: RecoveryCheckpoints | None = None) -> None:
     provider = os.environ["PROVIDER"]
     cell_id = os.environ["CELL_ID"]
     slug = os.environ["CELL_ID_SLUG"]
@@ -726,6 +758,28 @@ def restore() -> None:
     if not sources:
         print("restore=none")
         return
+    inputs = os.environ.get("LFB_FORECAST_INPUTS_ROOT")
+    if inputs and checkpoints is None:
+        candidate = Path(inputs) / "recovery" / cell_id
+        if candidate.exists():
+            state = _read_object(candidate / "state.json")
+            source = (
+                state.get("restored_from_run_id"),
+                state.get("restored_from_attempt"),
+            )
+            if (
+                source not in sources
+                or str(state.get("run_id")) != os.environ["GITHUB_RUN_ID"]
+                or state.get("provider") != provider
+                or state.get("cell_id") != cell_id
+                or not _has_transcript_recovery(candidate, cell_id)
+            ):
+                raise ValueError("prepared replay differs from requested recovery")
+            _validate_source_transcript_recovery_state(candidate, cell_id)
+            _copy_state(
+                candidate, Path(os.environ.get("LFB_RUN_ROOT", "/tmp/lfb-run")), *source
+            )
+            return
     repository = os.environ["GITHUB_REPOSITORY"]
     for source_run_id, source_attempt in sources:
         source_run = _api_json(
@@ -734,10 +788,14 @@ def restore() -> None:
         if not isinstance(source_run, dict):
             raise ValueError("source workflow metadata is not an object")
         _source_identity(source_run, source_run_id, source_attempt)
-        source_artifacts = _extract_artifact_value(
-            _api_json(
-                f"/repos/{repository}/actions/runs/{source_run_id}/artifacts?per_page=100",
-                paginate=True,
+        source_artifacts = (
+            checkpoints.artifacts
+            if checkpoints is not None
+            else _extract_artifact_value(
+                _api_json(
+                    f"/repos/{repository}/actions/runs/{source_run_id}/artifacts?per_page=100",
+                    paginate=True,
+                )
             )
         )
         source_candidates = _candidate_artifacts(
@@ -749,11 +807,17 @@ def restore() -> None:
             cell_id=cell_id,
             source_run_id=source_run_id,
             source_attempt=source_attempt,
+            checkpoints=checkpoints,
         )
         if valid is None:
             try:
                 root = _restore_bundle(
-                    source_artifacts, provider, cell_id, source_run_id, source_attempt
+                    source_artifacts,
+                    provider,
+                    cell_id,
+                    source_run_id,
+                    source_attempt,
+                    checkpoints,
                 )
             except IncompleteSourceState:
                 print(
