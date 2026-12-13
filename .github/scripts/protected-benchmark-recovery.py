@@ -12,6 +12,7 @@ import sqlite3
 import tempfile
 from collections.abc import Mapping
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 from zipfile import BadZipFile, ZipFile
@@ -28,12 +29,14 @@ from legalforecast.evals.provider_spend_attempt_handler import (
 from legalforecast.evals.provider_spend_dynamodb import AwsCliDynamoCommandRunner
 from legalforecast.release.consumer import load_forecast_run_inputs
 from legalforecast.runner.cancelled_recovery import attach_cancelled_transport_evidence
+from legalforecast.runner.completion_artifacts import recovery_transfer_amount
 from legalforecast.runner.ledger import RunnerLedger, RunValidationError
 from legalforecast.runner.managed_transcript_recovery import (
     NonReplayableTranscript,
     managed_result_from_transcript,
 )
 from legalforecast.runner.protected_recovery import (
+    BudgetTransfer,
     RecoveryCell,
     RecoveryRun,
     apply_protected_recovery,
@@ -41,7 +44,11 @@ from legalforecast.runner.protected_recovery import (
     canonical_json,
     terminal_response_evidence,
 )
-from legalforecast.runner.recovery import GhRecoveryClient
+from legalforecast.runner.recovery import (
+    NO_INCOMPLETE_CELLS,
+    GhRecoveryClient,
+    build_recovery_plan,
+)
 from legalforecast.runner.transcript_candidate import has_terminal_transcript_candidate
 
 
@@ -59,6 +66,15 @@ def write_recovery_record(output: Path, record: dict[str, object]) -> None:
         if type(value) is not int or value < 0:
             raise ValueError("invalid recovery receipt number")
         receipt[field] = value
+    # Completion checks a later retry against the same ledger. Free-form
+    # amendment notes and the detailed recovery operations stay encrypted.
+    if recovery_transfer_amount(record) is not None:
+        for field in (
+            "run_identity_sha256",
+            "cap_amendment_reference",
+            "cap_amendment_owner_reference",
+        ):
+            receipt[field] = record[field]
     for field in ("dispatch_safe", "execute_requested"):
         if type(record[field]) is not bool:
             raise ValueError("invalid recovery receipt status")
@@ -85,6 +101,16 @@ def main() -> int:
     parser.add_argument("--table-name", required=True)
     parser.add_argument("--region", required=True)
     parser.add_argument("--resource-identity-sha256", required=True)
+    parser.add_argument(
+        "--transfer-from-run-id",
+        default="",
+        help="Completed source of an approved budget transfer",
+    )
+    parser.add_argument(
+        "--transfer-microusd",
+        default="",
+        help="Amount to debit and credit together, in millionths of one dollar",
+    )
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
 
@@ -104,26 +130,104 @@ def main() -> int:
         checkout=args.checkout,
     )
     runner = AwsCliDynamoCommandRunner(region=args.region)
-    if args.execute:
-        protected = apply_protected_recovery(
-            run,
-            cells,
-            reservation_microusd=reservation,
-            runner=runner,
-        )
-    else:
-        protected = build_protected_recovery_plan(
-            run,
-            cells,
-            reservation_microusd=reservation,
-            runner=runner,
-        )
+    transfer = _budget_transfer(
+        metadata,
+        run,
+        args.transfer_from_run_id,
+        args.transfer_microusd,
+        workspace,
+        execute=args.execute,
+    )
+    action = apply_protected_recovery if args.execute else build_protected_recovery_plan
+    protected = action(
+        run, cells, reservation_microusd=reservation, runner=runner, transfer=transfer
+    )
     record = protected.to_record()
+    if transfer is not None:
+        record["budget_transfer"] = {
+            "from_run_id": transfer.donor.source_run_id,
+            "from_attempt": transfer.donor.source_run_attempt,
+            "amount_microusd": transfer.amount_microusd,
+            "donor_cap_after_microusd": transfer.donor.ceiling_microusd
+            - transfer.amount_microusd,
+            "recipient_cap_after_microusd": run.ceiling_microusd
+            + transfer.amount_microusd,
+        }
     record["execute_requested"] = args.execute
     write_recovery_record(args.output, record)
     if not protected.dispatch_safe:
         return 2
     return 0
+
+
+def _budget_transfer(
+    metadata: Mapping[str, Any],
+    run: RecoveryRun,
+    source_id: str,
+    amount: str,
+    workspace: Path,
+    *,
+    execute: bool,
+) -> BudgetTransfer | None:
+    if not source_id and not amount:
+        return None
+    if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (source_id, amount)):
+        raise SystemExit("transfer requires a positive completed run ID and amount")
+    # Each protected cache is bound to one run. Keep the donor separate and
+    # reuse its verified identity on apply.
+    path = workspace / "transfer-source.json"
+    if not execute:
+        client = GhRecoveryClient()
+        if client.archive_dir is not None:
+            client.archive_dir = client.archive_dir / "donor"
+        plan = build_recovery_plan(
+            client,
+            repo=_text(metadata["repo"], "repository"),
+            run_id=int(source_id),
+            ref="main",
+            max_parallel=1,
+        )
+        frozen = _object(metadata["frozen_identity"], "frozen identity")
+        if (
+            plan.source_conclusion != "success"
+            or plan.incomplete_cells
+            or plan.identity_source_attempt != plan.source_run_attempt
+            or plan.blocked_reasons != (NO_INCOMPLETE_CELLS,)
+            or plan.completed_cells != plan.census.declared_state_count
+            or plan.frozen_identity.manifest_uri != frozen["manifest_uri"]
+            or plan.frozen_identity.forecast_release_uri
+            != frozen["forecast_release_uri"]
+            or plan.frozen_identity.account != run.account
+        ):
+            raise SystemExit(
+                "transfer requires a complete benchmark on the same release and account"
+            )
+        path.write_text(
+            canonical_json(
+                {
+                    "run_id": plan.source_run_id,
+                    "attempt": plan.source_run_attempt,
+                    "amount": int(amount),
+                    "identity": plan.frozen_identity.to_record(),
+                }
+            ),
+            encoding="utf-8",
+        )
+    saved = _read_object(path)
+    if saved["run_id"] != int(source_id) or saved["amount"] != int(amount):
+        raise SystemExit("transfer differs from protected plan")
+    identity = _object(saved["identity"], "transfer source identity")
+    model_key = _text(identity["model_key"], "transfer model")
+    donor = replace(
+        run,
+        source_run_id=int(source_id),
+        source_run_attempt=saved["attempt"],
+        provider=model_key.split(":", 1)[0],
+        model_key=model_key,
+        run_identity_sha256=identity["run_identity_sha256"],
+        ceiling_microusd=identity["ceiling_microusd"],
+    )
+    return BudgetTransfer(donor, int(amount))
 
 
 def _materialize(metadata: Mapping[str, Any], workspace: Path) -> None:

@@ -11,9 +11,11 @@ from legalforecast.runner.completion_artifacts import (
     artifact_record,
     dispatched_run_id,
     exact_artifact,
+    recovery_transfer_amount,
 )
 from legalforecast.runner.completion_scoring import save_scored_artifact, scoring_inputs
 from legalforecast.runner.recovery import (
+    NO_INCOMPLETE_CELLS,
     RECOVERY_WORKFLOW,
     SOURCE_WORKFLOW,
     RecoveryClient,
@@ -51,6 +53,25 @@ def _terminal(
     return run
 
 
+def _recovery_cap(result: Mapping[str, object], plan: RecoveryPlan) -> int:
+    """Allow a transferred ceiling only on its original protected spend ledger."""
+    frozen = plan.frozen_identity
+    cap = result.get("cap_microusd")
+    if type(cap) is not int or cap <= 0:
+        raise RecoveryError("protected recovery cap is invalid")
+    if cap == frozen.ceiling_microusd:
+        return cap
+
+    # A later recovery can have a different source workflow ID. The run
+    # identity and original transfer stay on the same ledger across retries.
+    if (
+        result.get("run_identity_sha256") != frozen.run_identity_sha256
+        or recovery_transfer_amount(result) != cap - frozen.ceiling_microusd
+    ):
+        raise RecoveryError("protected recovery lacks a matching budget transfer")
+    return cap
+
+
 def _protected_child(
     client: CompletionClient,
     repo: str,
@@ -74,17 +95,14 @@ def _protected_child(
         result.get("source_run_id") != plan.source_run_id
         or result.get("source_run_attempt") != plan.source_run_attempt
         or result.get("dispatch_safe") is not True
-        or result.get("cap_microusd") != plan.frozen_identity.ceiling_microusd
         or result.get("blocked_reasons") != []
     ):
         raise RecoveryError(
             "protected recovery is blocked or differs from original budget identity"
         )
+    cap = _recovery_cap(result, plan)
     projected = result.get("projected_committed_microusd")
-    if (
-        type(projected) is not int
-        or not 0 <= projected <= plan.frozen_identity.ceiling_microusd
-    ):
+    if type(projected) is not int or not 0 <= projected <= cap:
         raise RecoveryError(
             "protected recovery budget remains uncertain or exceeds cap"
         )
@@ -175,7 +193,7 @@ def complete_native_run(
             blocks = [
                 reason
                 for reason in plan.blocked_reasons
-                if reason != "source run has no incomplete cells"
+                if reason != NO_INCOMPLETE_CELLS
             ]
             if blocks:
                 raise RecoveryError("; ".join(blocks))

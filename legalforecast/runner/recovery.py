@@ -57,6 +57,7 @@ RECOVERY_CHILD_RUN_TITLE = "Run benchmark recovery {run_id} attempt {run_attempt
 FORECAST_RUN_SCHEMA = str(FORECAST_RUN_V1)
 FORECAST_SUMMARY_SCHEMA = str(FORECAST_RUN_SUMMARY_V1)
 MAX_PARALLEL = 32
+NO_INCOMPLETE_CELLS = "source run has no incomplete cells"
 
 
 class _MissingFinalMetadata(RecoveryError):
@@ -312,7 +313,7 @@ def build_recovery_plan(
     if census.declared_state_count <= 0:
         blocked.append("source run does not declare a recoverable cell census")
     elif incomplete_cells == 0 and identity_attempt == latest_attempt:
-        blocked.append("source run has no incomplete cells")
+        blocked.append(NO_INCOMPLETE_CELLS)
     expected_title = RECOVERY_RUN_TITLE.format(
         run_id=run_id, run_attempt=latest_attempt
     )

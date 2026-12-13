@@ -312,6 +312,9 @@ def test_protected_recovery_exports_only_a_typed_completion_record(
     }
     full = expected | {
         "operations": [{"reason": canary, "error": canary}],
+        "run_identity_sha256": "a" * 64,
+        "cap_amendment_reference": "transfer:321:1:123:1:35",
+        "cap_amendment_owner_reference": canary,
         "extra": canary,
         "blocked_reasons": [canary] if blocked else [],
     }

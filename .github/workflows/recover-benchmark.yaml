@@ -27,6 +27,14 @@ on:
         required: false
         default: ""
         type: string
+      transfer_from_run_id:
+        description: Optional completed benchmark funding an owner-approved transfer.
+        required: false
+        type: string
+      transfer_microusd:
+        description: Approved amount in millionths of a dollar. Debits the completed run and credits the recovered run together.
+        required: false
+        type: string
       execute:
         description: Apply safe authority transitions and dispatch the child run.
         required: true
@@ -78,6 +86,7 @@ jobs:
         shell: bash
         env:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          TRANSFER_FROM_RUN_ID: ${{ inputs.transfer_from_run_id }}
           LFB_RESULTS_BUCKET: ${{ vars.LFB_RESULTS_BUCKET }}
         run: |
           set -euo pipefail
@@ -86,6 +95,13 @@ jobs:
             --repository "${GITHUB_REPOSITORY}" --run-id "${SOURCE_RUN_ID}" \
             --bucket "${LFB_RESULTS_BUCKET}" --recovery-cache \
             --destination /tmp/lfb-recovery-archive
+          if [[ -n "${TRANSFER_FROM_RUN_ID}" ]]; then
+            [[ "${TRANSFER_FROM_RUN_ID}" =~ ^[1-9][0-9]*$ ]] || exit 1
+            uv run python -m legalforecast.artifact_restore \
+              --repository "${GITHUB_REPOSITORY}" --run-id "${TRANSFER_FROM_RUN_ID}" \
+              --bucket "${LFB_RESULTS_BUCKET}" --recovery-cache \
+              --destination /tmp/lfb-recovery-archive/donor
+          fi
       - name: Pass restored bytes to the recovery job
         id: restored
         uses: ./.github/actions/upload-private-artifact
@@ -108,6 +124,8 @@ jobs:
       contents: read
       id-token: write
     env:
+      TRANSFER_FROM_RUN_ID: ${{ inputs.transfer_from_run_id }}
+      TRANSFER_MICROUSD: ${{ inputs.transfer_microusd }}
       LFB_RECOVERY_ARCHIVE_DIR: /tmp/lfb-recovery-archive
       LFB_AWS_REGION: ${{ vars.LFB_AWS_REGION }}
       LFB_GITHUB_PACKET_READ_ROLE_ARN: ${{ vars.LFB_GITHUB_PACKET_READ_ROLE_ARN }}
@@ -208,6 +226,8 @@ jobs:
           uv run python .github/scripts/protected-benchmark-recovery.py \
             --metadata /tmp/lfb-source-recovery-plan.json \
             --workspace /tmp/lfb-recovery-workspace \
+            --transfer-from-run-id "${TRANSFER_FROM_RUN_ID:-}" \
+            --transfer-microusd "${TRANSFER_MICROUSD:-}" \
             --output /tmp/lfb-protected-recovery-plan.json \
             --table-name "${LFB_PROVIDER_AUTHORITY_TABLE}" \
             --region "${LFB_AWS_REGION}" \
@@ -260,6 +280,8 @@ jobs:
           uv run python .github/scripts/protected-benchmark-recovery.py \
             --metadata /tmp/lfb-source-recovery-plan.json \
             --workspace /tmp/lfb-recovery-workspace \
+            --transfer-from-run-id "${TRANSFER_FROM_RUN_ID:-}" \
+            --transfer-microusd "${TRANSFER_MICROUSD:-}" \
             --output /tmp/lfb-protected-recovery-result.json \
             --table-name "${LFB_PROVIDER_AUTHORITY_TABLE}" \
             --region "${LFB_AWS_REGION}" \
