@@ -5,11 +5,13 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 import pytest
+from legalforecast.contracts.schemas import PROTECTED_RECOVERY_PLAN_V1
 from legalforecast.private_artifacts import envelope, keys
 from legalforecast.runner.recovery import RECOVERY_WORKFLOW, SOURCE_WORKFLOW
 from legalforecast.runner.recovery_client import GhRecoveryClient
@@ -20,10 +22,62 @@ from tests.test_cross_workflow_state_import import (
 from tests.test_prepare_forecast_recovery import (
     _load_restore_script,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.test_recovery_artifact_loader import _recovery  # pyright: ignore[reportPrivateUsage]
 from tests.test_resume_cli import recovery_zip
 
 REPO = "owner/benchmark"
 HANDOFF = "archived-recovery-inputs-456-1"
+
+
+def test_apply_binds_archive_and_ordered_sources_only_in_private_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sources = [{"run_id": 123, "run_attempt": i} for i in (3, 1)]
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text(json.dumps({"recovery": {"resume_sources": sources}}))
+    output = tmp_path / "lfb-protected-recovery-result.json"
+    monkeypatch.setenv("RECOVERY_ARCHIVE", HANDOFF)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "recovery",
+            "--execute",
+            "--metadata",
+            str(metadata),
+            "--workspace",
+            str(tmp_path),
+            "--output",
+            str(output),
+            "--table-name",
+            "fixture",
+            "--region",
+            "fixture",
+            "--resource-identity-sha256",
+            "0" * 64,
+        ],
+    )
+    monkeypatch.setattr(_recovery, "_load_evidence", Mock(return_value=(Mock(), [], 1)))
+    monkeypatch.setattr(_recovery, "AwsCliDynamoCommandRunner", Mock())
+    plan = Mock(dispatch_safe=True)
+    plan.to_record.return_value = {
+        "source_run_id": 123,
+        "source_run_attempt": 3,
+        "dispatch_safe": True,
+        "blocked_reasons": [],
+        "cap_microusd": 21,
+        "committed_microusd": 7,
+        "projected_committed_microusd": 9,
+    }
+    monkeypatch.setattr(_recovery, "apply_protected_recovery", Mock(return_value=plan))
+    assert _recovery.main() == 0
+    receipt = json.loads(output.read_bytes())
+    assert json.loads(capsys.readouterr().out) == receipt
+    assert "resume_sources" not in receipt and "recovery_archive" not in receipt
+    private = json.loads(output.with_suffix(".private.json").read_bytes())
+    assert (
+        private["resume_sources"] == sources and private["recovery_archive"] == HANDOFF
+    )
 
 
 @pytest.mark.parametrize(
@@ -32,7 +86,23 @@ HANDOFF = "archived-recovery-inputs-456-1"
         ("withdrawn", ""),
         ("mixed", ""),
         ("replay", ""),
-        ("lost", "fewer completed cells"),
+        ("lost-replay", "missing a protected terminal response"),
+        ("lost", "missing a protected completion"),
+        ("substituted", "missing a protected completion"),
+        ("no-result", "missing, expired or ambiguous"),
+        ("result-plaintext", "unexpected unsealed transfer"),
+        ("result-digest", "digest mismatch"),
+        ("wrong-source", "does not match protected recovery"),
+        ("wrong-archive", "does not match protected recovery"),
+        ("wrong-attempt", "does not match protected recovery"),
+        ("wrong-identity", "does not match protected recovery"),
+        ("plan-only", "does not match protected recovery"),
+        ("blocked", "does not match protected recovery"),
+        ("duplicate", "invalid recovery operation"),
+        ("unknown", "invalid recovery operation"),
+        ("missing-operation-id", "invalid recovery operation"),
+        ("empty-operations", "does not match protected recovery"),
+        ("partial-rerun", ""),
         ("corrupt", "digest mismatch"),
         ("foreign", "does not match requested source"),
         ("wrong-workflow", "not from protected recovery"),
@@ -54,7 +124,8 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
         "LFB_WRAPPED_KEY": wrapped,
         "RESUME_SOURCES": '[{"run_id":123,"run_attempt":1}]',
         "RECOVERY_ARCHIVE": HANDOFF,
-        "RECOVERY_COMPLETED_CELLS": "2",
+        # Even a zero supplied by an older caller cannot relax the check.
+        "RECOVERY_COMPLETED_CELLS": "0",
     }.items():
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("LFB_RECOVERY_ARCHIVE_DIR", raising=False)
@@ -113,11 +184,57 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
     payload = recovery_zip(files)
     if scenario != "plaintext":
         payload = recovery_zip({envelope.MEMBER: envelope.seal(payload, HANDOFF)})
+    attempt = 2 if scenario == "partial-rerun" else 1
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", str(attempt))
+    result_name = f"private-recovery-result-456-{attempt}"
+    completed, fresh = (
+        (pending, second) if scenario == "substituted" else (second, pending)
+    )
+    if scenario == "duplicate":
+        fresh = first
+    elif scenario == "missing-operation-id":
+        fresh = ""
+    disposition = {
+        "unknown": "unknown",
+        "replay": "replay_terminal",
+        "lost-replay": "replay_terminal",
+    }.get(scenario, "authorize_on_dispatch")
+    result = {
+        "schema_version": str(PROTECTED_RECOVERY_PLAN_V1),
+        "source_run_id": 321 if scenario == "wrong-source" else 123,
+        "source_run_attempt": 1,
+        "run_identity_sha256": "other" if scenario == "wrong-identity" else "identity",
+        "execute_requested": scenario != "plan-only",
+        "dispatch_safe": scenario != "blocked",
+        "blocked_reasons": [],
+        "recovery_archive": "other" if scenario == "wrong-archive" else HANDOFF,
+        "resume_sources": [
+            {"run_id": 123, "run_attempt": 2 if scenario == "wrong-attempt" else 1}
+        ],
+        "operations": []
+        if scenario == "empty-operations"
+        else [
+            {"cell_id": first, "disposition": "completed"},
+            {"cell_id": completed, "disposition": "completed"},
+            {"cell_id": fresh, "disposition": disposition},
+        ],
+    }
+    private = recovery_zip(
+        {"lfb-protected-recovery-result.private.json": json.dumps(result).encode()}
+    )
+    if scenario != "result-plaintext":
+        private = recovery_zip({envelope.MEMBER: envelope.seal(private, result_name)})
+    handoffs = [metadata(21, HANDOFF, payload)]
+    if scenario != "no-result":
+        handoffs.append(metadata(22, result_name, private))
+    if scenario == "result-digest":
+        private += b"damaged"
     monkeypatch.setenv("GITHUB_RUN_ID", "789")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
 
     def pages(endpoint: str) -> list[dict[str, object]]:
         if "/runs/456/" in endpoint:
-            return [{"artifacts": [metadata(21, HANDOFF, payload)]}]
+            return [{"artifacts": handoffs}]
         assert "/runs/123/" in endpoint
         return [{"artifacts": live}]
 
@@ -132,6 +249,7 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
     }
     parent = source | {
         "id": 456,
+        "run_attempt": attempt,
         "path": SOURCE_WORKFLOW if scenario == "wrong-workflow" else RECOVERY_WORKFLOW,
     }
     monkeypatch.setattr(GhRecoveryClient, "get_run", Mock(return_value=parent))
@@ -139,7 +257,7 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
 
     def github_zip(repo: str, identifier: int) -> bytes:
         assert repo == REPO
-        return {21: payload, 11: single}[identifier]
+        return {21: payload, 22: private, 11: single}[identifier]
 
     download = Mock(side_effect=github_zip)
     monkeypatch.setattr(GhRecoveryClient, "_download_github", download)
@@ -181,7 +299,7 @@ def test_prepare_restores_individual_and_carried_state_before_scheduling(
                 module.restore()
     assert [cell["cell_id"] for cell in matrices["openai"]] == [pending]
     assert validate.call_count == (3 if scenario == "replay" else 2)
-    assert download.call_count == (2 if scenario == "mixed" else 1)
+    assert download.call_count == (3 if scenario == "mixed" else 2)
     for cell in (first, second):
         with ZipFile(output / f"{cell}.zip") as state:
             assert state.read(f"transcripts/{cell}.json") == b"saved"

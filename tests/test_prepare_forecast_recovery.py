@@ -10,6 +10,7 @@ import sqlite3
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from legalforecast.runner import execute_release_run
@@ -150,7 +151,8 @@ def test_prepare_filters_two_completed_cells_and_keeps_one_pending(
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     bundle = tmp_path / "bundle"
-    module.prepare(matrices, identity, inputs, bundle)
+    with patch.dict(os.environ):
+        module.prepare(matrices, identity, inputs, bundle)
 
     assert [cell["cell_id"] for cell in matrices["openai"]] == [cells[2]["cell_id"]]
     assert sorted(path.stem for path in bundle.glob("*.zip")) == sorted(
@@ -185,7 +187,8 @@ def test_prepare_all_completed_cells_leaves_no_workers_and_round_trips_bundle(
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     bundle = tmp_path / "bundle"
-    module.prepare(matrices, identity, inputs, bundle)
+    with patch.dict(os.environ):
+        module.prepare(matrices, identity, inputs, bundle)
 
     assert matrices["openai"] == []
     expanded = tmp_path / "expanded"

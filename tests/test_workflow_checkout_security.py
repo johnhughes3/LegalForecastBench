@@ -121,9 +121,9 @@ def test_workflow_dispatch_input_parser_sees_the_real_declarations() -> None:
     # so a parser that stops early or swallows nested keys fails here.
     assert run_benchmark[0] == "release_sha"
     assert run_benchmark[-3:] == [
+        "resume_source_run_attempt",
         "resume_sources",
         "recovery_archive",
-        "recovery_completed_cells",
     ]
     assert "manifest_uri" in run_benchmark
     assert "forecast_release_uri" in run_benchmark

@@ -92,10 +92,6 @@ on:
         description: Sealed archive name supplied by protected recovery for the source run.
         required: false
         type: string
-      recovery_completed_cells:
-        description: Minimum completed cells to restore before scheduling a protected recovery.
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -156,9 +152,15 @@ jobs:
         shell: bash
         env:
           RELEASE_SHA: ${{ inputs.release_sha }}
+          ARCHIVED_RECOVERY: ${{ inputs.recovery_archive != '' }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${RELEASE_SHA:-$(git rev-parse HEAD)}"
+          # Older source revisions can ignore the private recovery result.
+          if [[ "${ARCHIVED_RECOVERY}" == true && "$(git rev-parse HEAD)" != "${GITHUB_SHA}" ]]; then
+            echo "Archived recovery requires the workflow revision." >&2
+            exit 1
+          fi
           git merge-base --is-ancestor HEAD origin/main
           test -n "$(git rev-parse origin/main)"
           if [[ ! -f .github/actions/upload-private-artifact/action.yml ||
@@ -454,7 +456,6 @@ jobs:
         shell: bash
         env:
           RECOVERY_ARCHIVE: ${{ inputs.recovery_archive }}
-          RECOVERY_COMPLETED_CELLS: ${{ inputs.recovery_completed_cells }}
           CASE_SCOPED: ${{ inputs.terminal_case_id != '' }}
           GH_TOKEN: ${{ github.token }}
           RESUME_SOURCES: ${{ inputs.resume_sources }}

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -116,7 +117,14 @@ def main() -> int:
 
     metadata = _read_object(args.metadata)
     workspace = args.workspace
+    handoff: dict[str, object] = {}
     if args.execute:
+        # Bind the exact cache the protected job opened, including when only
+        # the apply job reruns and reuses an earlier restore attempt.
+        handoff = {
+            "recovery_archive": os.environ["RECOVERY_ARCHIVE"],
+            "resume_sources": metadata["recovery"]["resume_sources"],
+        }
         if not workspace.is_dir():
             raise SystemExit("materialized recovery workspace is missing")
     else:
@@ -142,7 +150,7 @@ def main() -> int:
     protected = action(
         run, cells, reservation_microusd=reservation, runner=runner, transfer=transfer
     )
-    record = protected.to_record()
+    record = protected.to_record() | handoff
     if transfer is not None:
         record["budget_transfer"] = {
             "from_run_id": transfer.donor.source_run_id,

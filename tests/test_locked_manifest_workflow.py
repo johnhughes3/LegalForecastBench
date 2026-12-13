@@ -436,12 +436,18 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
 
     script = _source_check_script()
 
-    def run_source_check(head: str) -> subprocess.CompletedProcess[str]:
+    def run_source_check(
+        head: str, *, archived: bool = False
+    ) -> subprocess.CompletedProcess[str]:
         git("checkout", "--quiet", "--detach", head)
         return subprocess.run(
             ["bash", "-c", script],
             cwd=repository,
-            env={"RELEASE_SHA": head},
+            env={
+                "RELEASE_SHA": head,
+                "GITHUB_SHA": main,
+                "ARCHIVED_RECOVERY": str(archived).lower(),
+            },
             capture_output=True,
             text=True,
         )
@@ -456,6 +462,12 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
 
     valid = run_source_check(past)
     assert valid.returncode == 0, valid.stderr
+
+    stale = run_source_check(past, archived=True)
+    assert stale.returncode != 0
+    assert "Archived recovery requires the workflow revision" in stale.stderr
+    current = run_source_check(main, archived=True)
+    assert current.returncode == 0, current.stderr
 
     invalid = run_source_check(unmerged)
     assert invalid.returncode != 0
