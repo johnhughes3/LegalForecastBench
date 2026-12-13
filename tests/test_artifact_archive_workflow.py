@@ -78,7 +78,10 @@ def test_artifact_archive_is_protected_and_provider_free() -> None:
     assert '--repository "$SOURCE_REPOSITORY"' in workflow
     assert "SOURCE_REPOSITORY: ${{ github.repository }}" in workflow
     assert '--bucket "$LFB_RESULTS_BUCKET"' in workflow
-    assert "legalforecast.artifact_archive" in workflow
+    assert (
+        workflow.count("uv run --no-sync python -m legalforecast.artifact_archive") == 2
+    )
+    assert workflow.index("uv sync --locked") < workflow.index("--download-only")
     assert "role-duration-seconds: 3600" in workflow
     assert "timeout-minutes: 210" in workflow
     assert "timeout-minutes: 150" in workflow

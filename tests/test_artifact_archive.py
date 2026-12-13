@@ -8,75 +8,8 @@ from typing import Any, cast
 
 import pytest
 from legalforecast import artifact_archive as archive
-
-
-def _artifact(identifier: int, expired: bool = False) -> dict[str, object]:
-    return {
-        "id": identifier,
-        "name": "same-name",
-        "expired": expired,
-        "workflow_run": {"id": 42},
-    }
-
-
-def _transport(
-    monkeypatch: pytest.MonkeyPatch,
-    fail: int | None = None,
-    *,
-    objects: dict[str, bytes] | None = None,
-    fault: str | None = None,
-) -> list[tuple[list[str], dict[str, Any]]]:
-    calls: list[tuple[list[str], dict[str, Any]]] = []
-
-    stored = objects if objects is not None else {}
-
-    def run(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        calls.append((argv, kwargs))
-        if "rate_limit" in argv:
-            return subprocess.CompletedProcess(
-                argv, 0, json.dumps({"remaining": 1000, "reset": 9999999999})
-            )
-        if "--paginate" in argv:
-            return subprocess.CompletedProcess(
-                argv,
-                0,
-                json.dumps(
-                    [
-                        {
-                            "total_count": 3,
-                            "artifacts": [_artifact(1), _artifact(2, expired=True)],
-                        },
-                        {"total_count": 3, "artifacts": [_artifact(3)]},
-                    ]
-                ),
-            )
-        if argv[0] == "bash":
-            stored[argv[-1]] = Path(argv[-2]).read_bytes()
-        if argv[:3] == ["aws", "s3api", "get-object"]:
-            key = argv[argv.index("--key") + 1]
-            payload = stored[key]
-            metadata = {}
-            if key.endswith(("/1.zip", "/1.json")):
-                if fault == "unavailable":
-                    raise subprocess.CalledProcessError(1, argv)
-                if fault == "expires":
-                    metadata["Expiration"] = "expiry-date=scheduled"
-                if (fault == "zip" and key.endswith(".zip")) or (
-                    fault == "pointer" and key.endswith(".json")
-                ):
-                    payload = bytes([payload[0] ^ 1]) + payload[1:]
-            Path(argv[-1]).write_bytes(payload)
-            return subprocess.CompletedProcess(argv, 0, json.dumps(metadata))
-        if argv[0] == "gh":
-            if argv[-1].endswith(f"/{fail}/zip"):
-                raise subprocess.CalledProcessError(
-                    410, argv, stderr=b"artifact unavailable"
-                )
-            kwargs["stdout"].write(b"opaque-zip-bytes")
-        return subprocess.CompletedProcess(argv, 0, "")
-
-    monkeypatch.setattr(archive.subprocess, "run", run)
-    return calls
+from tests.archive_transport import artifact as _artifact
+from tests.archive_transport import install_transport as _transport
 
 
 def test_all_pages_distinct_ids_and_expiration(
@@ -101,14 +34,19 @@ def test_all_pages_distinct_ids_and_expiration(
         "reports/github-artifacts/multi-ablation/owner/repo/by-run/42/same-name/3.json",
     }
     assert uploads[-1][-1].endswith("runs/123-1.json")
-    assert all("timeout" in kwargs for _, kwargs in calls)
-    assert all(argv[0] in {"gh", "bash", "aws"} for argv, _ in calls)
+    assert all("timeout" in kwargs for argv, kwargs in calls if argv[0] != "s3")
+    assert all(argv[0] in {"gh", "bash", "s3"} for argv, _ in calls)
     assert all(
         item["readback_sha256"] == hashlib.sha256(b"opaque-zip-bytes").hexdigest()
         for item in index["results"]
     )
-    reads = [argv[argv.index("--key") + 1] for argv, _ in calls if argv[0] == "aws"]
-    assert sorted(reads) == sorted(argv[-1] for argv in uploads[1:-1])
+    reads = [argv[-1] for argv, _ in calls if argv[0] == "s3"]
+    # Missing object first, then full readback of the create-only write.
+    assert sorted(reads) == sorted([argv[-1] for argv in uploads[1:-1]] * 2)
+    for row in index["results"]:
+        assert row["artifact"]["digest"] == "sha256:" + row["readback_sha256"]
+        assert row["artifact"]["size_in_bytes"] == row["archive_bytes"]
+        assert row["pointer_key"].endswith(f"/same-name/{row['artifact']['id']}.json")
     assert (tmp_path / "1.zip").read_bytes() == b"opaque-zip-bytes"
     assert not (tmp_path / "2.zip").exists()
 
@@ -220,7 +158,7 @@ def test_split_phases_have_no_cross_service_calls(
         )
         == 0
     )
-    assert {argv[0] for argv, _ in calls} == {"bash", "aws"}
+    assert {argv[0] for argv, _ in calls} == {"bash", "s3"}
 
 
 def test_upload_rejects_different_phase_identity(
@@ -383,7 +321,18 @@ def test_s3_denial_is_printed_to_the_job_log(
     assert "AccessDenied" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("fault", ["zip", "pointer", "unavailable", "expires"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "zip",
+        "pointer",
+        "unavailable",
+        "expires",
+        "pointer-expires",
+        "pointer-unavailable",
+        "tls",
+    ],
+)
 def test_durable_copy_requires_private_bytes_and_lookup_pointer(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fault: str
 ) -> None:
@@ -402,7 +351,12 @@ def test_durable_copy_requires_private_bytes_and_lookup_pointer(
     assert failed["status"] == "failed"
     assert "readback_sha256" not in failed
     assert saved["status"] == "copied"
-    if fault != "pointer":
+    assert "pointer_key" not in failed
+    if fault == "tls":
+        assert failed["error"] == "incomplete object read"
+        assert "DO_NOT_LOG" not in json.dumps(index)
+        assert json.loads(stored[index["prefix"] + "runs/7-1.json"]) == index
+    if not fault.startswith("pointer"):
         assert archive.pointer_key("owner/repo", 42, "same-name", 1) not in stored
 
 
@@ -416,3 +370,36 @@ def test_same_size_change_between_phases_cannot_be_archived(
     (tmp_path / "1.zip").write_bytes(b"edited-zip-bytes")
     assert archive.archive_artifacts(*args, upload_only=True) == 1
     assert not any(key.endswith("artifacts/1.zip") for key in stored)
+
+
+def test_existing_archive_is_streamed_once_without_per_item_shells(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls = _transport(monkeypatch)
+    for attempt in (1, 2):
+        calls.clear()
+        assert (
+            archive.archive_artifacts(
+                "owner/repo", "test-bucket", f"8-{attempt}", tmp_path / str(attempt)
+            )
+            == 0
+        )
+    reads = [argv[-1] for argv, _ in calls if argv[0] == "s3"]
+    assert len(reads) == len(set(reads)) == 4
+    writes = [argv[-1] for argv, _ in calls if argv[0] == "bash"]
+    assert [key.split("/")[-1] for key in writes] == ["8-2-snapshot.json", "8-2.json"]
+
+
+def test_copied_without_safe_lookup_key_reports_no_pointer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _transport(monkeypatch)
+
+    def unsafe_name(*args: object) -> list[dict[str, object]]:
+        return [{**_artifact(1), "name": "../unsafe"}]
+
+    monkeypatch.setattr(archive, "_snapshot", unsafe_name)
+    assert archive.archive_artifacts("owner/repo", "test-bucket", "8-3", tmp_path) == 0
+    [result] = json.loads((tmp_path / "archive-index.json").read_text())["results"]
+    assert result["status"] == "copied"
+    assert "pointer_key" not in result

@@ -49,6 +49,8 @@ tier0-judge-adapter = [
 [dependency-groups]
 dev = [
   "anthropic>=1.13.0,<2",
+  "boto3>=1.40,<2",
+  "boto3-stubs[s3]>=1.40,<2",
   "interrogate>=1.7.0",
   "numpy==2.5.5",
   "openai==3.29.0",
@@ -59,6 +61,7 @@ dev = [
   "pyyaml>=6.0.3,<7",
   "reportlab>=5.0.1",
   "ruff>=0.17.0",
+  "urllib3>=2.8.0,<3",
 ]
 
 [tool.hatch.build]
