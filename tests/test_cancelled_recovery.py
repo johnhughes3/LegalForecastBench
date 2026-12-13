@@ -1,6 +1,7 @@
 """Cancellation evidence must identify a terminal, exact source execution."""
 
 from copy import deepcopy
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -146,3 +147,50 @@ def test_unbound_or_nonterminal_job_never_authorizes_classification(
         attach_cancelled_transport_evidence(run, (cell,), **args)[0].cancelled_transport
         is None
     )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "valid",
+        "other-cell",
+        "shortened",
+        "wrong-provider",
+        "repeat",
+        "ablation",
+        "duplicate",
+    ],
+)
+def test_new_job_title_uses_the_whole_cell_id_without_case_metadata(
+    change: str,
+) -> None:
+    run, cell, args = _fixture()
+    job = args["jobs"][0]
+    record = args["expected_cells"][0]
+    record["provider"] = run.provider
+    job["name"] = f"Forecast {run.provider} ({cell.ablation}, {cell.cell_id})"
+    if change == "other-cell":
+        job["name"] = job["name"].replace(cell.cell_id, cell.cell_id[:-1] + "2")
+    elif change == "shortened":
+        job["name"] = job["name"][:-18] + "..."
+    elif change == "wrong-provider":
+        job["name"] = job["name"].replace(run.provider, "typesafe")
+    elif change == "repeat":
+        record["repeat_index"] += 1
+    elif change == "ablation":
+        record["ablation"] = "another"
+    elif change == "duplicate":
+        args["jobs"].append(deepcopy(job))
+    (observed,) = attach_cancelled_transport_evidence(run, (cell,), **args)
+    assert (observed.cancelled_transport is not None) == (change == "valid")
+
+
+def test_google_cancellation_uses_gemini_matrix_name_and_google_step() -> None:
+    run, cell, args = _fixture()
+    run = replace(run, provider="google", model_key="google:example")
+    args["expected_cells"][0]["provider"] = "gemini"
+    job = args["jobs"][0]
+    job["name"] = f"Forecast gemini ({cell.ablation}, {cell.cell_id})"
+    job["steps"][0]["name"] = "Execute exact Google forecast cell"
+    (result,) = attach_cancelled_transport_evidence(run, (cell,), **args)
+    assert result.cancelled_transport is not None

@@ -549,7 +549,7 @@ jobs:
               (Path("/tmp/lfb-jev-summary") / "jev-summaries.json").read_bytes(),
               execution.release.release_digest,
           )
-          missing = []
+          missing = 0
           for case in execution.release.cases:
               units = tuple(
                   unit
@@ -564,11 +564,10 @@ jobs:
                       "spacexai/grok-4.6" if os.environ["SUMMARY_MODEL"] == "grok" else "gpt-5.6-luna",
                       64 * 1024 * 1024,
                   ) is None:
-                      missing.append(f"{case.case_id}/{document.document_id}")
+                      missing += 1
           if missing:
               raise SystemExit(
-                  "registry_only requires a complete summary cache; missing "
-                  + ", ".join(missing[:10])
+                  f"registry_only requires a complete summary cache ({missing} documents missing)"
               )
           document_count = sum(
               len(case.documents) for case in execution.release.cases

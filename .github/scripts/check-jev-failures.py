@@ -6,7 +6,11 @@ import json
 import sys
 from pathlib import Path
 
-JOB_PREFIX = "Vercel AI Gateway and TypeSafe Jev resumable forecast cells"
+JOB_PREFIXES = (
+    "Vercel AI Gateway and TypeSafe Jev resumable forecast cells",
+    "Forecast vercel_ai_gateway (",
+    "Forecast typesafe (",
+)
 EXECUTE_STEP = "Execute exact Gateway or TypeSafe Jev forecast cell"
 FAILURE_LIMIT = 3
 
@@ -19,7 +23,7 @@ def main(path: Path) -> int:
     failed_ids: set[int] = set()
     for page in pages:
         for job in page["jobs"]:
-            if not job["name"].startswith(JOB_PREFIX):
+            if not job["name"].startswith(JOB_PREFIXES):
                 continue
             # Guard-blocked jobs, cancellations and upload failures did not
             # fail a provider execution. Do not count them toward the limit.

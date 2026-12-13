@@ -264,8 +264,9 @@ class GhRecoveryClient:
             command.extend(("--field", f"{key}={inputs[key]}"))
         try:
             result = subprocess.run(command, check=True, capture_output=True, text=True)
-        except (OSError, subprocess.CalledProcessError) as exc:
-            raise RecoveryError("protected recovery workflow dispatch failed") from exc
+        except (OSError, subprocess.CalledProcessError):
+            # CalledProcessError includes every --field in the command line.
+            raise RecoveryError("protected recovery workflow dispatch failed") from None
 
         return dispatched_workflow_record(repo, workflow, ref, result.stdout)
 

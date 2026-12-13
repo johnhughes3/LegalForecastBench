@@ -49,7 +49,9 @@ def attach_cancelled_transport_evidence(
             result.append(cell)
             continue
         matches = [
-            job for job in jobs if _matches_cell(job, cell, record, tuple(expected))
+            job
+            for job in jobs
+            if _matches_cell(job, cell, record, tuple(expected), run.provider)
         ]
         evidence = None
         if len(matches) == 1:
@@ -63,11 +65,23 @@ def _matches_cell(
     cell: RecoveryCell,
     record: Mapping[str, object],
     expected_ids: Sequence[str],
+    provider: str,
 ) -> bool:
     name = job.get("name")
     if not isinstance(name, str):
         return False
-    # GitHub truncates long matrix job names, including the final cell digest.
+    if name.startswith("Forecast "):
+        # The full cell digest binds the case and the complete unit set. Only
+        # older workflows used titles containing case IDs and truncated hashes.
+        lane = "gemini" if provider == "google" else provider
+        return (
+            re.fullmatch(r"[a-f0-9]{64}", cell.cell_id) is not None
+            and record.get("provider") == lane
+            and record.get("ablation") == cell.ablation
+            and record.get("repeat_index") == cell.repeat_index
+            and name == f"Forecast {lane} ({cell.ablation}, {cell.cell_id})"
+        )
+    # GitHub truncated long historical names, including the final cell digest.
     match = re.search(r"\(([^,]+), ([^,]+), ([a-f0-9]{20,64})(?:\.\.\.|\))$", name)
     if match is None:
         return False

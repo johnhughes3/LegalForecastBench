@@ -127,7 +127,9 @@ def test_descriptor_and_execution_receive_same_explicit_harness(
         "MODEL_KEY": "anthropic:model",
         "CEILING_MICROUSD": "1000000",
         "ACCOUNT": "test-account",
-        "TERMINAL_CASE_ID": "case with spaces",
+        "TERMINAL_CASE_ID": "untrusted inherited value",
+        "CASE_SCOPED": "true",
+        "GITHUB_EVENT_PATH": str(tmp_path / "event.json"),
         "LFB_TERMINAL_IMAGE": "sha256:" + "a" * 64,
         "LFB_GATEWAY_IMAGE": "sha256:" + "b" * 64,
         "LFB_MAX_BUDGET_USD": "1",
@@ -141,7 +143,16 @@ def test_descriptor_and_execution_receive_same_explicit_harness(
         "Issue protected paid gateway descriptor",
         "Execute scoreless terminal release",
     ):
-        result = _bash(stub + _script(step), **environment)
+        (tmp_path / "event.json").write_text(
+            '{"inputs":{"terminal_case_id":"case with spaces"}}'
+        )
+        dispatch = tmp_path / "resume-dispatch.json"
+        dispatch.write_text('{"terminal_case_id":"case with spaces"}')
+        script = _script(step).replace(
+            "/tmp/lfb-terminal-inputs/resume-dispatch.json",
+            '"$RUNNER_TEMP/resume-dispatch.json"',
+        )
+        result = _bash(stub + script, **environment)
         assert result.returncode == 0, result.stderr
         if step.startswith("Execute"):
             assert result.stdout == result.stderr == ""
@@ -198,3 +209,22 @@ def test_openclaw_keeps_existing_protected_custody_and_scoreless_contract() -> N
         "official-terminal-forecast-results-${{ github.run_id }}-attempt-"
         "${{ github.run_attempt }}" in TERMINAL
     )
+
+
+def test_terminal_refuses_to_run_if_frozen_case_is_different(tmp_path: Path) -> None:
+    (tmp_path / "event.json").write_text('{"inputs":{"terminal_case_id":"CANARY_A"}}')
+    (tmp_path / "resume-dispatch.json").write_text('{"terminal_case_id":"CANARY_B"}')
+    script = _script("Execute scoreless terminal release").replace(
+        "/tmp/lfb-terminal-inputs/resume-dispatch.json",
+        '"$RUNNER_TEMP/resume-dispatch.json"',
+    )
+    result = _bash(
+        'uv() { touch "$RUNNER_TEMP/called"; }\n' + script,
+        RUNNER_TEMP=str(tmp_path),
+        GITHUB_EVENT_PATH=str(tmp_path / "event.json"),
+        CASE_SCOPED="true",
+    )
+    assert result.returncode != 0
+    assert "frozen case selector differs" in result.stderr
+    assert "CANARY" not in result.stderr + result.stdout
+    assert not (tmp_path / "called").exists()

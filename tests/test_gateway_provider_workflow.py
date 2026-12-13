@@ -20,7 +20,10 @@ def test_gateway_lane_is_partitioned_from_direct_provider_jobs() -> None:
         in prepare
     )
     job = _job("run-gateway")
-    assert "name: Vercel AI Gateway and TypeSafe Jev resumable forecast cells" in job
+    assert (
+        "name: Forecast ${{ matrix.provider }} "
+        "(${{ matrix.ablation }}, ${{ matrix.cell_id }})" in job
+    )
     assert "startsWith(inputs.model_key, 'vercel_ai_gateway:')" in job
     assert "needs.prepare-inputs.outputs.gateway_count != '0'" in job
     assert "fromJSON(needs.prepare-inputs.outputs.gateway_matrix)" in job

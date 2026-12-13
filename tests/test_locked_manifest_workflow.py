@@ -413,6 +413,13 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     (repository / action).parent.mkdir(parents=True)
     (repository / action).write_text("name: private transfer fixture\n")
     git("add", str(action))
+    git("commit", "--quiet", "-m", "private uploader only")
+    uploader_only = git("rev-parse", "HEAD")
+    scripts = repository / ".github/scripts"
+    scripts.mkdir()
+    for selector in ("forecast-case.jq", "forecast-unit.jq"):
+        (scripts / selector).write_text("# private selector fixture\n")
+    git("add", ".github/scripts")
     (repository / "history.txt").write_text("past\n", encoding="utf-8")
     git("commit", "--quiet", "-am", "past main commit")
     past = git("rev-parse", "HEAD")
@@ -442,6 +449,10 @@ def test_source_check_executes_main_ancestry_over_a_git_graph(tmp_path: Path) ->
     legacy = run_source_check(root)
     assert legacy.returncode != 0
     assert "private artifact transfer support" in legacy.stderr
+
+    incomplete = run_source_check(uploader_only)
+    assert incomplete.returncode != 0
+    assert "private case selectors" in incomplete.stderr
 
     valid = run_source_check(past)
     assert valid.returncode == 0, valid.stderr

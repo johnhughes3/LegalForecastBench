@@ -56,11 +56,11 @@ _PUBLIC = Counter(
 )
 _OFFICIAL = {"run-benchmark", "prepare-jev-summaries", "recover-benchmark"}
 _DUMP = re.compile(
-    r"(?im)(?:^|[;&|])\s*(?:env|printenv|export\s+-p|set)\s*(?:$|[|;>])"
-    r"|(?:^|[;&|])\s*set\s+-[a-z]*x[a-z]*\b"
-    r"|tojson\s*\(\s*(?:env|secrets|github)\s*\)"
-    r"|(?:print|dump|dumps|pprint|console\.log)\(\s*(?:dict\()?"
-    r"(?:os\.environ(?:\.copy\(\))?|process\.env)\s*[,)]"
+    r"(?im)(?:^|[;&|])\s*(?:(?:env|printenv)(?:\s+(?:-0|--null))?|export\s+-p|set)\s*(?:$|[|;>])"
+    r"|(?:^|[;&|])\s*set\s+-(?:[a-z]*x[a-z]*|o\s+xtrace)\b"
+    r"|tojson\s*\(\s*(?:env|secrets|github(?:\.event)?|inputs)\s*\)"
+    r"|(?:print|dump|dumps|pprint|console\.log|JSON\.stringify)\(\s*(?:dict\()?"
+    r"(?:os\.environ(?:\.(?:copy|items|values)\(\))?|process\.env)\s*[,)]"
     r"|(?:gh\s+release\s+upload|::debug::.*\benv\b)"
 )
 
@@ -84,6 +84,14 @@ def _check_uploads(root: Path) -> None:
         workflow = yaml.safe_load(path.read_text())
         _check_console(path, workflow)
         for job_id, job in workflow["jobs"].items():
+            # Reusable workflows run as jobs without any steps to inspect here.
+            if "uses" in job:
+                assert (
+                    path.stem in _OFFICIAL
+                    and job_id == "transfer-key"
+                    and job["uses"] == "./.github/workflows/private-transfer-key.yaml"
+                    and "secrets" not in job
+                ), f"unreviewed reusable workflow in {path.name}"
             for step in job.get("steps", []):
                 action = step.get("uses", "")
                 if path.stem in _OFFICIAL:
@@ -199,6 +207,12 @@ def test_composite_has_one_opaque_upload_and_no_failure_fallback(
     "script",
     [
         "printenv",
+        "env -0 > /tmp/environment",
+        "set -o xtrace",
+        "print(os.environ.items())",
+        "console.log(JSON.stringify(process.env))",
+        "echo '${{ toJSON(github.event) }}'",
+        "echo '${{ toJSON(inputs) }}'",
         "env | sort",
         "echo '${{ toJSON(secrets) }}'",
         "print(json.dumps(dict(os.environ)))",
@@ -229,6 +243,18 @@ def test_new_provider_cannot_bypass_protection_on_failure(
         "        with:\n          path: /tmp/diagnostics\n"
     )
     with pytest.raises(AssertionError, match="future-harness"):
+        _check_uploads(tmp_path)
+
+
+def test_new_provider_cannot_delegate_unchecked_secret_uploads(tmp_path: Path) -> None:
+    root = tmp_path / ".github/workflows"
+    root.mkdir(parents=True)
+    (root / "future-harness.yml").write_text(
+        "jobs:\n  diagnostics:\n"
+        "    uses: vendor/harness/.github/workflows/debug.yml@v1\n"
+        "    secrets: inherit\n"
+    )
+    with pytest.raises(AssertionError, match="unreviewed reusable workflow"):
         _check_uploads(tmp_path)
 
 
@@ -328,3 +354,32 @@ def test_protected_recovery_exports_only_a_typed_completion_record(
         save(path, full | {"committed_microusd": canary})
     assert canary not in path.read_text()
     assert capsys.readouterr() == ("", "")
+
+
+def test_dispatch_selectors_stay_out_of_step_environments_and_job_names(
+    pytestconfig: pytest.Config,
+) -> None:
+    path = pytestconfig.rootpath / ".github/workflows"
+    for filename in ("run-benchmark", "recover-benchmark"):
+        source = (path / f"{filename}.yaml").read_text()
+        # GitHub echoes step environments, expressions and matrix field values.
+        # Renaming the destination variable must not evade this check.
+        public = re.sub(r"\$\{\{ inputs\.(?:terminal_)?case_id != '' \}\}", "", source)
+        assert not re.search(
+            r"""(?i)\b(?:inputs|matrix)(?:\.|\[['"])(?:terminal_case|case|unit)_id\b""",
+            public,
+        )
+        jobs = yaml.safe_load(source)["jobs"]
+        for job_id, job in jobs.items():
+            for item in (job, *job.get("steps", [])):
+                assert (
+                    not {"CASE_ID", "UNIT_ID", "TERMINAL_CASE_ID"}
+                    & item.get("env", {}).keys()
+                )
+            if job_id.startswith("run-") and "strategy" in job:
+                assert (
+                    job["name"] == "Forecast ${{ matrix.provider }} "
+                    "(${{ matrix.ablation }}, ${{ matrix.cell_id }})"
+                )
+                assert "matrix.unit_id" not in str(job)
+                assert "matrix.case_id" not in str(job)

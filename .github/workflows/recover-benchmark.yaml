@@ -184,13 +184,14 @@ jobs:
       - name: Reconstruct frozen source plan
         shell: bash
         env:
+          CASE_SCOPED: ${{ inputs.case_id != '' }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           SOURCE_RUN_ATTEMPT: ${{ inputs.source_run_attempt }}
           MAX_PARALLEL: ${{ inputs.max_parallel }}
-          CASE_ID: ${{ inputs.case_id }}
         run: |
           set -euo pipefail
+          CASE_ID="$(jq -er --arg field case_id --arg scoped "$CASE_SCOPED" -f .github/scripts/forecast-case.jq "$GITHUB_EVENT_PATH")"
           case_args=(); if [[ -n "${CASE_ID}" ]]; then case_args=(--case-id "${CASE_ID}"); fi
           uv run legalforecast run resume "${case_args[@]}" \
             --github-run "${SOURCE_RUN_ID}" \
