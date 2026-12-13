@@ -15,7 +15,8 @@ def test_private_directory_rejects_symlink_and_open_permissions(
     assert created.stat().st_mode & 0o777 == 0o700
 
     open_directory = tmp_path / "open"
-    open_directory.mkdir(mode=0o755)
+    open_directory.mkdir()
+    open_directory.chmod(0o755)  # mkdir alone can be restricted by the test runner.
     with pytest.raises(immutable_io.ImmutableIOError, match="owner-only"):
         immutable_io.ensure_private_directory(open_directory)
 

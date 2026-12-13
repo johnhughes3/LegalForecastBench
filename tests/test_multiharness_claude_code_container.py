@@ -635,6 +635,7 @@ def test_stream_result_without_bash_reference_is_not_success(
 
 def test_stage_solver_input_copies_prompt_and_visible_documents_only(
     tmp_path: Path,
+    solver_input_umask: int,
 ) -> None:
     source = tmp_path / "solver-input"
     (source / "documents").mkdir(parents=True)
@@ -646,9 +647,12 @@ def test_stage_solver_input_copies_prompt_and_visible_documents_only(
 
     assert (workspace / "prompt.txt").read_bytes() == b"authenticated prompt"
     assert (workspace / "documents" / "opinion.txt").read_bytes() == b"visible opinion"
-    assert (workspace / "prompt.txt").stat().st_mode & 0o777 == 0o444
-    assert (workspace / "documents" / "opinion.txt").stat().st_mode & 0o777 == 0o444
-    assert (workspace / "documents").stat().st_mode & 0o777 == 0o755
+    file_mode = 0o444 & ~solver_input_umask
+    assert (workspace / "prompt.txt").stat().st_mode & 0o777 == file_mode
+    assert (workspace / "documents" / "opinion.txt").stat().st_mode & 0o777 == file_mode
+    assert (
+        workspace / "documents"
+    ).stat().st_mode & 0o777 == 0o755 & ~solver_input_umask
     _verify_staged_solver_input(files)
     for path, _payload in reversed(files):
         path.unlink()

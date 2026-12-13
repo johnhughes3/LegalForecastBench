@@ -391,6 +391,7 @@ def test_host_normalizes_worker_output_and_binds_protected_container_spec(
     protected_environment: None,
     monkeypatch: pytest.MonkeyPatch,
     drift: str | None,
+    solver_input_umask: int,
 ) -> None:
     """Host component test: container return is a double, not Docker evidence."""
     options, descriptor = _issued_options(tmp_path)
@@ -436,13 +437,14 @@ def test_host_normalizes_worker_output_and_binds_protected_container_spec(
             "documents",
         )
         assert (spec.workspace / "prompt.txt").read_bytes() == prompt
-        assert (spec.workspace / "prompt.txt").stat().st_mode & 0o777 == 0o444
+        file_mode = 0o444 & ~solver_input_umask
+        assert (spec.workspace / "prompt.txt").stat().st_mode & 0o777 == file_mode
         assert (
             spec.workspace / "documents" / "record.txt"
         ).read_bytes() == b"Authenticated pre-decision record."
         assert (
             spec.workspace / "documents" / "record.txt"
-        ).stat().st_mode & 0o777 == 0o444
+        ).stat().st_mode & 0o777 == file_mode
         assert (
             json.loads((spec.workspace / "openclaw-request.json").read_text())
             == run_request.to_record()
