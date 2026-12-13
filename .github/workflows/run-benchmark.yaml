@@ -108,6 +108,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A child dispatched using GITHUB_TOKEN does not reliably trigger the
+  # downstream workflow_run archive. Preserve failed attempts as well.
+  archive-child:
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.actor == 'github-actions[bot]' }}
+    needs:
+      - prepare-inputs
+      - run-terminal
+      - run-openai
+      - run-anthropic
+      - run-gemini
+      - run-gateway
+      - persist-forecast-results
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/archive-github-artifacts.yaml
+    with:
+      source_run_id: ${{ github.run_id }}
+
   transfer-key:
     permissions:
       contents: read

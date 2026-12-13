@@ -563,6 +563,7 @@ def test_workflow_actions_are_immutable_sha_pins() -> None:
         if action.startswith("./"):
             assert action in {
                 "./.github/actions/upload-private-artifact",
+                "./.github/workflows/archive-github-artifacts.yaml",
                 "./.github/workflows/private-transfer-key.yaml",
             }
             continue

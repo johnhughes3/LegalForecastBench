@@ -2,10 +2,50 @@
 
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 WORKFLOW = (ROOT / ".github/workflows/archive-github-artifacts.yaml").read_text()
+
+
+def test_actions_dispatched_benchmarks_archive_their_own_completed_uploads() -> None:
+    """A GITHUB_TOKEN child cannot rely on another workflow_run event."""
+    jobs = yaml.safe_load((ROOT / ".github/workflows/run-benchmark.yaml").read_text())[
+        "jobs"
+    ]
+    producers = {
+        name
+        for name, job in jobs.items()
+        if any(
+            step.get("uses") == "./.github/actions/upload-private-artifact"
+            for step in job.get("steps", [])
+        )
+    }
+    assert {"prepare-inputs", "run-terminal", "persist-forecast-results"} <= producers
+    archive = jobs["archive-child"]
+    assert set(archive["needs"]) == producers
+    # A failed worker can have saved a charged response. Waiting for all
+    # uploaders must not require any one provider or the final assembly to pass.
+    assert archive["if"] == (
+        "${{ always() && github.ref == 'refs/heads/main' && "
+        "github.actor == 'github-actions[bot]' }}"
+    )
+    assert archive["uses"] == "./.github/workflows/archive-github-artifacts.yaml"
+    assert archive["with"] == {"source_run_id": "${{ github.run_id }}"}
+    assert "secrets" not in archive
+    assert archive["permissions"] == {
+        "actions": "read",
+        "contents": "read",
+        "id-token": "write",
+    }
+    # Use the base loader to keep the literal YAML key "on".
+    triggers = yaml.load(WORKFLOW, Loader=yaml.BaseLoader)["on"]
+    assert triggers["workflow_call"]["inputs"] == {
+        "source_run_id": {"type": "string", "required": "true"}
+    }
+    assert triggers["workflow_dispatch"]["inputs"]["source_run_id"]["default"] == ""
 
 
 def test_private_draft_access_is_scoped_to_protected_preservation_job() -> None:
