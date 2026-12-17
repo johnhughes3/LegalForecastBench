@@ -576,7 +576,13 @@ def test_managed_agent_exposes_exactly_the_six_harvey_tools(tmp_path: Path) -> N
 
 @pytest.mark.parametrize(
     "model_id",
-    ["gemini-3.8-flash", "gemini-4-argon", "gemini-4-carbon", "gemini-4-hydrogen"],
+    [
+        "gemini-3.8-flash",
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+    ],
 )
 def test_google_managed_agent_uses_native_tools_and_bills_thoughts(
     model_id: str,

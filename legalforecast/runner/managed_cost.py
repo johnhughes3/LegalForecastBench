@@ -165,6 +165,7 @@ def _cache_write_tokens_for_pricing(
         "gemini-4-argon",
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "gemini-4-neon",
     }
     # These Gemini 4 models bill implicit cache reads without separate writes.
     if usage.cache_write_tokens is None and (provider == "openai" or implicit_only):

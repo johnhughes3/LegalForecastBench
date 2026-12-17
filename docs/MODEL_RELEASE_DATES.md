@@ -2,6 +2,10 @@
 
 This file records the model identities, release dates, and provider-reported cutoffs behind the Cycle 1 comparisons. The maintained eligibility evidence is [`legalforecast/data/model_cutoffs.json`](../legalforecast/data/model_cutoffs.json); each frozen registry under [`model_registries/`](../model_registries/) carries its own source fields. See [methods](METHODS.md) for the eligibility rule.
 
+## December 2026 comparisons
+
+[Gemini 4 Neon](../model_registries/cycle-1-agentic-gemini-4-neon-high-2026-12-16.json) uses the same full-document tools and high thinking as Carbon and Hydrogen. Google [released Neon on November 18](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/) and reports a [March 2026 knowledge cutoff](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Neon-Model-Card.pdf#page=6), which makes it eligible for Cycle 1. The [standard API rates](https://aistudio.google.com/docs/models/gemini-4-neon#pricing) on December 16 were $3 per million input tokens, $0.15 per million cached input tokens and $15 per million output tokens including thinking.
+
 ## November 2026 comparisons
 
 The November 12 additions use the same locked 91-case Cycle 1 release and the regular full-document agentic document-tool condition, with high reasoning or thinking explicitly pinned. They do not use Jev summaries, external search, or long-decode continuation. Registration does not establish live provider readiness or authorize spending.
