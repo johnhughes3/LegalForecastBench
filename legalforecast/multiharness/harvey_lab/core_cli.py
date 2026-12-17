@@ -47,6 +47,13 @@ def register(
             "Run a prepared Claude Code or Codex LAB arm through the contributor's "
             "local subscription with a separate Claude subscription judge."
         ),
+        description=(
+            "Run one projected task with rootless Podman and a separate, "
+            "tool-free Claude subscription judge. The Claude solver requires "
+            "the reviewed Linux x64 Claude Code 2.1.322 binary, bubblewrap, "
+            "socat, system Python 3 and libseccomp. See the community guide "
+            "for the executable digest and offline tool check."
+        ),
     )
     community.add_argument(
         "--harness", choices=("claude-code", "codex"), default="claude-code"

@@ -279,7 +279,16 @@ def validate_auth_only_config_root(
 
 _UUID_NAME = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 _CLAUDE_RUNTIME_DIRS = frozenset(
-    {"sessions", "shell-snapshots", "session-env", "telemetry", "cache", "plugins"}
+    {
+        "sessions",
+        "shell-snapshots",
+        "session-env",
+        "telemetry",
+        "cache",
+        "plugins",
+        "dev-mods",
+        "seed-admin",
+    }
 )
 # Claude Code 2.1.322 records usage for its built-in AGENTS.md support even in
 # safe mode. No plugin installs, manifests, settings or other stores belong here.
