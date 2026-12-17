@@ -383,6 +383,7 @@ def test_gpt41_standard_cost_preserves_cached_input_discount() -> None:
         ("carbon", "2026-11-12", 0.32),
         ("carbon", "2026-12-11", 0.64),
         ("hydrogen", "2026-11-12", 0.24),
+        ("neon", "2026-12-16", 0.48),
     ],
 )
 def test_gemini4_implicit_cache_preserves_omission_but_reconstructs_cost(

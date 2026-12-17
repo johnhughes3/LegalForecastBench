@@ -1,0 +1,29 @@
+[
+  {
+    "cache_read_token_price": 0.15,
+    "context_limit": 1048576,
+    "display_name": "Gemini 4 Neon (agentic; high thinking)",
+    "input_token_price": 3,
+    "known_cutoff_publicity_caveats": [
+      "Google reports a March 2026 knowledge cutoff on page 6 of https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Neon-Model-Card.pdf. The eligibility comparison uses March 1 under the month-only rule.",
+      "The stable alias has no dated immutable snapshot. Retain the served model version.",
+      "Full-document agentic condition with high thinking and provider-default sampling. No summaries or search.",
+      "Input, thinking and output share a 1048576-token context. Synchronous generation is limited to 65536 output tokens without long-decode continuation.",
+      "Implicit caching only. These prices predate the January 12, 2027 cache-write change announced at https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes."
+    ],
+    "max_output_tokens": 65536,
+    "model_id": "gemini-4-neon",
+    "model_version_or_snapshot": "gemini-4-neon",
+    "network_disabled": true,
+    "output_token_price": 15,
+    "pricing_source": "https://aistudio.google.com/docs/models/gemini-4-neon#pricing Standard paid tier per million tokens, USD 3 input, USD 15 output including thinking, USD 0.15 implicit cache read. Checked 2026-12-16.",
+    "provider": "google",
+    "provider_training_cutoff": null,
+    "provider_training_cutoff_status": "unknown",
+    "release_timestamp": "2026-11-18T00:00:00Z",
+    "release_timestamp_source": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/ Google announced API availability on November 18, 2026.",
+    "search_disabled": true,
+    "thinking_level": "high",
+    "tool_policy": "controlled_docket_tool_only"
+  }
+]

@@ -259,6 +259,16 @@
 			"checked": "2026-11-12"
 		},
 		{
+			"slug": "gemini-4-neon",
+			"model_ids": [
+				"gemini-4-neon"
+			],
+			"cutoff": "2026-03",
+			"kind": "knowledge",
+			"source": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Neon-Model-Card.pdf",
+			"checked": "2026-12-16"
+		},
+		{
 			"slug": "claude-fable-5-2",
 			"model_ids": [
 				"claude-fable-5-2"

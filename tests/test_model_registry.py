@@ -495,24 +495,37 @@ def test_current_sonnet_successor_freezes_provider_limits_and_managed_thinking()
     assert settings["parallel_tool_calls"] is False
 
 
-def test_argon_snapshot_preserves_full_document_condition_and_intro_costs() -> None:
+@pytest.mark.parametrize(
+    ("model", "checked", "expected_cost"),
+    [("argon", "2026-10-15", 0.32), ("neon", "2026-12-16", 0.48)],
+)
+def test_gemini4_snapshot_preserves_full_document_condition_and_rates(
+    model: str, checked: str, expected_cost: float
+) -> None:
+    from legalforecast.reporting.model_cutoffs import cutoff_eligibility, evidence_for
     from legalforecast.runner.managed_cost import (
         ManagedResponseUsage,
         managed_usage_cost,
     )
 
     entry = load_model_registry(
-        ROOT / "model_registries/cycle-1-agentic-gemini-4-argon-high-2026-10-15.json"
+        ROOT / f"model_registries/cycle-1-agentic-gemini-4-{model}-high-{checked}.json"
     ).entries[0]
     require_official_registry_entries((entry,))
     managed_execution.require_managed_document_tools(entry)
-    assert entry.registry_key == "google:gemini-4-argon"
+    assert entry.registry_key == f"google:gemini-4-{model}"
+    evidence = evidence_for(entry.model_id)
+    assert evidence is not None and evidence.cutoff == "2026-03"
+    assert evidence.kind == "knowledge"
+    assert (
+        cutoff_eligibility(evidence, first_decision=date(2026, 6, 30))[0] == "eligible"
+    )
     assert entry.thinking_level is not None and entry.thinking_level.value == "high"
     assert entry.jev_input_mode is None and entry.jev_summaries_sha256 is None
     assert entry.provider_training_cutoff is None
     assert entry.provider_training_cutoff_status is TrainingCutoffStatus.UNKNOWN
     assert entry.context_limit == 1048576 and entry.max_output_tokens == 65536
-    # Argon has no legacy Pro surcharge above 200K input; cache hits cost 5%.
+    # Neither snapshot has the legacy Pro surcharge above 200K input.
     assert managed_usage_cost(
         entry,
         (
@@ -520,4 +533,4 @@ def test_argon_snapshot_preserves_full_document_condition_and_intro_costs() -> N
                 300000, 10000, cache_read_tokens=200000, cache_write_tokens=None
             ),
         ),
-    ) == pytest.approx(0.32)
+    ) == pytest.approx(expected_cost)
