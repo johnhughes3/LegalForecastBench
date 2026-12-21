@@ -110,6 +110,14 @@ class ExecutableIdentityPin:
 LocalCliExecutablePin = ExecutableIdentityPin
 
 
+CLAUDE_CODE_LINUX_X64 = ExecutableIdentityPin(
+    basename="claude",
+    version="2.1.322 (Claude Code)",
+    sha256="bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478",
+    distribution_kind="standalone-cli",
+)
+
+
 @dataclass(frozen=True, slots=True)
 class ObservedExecutableIdentity:
     """Resolved identity after a successful digest (and optional probe) bind."""

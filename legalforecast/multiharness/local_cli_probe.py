@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -277,21 +278,28 @@ def _run_probe(
     timeout_seconds: float,
 ) -> str:
     try:
-        completed = subprocess.run(
-            (str(executable), *args),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            check=False,
-            cwd=cwd,
-            env=dict(environment),
-            timeout=timeout_seconds,
-        )
+        # Claude Code can exit after writing just one pipe buffer of its
+        # help text (8,192 of 22,344 bytes observed). Give the vendor a
+        # seekable output sink so the final capability flags survive.
+        with tempfile.TemporaryFile(dir=cwd) as output:
+            completed = subprocess.run(
+                (str(executable), *args),
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=subprocess.PIPE,
+                check=False,
+                cwd=cwd,
+                env=dict(environment),
+                timeout=timeout_seconds,
+            )
+            output.seek(0)
+            captured = output.read()
     except (OSError, subprocess.SubprocessError) as exc:
         raise LocalCliProbeError("identity probe process failed") from exc
     if completed.returncode != 0:
         raise LocalCliProbeError("identity probe returned a nonzero status")
     try:
-        return completed.stdout.decode("utf-8")
+        return captured.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise LocalCliProbeError("identity probe output is not UTF-8") from exc
 

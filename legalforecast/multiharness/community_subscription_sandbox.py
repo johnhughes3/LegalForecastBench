@@ -20,6 +20,7 @@ from legalforecast.multiharness.codex_cli import (
     CodexCliInvocationPlan,
 )
 from legalforecast.multiharness.local_cli_identity import (
+    CLAUDE_CODE_LINUX_X64,
     ExecutableIdentityPin,
     LocalCliIdentityError,
     verify_executable_digest,
@@ -29,7 +30,7 @@ from legalforecast.multiharness.local_cli_runtime import LocalCliExecutionServic
 # Security ABI allowlist: new Claude versions require source review, not a semver floor.
 # Nested keys are documented in https://code.claude.com/docs/en/settings-reference.
 CLAUDE_COMMUNITY_SANDBOX_POLICY_PROFILE = "claude_native_sandbox.v1"
-CLAUDE_COMMUNITY_SANDBOX_POLICY_VERSION = "2.1.322 (Claude Code)"
+CLAUDE_COMMUNITY_SANDBOX_POLICY_VERSION = CLAUDE_CODE_LINUX_X64.version
 CODEX_COMMUNITY_PERMISSION_PROFILE = "lfb_community_solver"
 # Handwritten Read/Edit rules are not escaped by Claude; reject their pattern grammar.
 _CLAUDE_PERMISSION_PATTERN_METACHARACTERS = frozenset("*?[]\\!#()")
