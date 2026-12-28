@@ -287,7 +287,7 @@ jobs:
       # Credentials come before the forecast download so an expired GitHub
       # artifact can be restored from its protected S3 archive copy.
       - name: Configure protected fan-in storage access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: lfb-labels-fan-in-${{ inputs.forecast_run_id }}-${{ inputs.forecast_run_attempt }}

@@ -115,7 +115,7 @@ jobs:
         # Coverage is most useful when the suite failed, so upload unless the
         # run was cancelled rather than only on success.
         if: ${{ !cancelled() && steps.changes.outputs.run_python == 'true' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: johnhughes3/LegalForecastBench
@@ -126,7 +126,7 @@ jobs:
       # favour of this, and it was the last thing pulling in a Node 20 runtime.
       - name: Upload test results to Codecov
         if: ${{ !cancelled() && steps.changes.outputs.run_python == 'true' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: johnhughes3/LegalForecastBench
