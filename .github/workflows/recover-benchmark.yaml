@@ -77,7 +77,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Configure protected archive read access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ vars.LFB_AWS_REGION }}
           role-session-name: lfb-recovery-archive-${{ github.run_id }}
@@ -164,7 +164,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Configure existing provider authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-recover-${{ github.run_id }}

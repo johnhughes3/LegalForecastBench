@@ -290,7 +290,7 @@ jobs:
           PY
           fi
       - name: Configure read-only public object access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-forecast-inputs-${{ github.run_id }}
@@ -752,7 +752,7 @@ jobs:
         if: ${{ inputs.execution_mode == 'hermes-agent' }}
         run: uv sync --project hermes-runtime --locked --python 3.13.15 --extra anthropic
       - name: Configure shared provider spend authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-terminal-${{ github.run_id }}-${{ github.run_attempt }}
@@ -1001,7 +1001,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Configure shared provider spend authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-${{ github.run_id }}-${{ strategy.job-index }}
@@ -1178,7 +1178,7 @@ jobs:
       - name: Install native Anthropic managed runtime
         run: uv sync --locked --extra managed-anthropic
       - name: Configure shared provider spend authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-${{ github.run_id }}-${{ strategy.job-index }}
@@ -1356,7 +1356,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Configure shared provider spend authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-${{ github.run_id }}-${{ strategy.job-index }}
@@ -1533,7 +1533,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Configure shared provider spend authority access
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.LFB_AWS_REGION }}
           role-session-name: lfb-${{ github.run_id }}-${{ strategy.job-index }}
@@ -1727,7 +1727,7 @@ jobs:
       - name: Install locked transfer dependencies
         run: uv sync --locked
       - name: Open encrypted transfers with a KMS-only session
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ vars.LFB_AWS_REGION }}
           role-to-assume: ${{ vars.LFB_GITHUB_PREPARE_INPUTS_ROLE_ARN }}
