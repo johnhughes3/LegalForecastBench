@@ -61,7 +61,7 @@ def test_publish_package_uses_trusted_publishing_and_records_hashes() -> None:
     )
     assert "packages-dir: tmp/release-check/dist" in WORKFLOW
     assert (
-        "softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60"
+        "softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5"
         in WORKFLOW
     )
     assert "tmp/release-check/package-artifact-hashes.json" in WORKFLOW
