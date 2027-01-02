@@ -52,6 +52,7 @@ from legalforecast.multiharness.harvey_lab_subscription_judge import (
 )
 from legalforecast.multiharness.local_cli_contracts import RunSpec
 from legalforecast.multiharness.local_cli_identity import (
+    CLAUDE_CODE_LINUX_X64,
     ExecutableIdentityPin,
     LocalCliIdentityError,
     verify_executable_digest,
@@ -217,11 +218,9 @@ def build_community_subscription_runtime(
         filesystem_write_paths=(request.run_root / "solver-workspace",),
         run_in_working_directory=True,
     )
-    if request.harness == "codex":
-        solver_service = replace(
-            solver_service,
-            filesystem_scope=ROOTLESS_PODMAN_FILESYSTEM_SCOPE,
-        )
+    solver_service = replace(
+        solver_service, filesystem_scope=ROOTLESS_PODMAN_FILESYSTEM_SCOPE
+    )
     judge_service = contained_execution_service(
         bound,
         parent_env=parent_env,
@@ -279,10 +278,12 @@ def preflight_community_subscription_runtime(
             or solver_pin is None
             or solver_pin.basename != "claude"
             or solver_pin.version != CLAUDE_COMMUNITY_SANDBOX_POLICY_VERSION
+            or solver_pin.sha256 != CLAUDE_CODE_LINUX_X64.sha256
+            or solver_service.filesystem_scope != ROOTLESS_PODMAN_FILESYSTEM_SCOPE
         ):
             raise CommunitySubscriptionOperatorError(
                 "community Claude solver preflight must bind the reviewed "
-                "sandbox policy version"
+                "sandbox policy version, Linux x64 digest and Podman scope"
             )
     for service in (runtime.adapter.execution_service, runtime.judge_service):
         if not isinstance(service, LocalCliExecutionService):

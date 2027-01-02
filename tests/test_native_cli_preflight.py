@@ -185,3 +185,29 @@ def test_tier0_preflight_checks_native_vendor_interface(
         identities = _preflight_executables(spec, env)
         assert identities["arm-opaque-01"].version == version
         assert main(["--cli", cli, "--version", version, "--sha256", pin.sha256]) == 0
+
+
+def test_native_probe_receives_the_tail_of_nonblocking_help(tmp_path: Path) -> None:
+    """The native client may exit after one nonblocking write to stdout."""
+
+    path = tmp_path / "claude"
+    version = "2.1.322 (Claude Code)"
+    path.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, sys\n"
+        "if sys.argv[1:] == ['--version']:\n"
+        f"    print({version!r})\n"
+        "elif sys.argv[1:] == ['--help']:\n"
+        "    os.set_blocking(1, False)\n"
+        f"    os.write(1, b' ' * (2 * 1024 * 1024) + {CLAUDE_FLAGS.encode()!r})\n"
+        "else:\n"
+        "    raise SystemExit(1)\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o700)
+    observed = preflight_native_cli(
+        executable_pin_for(path, version=version),
+        scratch_root=tmp_path / "scratch",
+        parent_env={"PATH": f"{tmp_path}{os.pathsep}/usr/bin"},
+    )
+    assert "--tools" in observed.observed_flags

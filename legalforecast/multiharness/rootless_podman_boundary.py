@@ -1,9 +1,8 @@
-"""Rootless Podman outer filesystem boundary for native Codex.
+"""Rootless Podman outer filesystem boundary for native community solvers.
 
-The native Codex sandbox creates its own user namespace and procfs.  Applying
-Landlock to the parent first blocks bubblewrap's future ``uid_map`` writes, so
-the community Codex solver instead starts inside a rootless OCI mount namespace.
-Codex keeps its native named filesystem policy inside that boundary.
+Landlock on the parent prevents the native tool sandboxes from establishing
+their own namespaces. Keep the parent in an image-free OCI mount namespace
+and enforce the vendor's tool sandbox inside it.
 """
 
 from __future__ import annotations
@@ -18,9 +17,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from legalforecast.multiharness.claude_podman import (
+    MANAGED_ROOT as CLAUDE_MANAGED_ROOT,
+)
+from legalforecast.multiharness.claude_podman import (
+    install as install_claude_policy,
+)
 from legalforecast.multiharness.container_harness.images import (
     resolve_rootless_backend,
 )
+from legalforecast.multiharness.local_cli_identity import CLAUDE_CODE_LINUX_X64
 from legalforecast.multiharness.spec import POSIX_PROCESS_GROUP_CONTAINMENT
 from legalforecast.multiharness.validation import validate_public_record
 
@@ -239,14 +245,18 @@ def system_read_mounts() -> tuple[tuple[Path, Path], ...]:
 def _fixed_read_only_mounts(
     command: Path, executable: Path, executable_sha256: str | None
 ) -> dict[Path, _MountIdentity]:
+    claude = executable.name == CLAUDE_CODE_LINUX_X64.basename
+    if claude and executable_sha256 != CLAUDE_CODE_LINUX_X64.sha256:
+        raise RootlessPodmanBoundaryError("unreviewed Claude sandbox executable")
     selected_executable = _validated_mount_identity(
         executable,
         target=executable,
         mode="ro",
+        executable_digest=executable_sha256 if claude else None,
     )
     if selected_executable.file_type != stat.S_IFREG:
         raise RootlessPodmanBoundaryError(
-            "pinned Codex executable mount must be a regular file"
+            "pinned executable mount must be a regular file"
         )
     if command != selected_executable.source:
         raise RootlessPodmanBoundaryError(
@@ -332,24 +342,34 @@ def prepare_rootless_podman_boundary(
             )
         mounts[identity.target] = identity
 
-    auth_value = container_environment.get("CODEX_HOME")
+    claude = executable.name == CLAUDE_CODE_LINUX_X64.basename
+    runtime = "claude" if claude else "codex"
+    auth_key = "CLAUDE_CONFIG_DIR" if claude else "CODEX_HOME"
+    auth_value = container_environment.get(auth_key)
     if auth_value is None:
-        raise RootlessPodmanBoundaryError("Podman Codex launch requires CODEX_HOME")
+        raise RootlessPodmanBoundaryError(f"Podman launch requires {auth_key}")
     auth_root = Path(auth_value)
     auth_mount = mounts.get(auth_root)
     if auth_mount is None or auth_mount.mode != "rw":
         raise RootlessPodmanBoundaryError(
-            "Podman Codex launch requires the exact auth root as a writable mount"
+            "Podman launch requires the exact auth root as a writable mount"
         )
     workspace_mount = mounts.get(cwd.target)
     if workspace_mount is None or workspace_mount.mode != "rw":
         raise RootlessPodmanBoundaryError(
-            "Podman Codex launch requires its exact workspace as a writable mount"
+            "Podman launch requires its exact workspace as a writable mount"
         )
     for mount in mounts.values():
         if mount.target != auth_root and auth_root.is_relative_to(mount.target):
             raise RootlessPodmanBoundaryError(
-                "Podman must not bind an ancestor of the Codex auth root"
+                f"Podman must not bind an ancestor of the {runtime.title()} auth root"
+            )
+        if claude and (
+            mount.target.is_relative_to(CLAUDE_MANAGED_ROOT)
+            or CLAUDE_MANAGED_ROOT.is_relative_to(mount.target)
+        ):
+            raise RootlessPodmanBoundaryError(
+                "Podman mount overlaps the Claude sandbox policy"
             )
 
     temporary = tempfile.TemporaryDirectory(prefix="lfb-podman-boundary-")
@@ -361,7 +381,14 @@ def prepare_rootless_podman_boundary(
     try:
         for mount in mounts.values():
             _prepare_mount_target(rootfs, mount)
-        name = f"lfb-codex-{os.getpid()}-{os.urandom(6).hex()}"
+        if claude:
+            try:
+                install_claude_policy(rootfs)
+            except (OSError, RuntimeError, AttributeError) as exc:
+                raise RootlessPodmanBoundaryError(
+                    "cannot install the nested Claude sandbox policy"
+                ) from exc
+        name = f"lfb-{runtime}-{os.getpid()}-{os.urandom(6).hex()}"
         command: list[str] = [
             str(backend),
             "run",
@@ -385,7 +412,7 @@ def prepare_rootless_podman_boundary(
                 "--workdir",
                 str(execution_cwd),
                 "--env",
-                f"CODEX_HOME={auth_root}",
+                f"{auth_key}={auth_root}",
                 "--env",
                 f"HOME={execution_cwd}",
                 "--env",
@@ -400,7 +427,7 @@ def prepare_rootless_podman_boundary(
                 "/bin/sh",
                 "-c",
                 _ENTRYPOINT,
-                "lfb-codex-exec",
+                f"lfb-{runtime}-exec",
                 str(os.getuid()),
                 *argv,
             )

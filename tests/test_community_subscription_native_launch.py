@@ -6,10 +6,12 @@ from __future__ import annotations
 import json
 import shlex
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
 import pytest
+from legalforecast.multiharness import harvey_lab_subscription_operator as operator
 from legalforecast.multiharness import rootless_podman_boundary
 from legalforecast.multiharness.auth_profiles import CONTRIBUTOR_SUBSCRIPTION
 from legalforecast.multiharness.claude_code import build_claude_invocation_plan
@@ -80,15 +82,12 @@ def test_native_preflight_then_actual_solver_and_bound_judge_launch(
     # The production CI refusal has separate negative coverage.
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    if harness == "codex":
-        # The explicit LFB_CODEX_PODMAN_E2E tests exercise real Podman. Keep
-        # this ordinary offline native-launch test portable to CI hosts that
-        # do not install the production rootless backend.
-        monkeypatch.setattr(
-            rootless_podman_boundary,
-            "prepare_rootless_podman_boundary",
-            _prepare_podman_launch_double,
-        )
+    # Real rootless sandboxes have dedicated opt-in tests for each binary.
+    monkeypatch.setattr(
+        rootless_podman_boundary,
+        "prepare_rootless_podman_boundary",
+        _prepare_podman_launch_double,
+    )
     binary_root = tmp_path / "bin"
     binary_root.mkdir()
     flags = (
@@ -165,6 +164,16 @@ def test_native_preflight_then_actual_solver_and_bound_judge_launch(
         pin=FIXTURE_PIN,
     )
     original = build_community_subscription_runtime(request)
+    if harness == "claude-code":
+        with pytest.raises(
+            CommunitySubscriptionOperatorError, match="Linux x64 digest"
+        ):
+            preflight_community_subscription_runtime(request, original)
+        monkeypatch.setattr(
+            operator,
+            "CLAUDE_CODE_LINUX_X64",
+            replace(operator.CLAUDE_CODE_LINUX_X64, sha256=request.claude_sha256),
+        )
     if harness == "claude-code" and not claude_supports_allowed_tools:
         with pytest.raises(
             CommunitySubscriptionOperatorError, match="capability preflight"

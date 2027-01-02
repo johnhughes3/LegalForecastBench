@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from legalforecast.multiharness.claude_code import (
 from legalforecast.multiharness.claude_code_harvey_lab_guards import (
     require_solver_success,
 )
+from legalforecast.multiharness.contributor_boundary import LINUX_LANDLOCK_FS_SCOPE
 from legalforecast.multiharness.harvey_lab.core_cli import register
 from legalforecast.multiharness.harvey_lab_evaluator import (
     HarveyLabJudgeRequest,
@@ -48,6 +50,9 @@ from legalforecast.multiharness.harvey_lab_subscription_operator import (
 from legalforecast.multiharness.local_cli_contracts import ExecutionReceipt, RunSpec
 from legalforecast.multiharness.local_cli_identity import sha256_file
 from legalforecast.multiharness.local_cli_runtime import LocalCliExecutionService
+from legalforecast.multiharness.rootless_podman_boundary import (
+    ROOTLESS_PODMAN_FILESYSTEM_SCOPE,
+)
 from legalforecast.multiharness.spend import UsageObservation
 from tests.test_tier0_operator_half import _docx_bytes
 
@@ -81,6 +86,8 @@ def test_runtime_uses_distinct_subscription_services_and_blinds_private_root(
     solver_service = runtime.adapter.execution_service
 
     assert solver_service is not runtime.judge_service
+    assert solver_service.filesystem_scope == ROOTLESS_PODMAN_FILESYSTEM_SCOPE
+    assert runtime.judge_service.filesystem_scope == LINUX_LANDLOCK_FS_SCOPE
     assert solver_service.auth_profile == "contributor-subscription"
     assert runtime.judge_service.auth_profile == "contributor-subscription"
     assert solver_service.credential_source is None
@@ -193,6 +200,13 @@ def test_missing_native_suppression_capability_fails_before_model_execution(
         solver_model="sonnet",
         judge_model="sonnet",
         pin=FIXTURE_PIN,
+    )
+    monkeypatch.setattr(
+        subscription_operator,
+        "CLAUDE_CODE_LINUX_X64",
+        replace(
+            subscription_operator.CLAUDE_CODE_LINUX_X64, sha256=request.claude_sha256
+        ),
     )
     monkeypatch.setattr(
         subscription_operator,

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from legalforecast.multiharness.local_cli_identity import ExecutableIdentityPin
+from legalforecast.multiharness.local_cli_identity import CLAUDE_CODE_LINUX_X64
 from legalforecast.multiharness.native_cli_subscription import (
     NativeCliSubscriptionPresence,
 )
@@ -14,12 +14,7 @@ from legalforecast.multiharness.native_cli_subscription import (
 BACKEND = "lfb-claude-cli"
 MODEL = "claude-opus-5-5"
 MODEL_KEY = f"anthropic:{MODEL}"
-CLAUDE = ExecutableIdentityPin(
-    basename="claude",
-    version="2.1.322 (Claude Code)",
-    sha256="bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478",
-    distribution_kind="standalone-cli",
-)
+CLAUDE = CLAUDE_CODE_LINUX_X64
 
 
 def resolve_login(root: Path, search_path: str) -> str:
