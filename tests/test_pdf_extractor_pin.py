@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pypdf
 
-PINNED_PDF_EXTRACTOR_VERSION = "6.21.4"
+PINNED_PDF_EXTRACTOR_VERSION = "7.4.2"
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 

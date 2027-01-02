@@ -8,8 +8,12 @@ minimumReleaseAgeExclude:
 overrides:
   # SVGO and css-select both request 7.x. The patched parser requires Node 20.19+.
   'css-what@<8.1.0': 8.1.0
+  # css-select pulls domutils 3.x; 4.1.2 patches six traversal/feed DoS advisories.
+  'domutils@<4.1.0': 4.1.2
   'fflate@<0.7.5': 0.7.5
+  # @apidevtools/json-schema-ref-parser pulls js-yaml 4.3.2; 4.3.3 patches CVE-2026-162278.
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   # Vite releases before 8.3.3 have advisories. Keep Astro and its plugins on one patched version.
   'vite@<8.4.2': 8.4.2
-  # @tailwindcss/typography pins a vulnerable 6.x; 7.1.6 builds identical CSS.
-  'postcss-selector-parser@<7.1.6': ^7.1.6
+  # @tailwindcss/typography pins a vulnerable 6.x; >=7.1.8 patches CVE-2026-144684.
+  'postcss-selector-parser@<7.1.8': ^7.2.1

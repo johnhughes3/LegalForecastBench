@@ -9,6 +9,10 @@ overrides:
   # This runtime never installs plugins or self-updates. Omit the bundled npm CLI and its own archive stack.
   "openclaw@2026.12.8>npm": "-"
   '@modelcontextprotocol/sdk@<1.31.0': ^1.31.0
+  'domutils@<4.1.0': 4.1.2
+  'hono@<4.13.26': 4.13.28
+  'parse5@<8.1.1': 8.1.1
+  'semver@<7.8.6': 7.8.6
   'undici@<8.12.2': 8.14.1
-  'ws@<8.23.0': 8.23.2
+  'ws@<8.23.4': 8.23.4
   'zod@<4.6.6': 4.6.7
